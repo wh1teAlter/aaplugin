@@ -128,7 +128,7 @@ describe('repository release and documentation guards', () => {
     const changeset = JSON.parse(await read('.changeset/config.json')) as { fixed: string[][] };
 
     expect(manifests.map(manifest => manifest.name)).toEqual([
-      'aaplugin',
+      '@aaplugin/kit',
       '@aaplugin/platform-claude-code',
       '@aaplugin/platform-codex',
       '@aaplugin/platform-cursor',
@@ -173,7 +173,24 @@ describe('repository release and documentation guards', () => {
     expect(release).toContain('pnpm run release');
     expect(release).toContain('NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}');
 
-    expect(manifest.scripts?.['publish:beta:dry-run']).toContain('pnpm -r --filter \'aaplugin\' --filter \'@aaplugin/platform-*\' --filter \'@aaplugin/extension-*\' publish');
+    /** build/dev/publish 都必须选中新名称主包；pnpm 对空 filter 会静默零退出。 */
+    const mainPackageScripts = ['build', 'dev', 'publish:beta:dry-run', 'publish:beta', 'release'] as const;
+    /** 同时支持带引号和不带引号的 scoped package filter。 */
+    const mainPackageFilter = /--filter(?:=|\s+)(?:['"])?@aaplugin\/kit(?:['"])?(?=\s|$)/u;
+    /** 独立旧包名 filter 必须被所有入口拒绝。 */
+    const oldMainPackageFilter = /--filter(?:=|\s+)(?:['"])?aaplugin(?:['"])?(?=\s|$)/u;
+    for (const scriptName of mainPackageScripts) {
+      /** 当前根脚本的完整 shell 命令。 */
+      const script = manifest.scripts?.[scriptName] ?? '';
+      expect(script).toMatch(mainPackageFilter);
+      expect(script).not.toMatch(oldMainPackageFilter);
+    }
+
+    /** 三条发布命令必须选择完全相同的九包集合。 */
+    const publicPublishCommand = 'pnpm -r --filter \'@aaplugin/kit\' --filter \'@aaplugin/platform-*\' --filter \'@aaplugin/extension-*\' publish';
+    expect(manifest.scripts?.['publish:beta:dry-run']).toContain(publicPublishCommand);
+    expect(manifest.scripts?.['publish:beta']).toContain(publicPublishCommand);
+    expect(manifest.scripts?.release).toContain(publicPublishCommand);
     expect(manifest.scripts?.['publish:beta']).toContain('--tag latest');
     expect(manifest.scripts?.release).toContain('--tag latest');
     expect(manifest.scripts?.['publish:beta']).toContain('--ignore-scripts');

@@ -172,12 +172,12 @@ importers:
 
   packages/extensions/hooks:
     devDependencies:
+      '@aaplugin/kit':
+        specifier: workspace:^
+        version: link:../../aaplugin
       '@types/node':
         specifier: 'catalog:'
         version: 20.19.43
-      aaplugin:
-        specifier: workspace:^
-        version: link:../../aaplugin
       tsdown:
         specifier: 'catalog:'
         version: 0.22.14(@arethetypeswrong/core@0.18.5)(publint@0.3.23)(typescript@6.0.3)
@@ -190,15 +190,15 @@ importers:
 
   packages/extensions/mcp:
     devDependencies:
+      '@aaplugin/kit':
+        specifier: workspace:^
+        version: link:../../aaplugin
       '@modelcontextprotocol/sdk':
         specifier: ^1.30.0
         version: 1.30.0(zod@4.4.3)
       '@types/node':
         specifier: 'catalog:'
         version: 20.19.43
-      aaplugin:
-        specifier: workspace:^
-        version: link:../../aaplugin
       tsdown:
         specifier: 'catalog:'
         version: 0.22.14(@arethetypeswrong/core@0.18.5)(publint@0.3.23)(typescript@6.0.3)
@@ -214,12 +214,12 @@ importers:
       '@aaplugin/core':
         specifier: workspace:*
         version: link:../../core
+      '@aaplugin/kit':
+        specifier: workspace:^
+        version: link:../../aaplugin
       '@types/node':
         specifier: 'catalog:'
         version: 20.19.43
-      aaplugin:
-        specifier: workspace:^
-        version: link:../../aaplugin
       tsdown:
         specifier: 'catalog:'
         version: 0.22.14(@arethetypeswrong/core@0.18.5)(publint@0.3.23)(typescript@6.0.3)
@@ -235,12 +235,12 @@ importers:
       '@aaplugin/core':
         specifier: workspace:*
         version: link:../../core
+      '@aaplugin/kit':
+        specifier: workspace:^
+        version: link:../../aaplugin
       '@types/node':
         specifier: 'catalog:'
         version: 20.19.43
-      aaplugin:
-        specifier: workspace:^
-        version: link:../../aaplugin
       tsdown:
         specifier: 'catalog:'
         version: 0.22.14(@arethetypeswrong/core@0.18.5)(publint@0.3.23)(typescript@6.0.3)
@@ -266,12 +266,12 @@ importers:
       '@aaplugin/core':
         specifier: workspace:*
         version: link:../../core
+      '@aaplugin/kit':
+        specifier: workspace:^
+        version: link:../../aaplugin
       '@types/node':
         specifier: 'catalog:'
         version: 20.19.43
-      aaplugin:
-        specifier: workspace:^
-        version: link:../../aaplugin
       tsdown:
         specifier: 'catalog:'
         version: 0.22.14(@arethetypeswrong/core@0.18.5)(publint@0.3.23)(typescript@6.0.3)
@@ -287,12 +287,12 @@ importers:
       '@aaplugin/core':
         specifier: workspace:*
         version: link:../../core
+      '@aaplugin/kit':
+        specifier: workspace:^
+        version: link:../../aaplugin
       '@types/node':
         specifier: 'catalog:'
         version: 20.19.43
-      aaplugin:
-        specifier: workspace:^
-        version: link:../../aaplugin
       tsdown:
         specifier: 'catalog:'
         version: 0.22.14(@arethetypeswrong/core@0.18.5)(publint@0.3.23)(typescript@6.0.3)
@@ -308,12 +308,12 @@ importers:
       '@aaplugin/core':
         specifier: workspace:*
         version: link:../../core
+      '@aaplugin/kit':
+        specifier: workspace:^
+        version: link:../../aaplugin
       '@types/node':
         specifier: 'catalog:'
         version: 20.19.43
-      aaplugin:
-        specifier: workspace:^
-        version: link:../../aaplugin
       tsdown:
         specifier: 'catalog:'
         version: 0.22.14(@arethetypeswrong/core@0.18.5)(publint@0.3.23)(typescript@6.0.3)
@@ -329,12 +329,12 @@ importers:
       '@aaplugin/core':
         specifier: workspace:*
         version: link:../../core
+      '@aaplugin/kit':
+        specifier: workspace:^
+        version: link:../../aaplugin
       '@types/node':
         specifier: 'catalog:'
         version: 20.19.43
-      aaplugin:
-        specifier: workspace:^
-        version: link:../../aaplugin
       tsdown:
         specifier: 'catalog:'
         version: 0.22.14(@arethetypeswrong/core@0.18.5)(publint@0.3.23)(typescript@6.0.3)
@@ -353,6 +353,9 @@ importers:
       '@aaplugin/extension-mcp':
         specifier: workspace:^
         version: link:../extensions/mcp
+      '@aaplugin/kit':
+        specifier: workspace:^
+        version: link:../aaplugin
       '@aaplugin/platform-antigravity':
         specifier: workspace:^
         version: link:../platforms/antigravity
@@ -374,9 +377,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 20.19.43
-      aaplugin:
-        specifier: workspace:^
-        version: link:../aaplugin
       typescript:
         specifier: 'catalog:'
         version: 6.0.3
@@ -392,6 +392,9 @@ importers:
       '@aaplugin/extension-mcp':
         specifier: workspace:*
         version: link:../extensions/mcp
+      '@aaplugin/kit':
+        specifier: workspace:*
+        version: link:../aaplugin
       '@aaplugin/platform-antigravity':
         specifier: workspace:*
         version: link:../platforms/antigravity
@@ -410,9 +413,6 @@ importers:
       '@aaplugin/platform-pi':
         specifier: workspace:*
         version: link:../platforms/pi
-      aaplugin:
-        specifier: workspace:*
-        version: link:../aaplugin
     devDependencies:
       '@types/node':
         specifier: 'catalog:'

@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach } from 'vitest';
-import type { BuildReport, RunProjectOptions } from 'aaplugin';
+import type { BuildReport, RunProjectOptions } from '@aaplugin/kit';
 
 /** 当前测试文件所在仓库的绝对根目录。 */
 const repositoryRoot = path.resolve(import.meta.dirname, '../../../..');
@@ -149,10 +149,10 @@ async function writeExtensionProxy(root: string): Promise<void> {
     `export * from ${JSON.stringify(extensionEntry)}; export { default } from ${JSON.stringify(extensionEntry)};\n`,
   );
   /** 主包与 SDK 代理保持与真实 tarball 相同的 package identity。 */
-  const aapluginRoot = path.join(root, 'node_modules/aaplugin');
+  const aapluginRoot = path.join(root, 'node_modules/@aaplugin/kit');
   await fs.mkdir(aapluginRoot, { recursive: true });
   await fs.writeFile(path.join(aapluginRoot, 'package.json'), JSON.stringify({
-    name: 'aaplugin', version: '1.0.0', type: 'module', exports: { '.': './index.mjs', './sdk': './sdk.mjs' },
+    name: '@aaplugin/kit', version: '1.0.0', type: 'module', exports: { '.': './index.mjs', './sdk': './sdk.mjs' },
   }));
   await fs.writeFile(path.join(aapluginRoot, 'index.mjs'), `export * from ${JSON.stringify(aapluginEntry)};\n`);
   await fs.writeFile(path.join(aapluginRoot, 'sdk.mjs'), `export * from ${JSON.stringify(path.join(repositoryRoot, 'packages/aaplugin/dist/sdk.mjs'))};\n`);

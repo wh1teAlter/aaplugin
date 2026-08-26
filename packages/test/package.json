@@ -5,14 +5,14 @@
   "type": "module",
   "engines": { "node": ">=20" },
   "scripts": {
-    "pretest": "pnpm --filter @aaplugin/core run build && pnpm --filter \"@aaplugin/platform-*\" run build && pnpm --filter \"@aaplugin/extension-*\" run build && pnpm --filter aaplugin run build",
+    "pretest": "pnpm --filter @aaplugin/core run build && pnpm --filter \"@aaplugin/platform-*\" run build && pnpm --filter \"@aaplugin/extension-*\" run build && pnpm --filter @aaplugin/kit run build",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
     "@aaplugin/core": "workspace:*",
-    "aaplugin": "workspace:*",
+    "@aaplugin/kit": "workspace:*",
     "@aaplugin/platform-antigravity": "workspace:*",
     "@aaplugin/platform-claude-code": "workspace:*",
     "@aaplugin/platform-codex": "workspace:*",

@@ -1,4 +1,4 @@
-import type { JsonValue, PluginAuthor } from 'aaplugin/sdk';
+import type { JsonValue, PluginAuthor } from '@aaplugin/kit/sdk';
 import type { CodexCategory, CodexMarketplaceInstallation } from './package/protocol.js';
 
 export type { CodexCategory, CodexMarketplaceInstallation } from './package/protocol.js';

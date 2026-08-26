@@ -1,4 +1,4 @@
-import type { PlatformContributor } from 'aaplugin/sdk';
+import type { PlatformContributor } from '@aaplugin/kit/sdk';
 import type { BuiltHooks } from '../build.js';
 import { antigravityContributor } from './antigravity.js';
 import { claudeCodeContributor } from './claude-code.js';

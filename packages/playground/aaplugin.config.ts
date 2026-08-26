@@ -1,4 +1,4 @@
-import { defineConfig } from 'aaplugin';
+import { defineConfig } from '@aaplugin/kit';
 import hooks from '@aaplugin/extension-hooks';
 import mcp from '@aaplugin/extension-mcp';
 import antigravity from '@aaplugin/platform-antigravity';

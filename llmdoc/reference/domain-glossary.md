@@ -4,8 +4,8 @@
 
 | Term | Meaning |
 | --- | --- |
-| Author facade | The root `aaplugin` API used by project configuration, Project execution, reports, and init. |
-| Integration SDK | The trusted `aaplugin/sdk` subpath used only to implement Platforms and Extensions. |
+| Author facade | The root `@aaplugin/kit` API used by project configuration, Project execution, reports, and init. |
+| Integration SDK | The trusted `@aaplugin/kit/sdk` subpath used only to implement Platforms and Extensions. |
 | Canonical Project | The immutable Commands, Skills, Agents, Public files, optional Runtime, metadata, and validated dependency graph discovered by Core. |
 | Session | Per-build mutable implementation state created by a Platform or Extension factory and closed exactly once by Core. |
 | SourceRef | An owner-scoped reference to an exact validated author file or directory; it is not a physical path capability. |

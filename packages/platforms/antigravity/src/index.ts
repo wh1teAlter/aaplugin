@@ -1,7 +1,7 @@
 import {
   definePlatform,
   type Platform,
-} from 'aaplugin/sdk';
+} from '@aaplugin/kit/sdk';
 import {
   createAntigravityComponents,
   validateAntigravityComponent,

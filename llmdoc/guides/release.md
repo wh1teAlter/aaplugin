@@ -43,9 +43,9 @@ Exit Changesets prerelease mode and merge the stable version PR first. Then manu
 
 ## Safety rules
 
-- Do not publish private `@aaplugin/core`, `@aaplugin/test`, `@aaplugin/docs`, or `@aaplugin/playground`; root publish scripts select only `aaplugin`, `@aaplugin/platform-*`, and `@aaplugin/extension-*`.
+- Do not publish private `@aaplugin/core`, `@aaplugin/test`, `@aaplugin/docs`, or `@aaplugin/playground`; root publish scripts select only `@aaplugin/kit`, `@aaplugin/platform-*`, and `@aaplugin/extension-*`.
 - Do not use `npm unpublish` to recover from a failed release.
 - Do not create a tag or GitHub Release unless separately authorized.
 - If an npm exact version already exists, let pnpm report and skip it; bump the package version before retrying a package that needs changed contents.
-- Keep official Platform/Extension manifests on `aaplugin: workspace:^`; pnpm owns the packed peer-range rewrite.
+- Keep official Platform/Extension manifests on `@aaplugin/kit: workspace:^`; pnpm owns the packed peer-range rewrite.
 - Run `pnpm run test` and `pnpm run docs:check` for changes that affect behavior, package boundaries, Docs, or Playground. The PR Actions intentionally remain limited to lint and typecheck.

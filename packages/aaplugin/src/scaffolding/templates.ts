@@ -37,7 +37,7 @@ export function isInitPlatformId(value: string): value is InitPlatformId {
 function configSource(metadata: ScaffoldTemplateOptions): string {
   /** 配置入口以及每个选中 Platform 的独立 package 默认导入。 */
   const imports = [
-    `import { defineConfig } from 'aaplugin';`,
+    `import { defineConfig } from '@aaplugin/kit';`,
     ...metadata.platforms.map((platform) => {
       /** 当前官方 Platform 的 package 名和本地工厂名。 */
       const definition = PLATFORM_PACKAGES[platform];
@@ -73,7 +73,7 @@ export default defineConfig({
 function packageSource(options: ScaffoldTemplateOptions): string {
   /** 根据 Extension 选择动态扩展的开发依赖映射。 */
   const devDependencies: Record<string, string> = {
-    'aaplugin': publicPackageRange('aaplugin'),
+    '@aaplugin/kit': publicPackageRange('@aaplugin/kit'),
     '@types/node': '^20.19.0',
     'typescript': '^6.0.3',
   };

@@ -1,4 +1,4 @@
-import type { ContributionContext, JsonValue, PlatformContributor } from 'aaplugin/sdk';
+import type { ContributionContext, JsonValue, PlatformContributor } from '@aaplugin/kit/sdk';
 import type { BuiltHooks } from '../build.js';
 import { eventName } from '../discovery.js';
 import {

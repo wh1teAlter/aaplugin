@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { BuildReport, RunProjectOptions } from 'aaplugin';
+import type { BuildReport, RunProjectOptions } from '@aaplugin/kit';
 
 /** 当前测试文件所在仓库的绝对根目录。 */
 const repositoryRoot = fileURLToPath(new URL('../../../..', import.meta.url));
@@ -107,7 +107,7 @@ async function writePackageProxy(root: string, packageName: string, entry: strin
     name: packageName,
     version: '1.0.0',
     type: 'module',
-    exports: packageName === 'aaplugin'
+    exports: packageName === '@aaplugin/kit'
       ? { '.': './index.mjs', './sdk': './sdk.mjs' }
       : './index.mjs',
   }));
@@ -164,7 +164,7 @@ async function createCompleteProject(options: { readonly strictCursor?: boolean;
   /** 当前用例独占的临时工程。 */
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'aaplugin-secondary-platforms-'));
   temporaryRoots.push(root);
-  await writePackageProxy(root, 'aaplugin', aapluginEntry);
+  await writePackageProxy(root, '@aaplugin/kit', aapluginEntry);
   await writePackageProxy(root, '@aaplugin/platform-antigravity', platformEntries.antigravity);
   await writePackageProxy(root, '@aaplugin/platform-claude-code', platformEntries['claude-code']);
   await writePackageProxy(root, '@aaplugin/platform-codex', platformEntries.codex);

@@ -9,5 +9,5 @@ export default defineConfig({
   dts: { generator: 'oxc' },
   clean: true,
   sourcemap: false,
-  deps: { neverBundle: ['aaplugin'] },
+  deps: { neverBundle: ['@aaplugin/kit'] },
 });

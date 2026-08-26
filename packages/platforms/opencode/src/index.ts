@@ -3,7 +3,7 @@ import {
   type Platform,
   type ContributedPackageComponent,
   type JsonObject,
-} from 'aaplugin/sdk';
+} from '@aaplugin/kit/sdk';
 import {
   createOpenCodeComponents,
   openCodeNativeAgentDocument,
@@ -109,10 +109,10 @@ function agentCollisionKey(id: string): string {
 async function contributedAgents(
   components: readonly ContributedPackageComponent<OpenCodePackageComponent>[],
   canonicalIds: readonly string[],
-  assets: import('aaplugin/sdk').FinalizationAssetService,
-): Promise<readonly import('aaplugin/sdk').PackageAssetInput[]> {
+  assets: import('@aaplugin/kit/sdk').FinalizationAssetService,
+): Promise<readonly import('@aaplugin/kit/sdk').PackageAssetInput[]> {
   const occupied = new Map(canonicalIds.map(id => [agentCollisionKey(id), `canonical Agent "${id}"`]));
-  let parsed: readonly { readonly component: OpenCodeNativeAgentComponent; readonly origin: import('aaplugin/sdk').PackageComponentOrigin }[];
+  let parsed: readonly { readonly component: OpenCodeNativeAgentComponent; readonly origin: import('@aaplugin/kit/sdk').PackageComponentOrigin }[];
   try {
     parsed = components.map(component => Object.freeze({ component: nativeAgent(component.value), origin: component.origin }));
   } catch (error) {
@@ -131,7 +131,7 @@ async function contributedAgents(
     }
     occupied.set(key, `contributed Native Agent "${component.id}"`);
   }
-  const output: import('aaplugin/sdk').PackageAssetInput[] = [];
+  const output: import('@aaplugin/kit/sdk').PackageAssetInput[] = [];
   for (const { component, origin } of [...parsed].sort((left, right) => left.component.id < right.component.id ? -1 : left.component.id > right.component.id ? 1 : 0)) {
     const asset = await assets.fromBytes({
       bytes: renderOpenCodeAgent(openCodeNativeAgentDocument(component)),

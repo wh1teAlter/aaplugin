@@ -4,7 +4,7 @@
 
 | Package | 可见性 | 责任 |
 | --- | --- | --- |
-| `aaplugin` | Public | CLI、作者 façade、`/sdk` Integration 契约、程序化 Project API 与 init；构建时内联 Core |
+| `@aaplugin/kit` | Public | CLI、作者 façade、`/sdk` Integration 契约、程序化 Project API 与 init；构建时内联 Core |
 | `@aaplugin/core` | Private | Kernel、Resource Provider、Compiler/Module/Execution/Watch Host、Asset/Package Registry、兼容性、报告与 transaction |
 
 ## Official Platforms

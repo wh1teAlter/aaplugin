@@ -1,5 +1,5 @@
 /** Claude Code Plugin Manifest 与安装根引用 validator。 */
-import type { JsonValue } from 'aaplugin/sdk';
+import type { JsonValue } from '@aaplugin/kit/sdk';
 import { validateHookConfig, validateHookFile } from './hooks.js';
 import { validateMcpFile, validateMcpServers } from './mcp.js';
 import {

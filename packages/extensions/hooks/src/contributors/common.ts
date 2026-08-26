@@ -6,7 +6,7 @@ import {
   type JsonValue,
   type PackageAssetInput,
   type PackageContribution,
-} from 'aaplugin/sdk';
+} from '@aaplugin/kit/sdk';
 import type { BuiltHook, BuiltHooks } from '../build.js';
 import { eventCapability, platformForEvent, platformOptions } from '../discovery.js';
 

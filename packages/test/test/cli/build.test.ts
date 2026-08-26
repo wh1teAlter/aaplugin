@@ -2,7 +2,7 @@ import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { runProject, serializeBuildReport } from 'aaplugin';
+import { runProject, serializeBuildReport } from '@aaplugin/kit';
 import claudeCode from '@aaplugin/platform-claude-code';
 import codex from '@aaplugin/platform-codex';
 import cursor from '@aaplugin/platform-cursor';

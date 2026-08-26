@@ -6,7 +6,7 @@ import {
   type CompatibilityInput,
   type PackageAssetInput,
   type PlatformComponentValidationContext,
-} from 'aaplugin/sdk';
+} from '@aaplugin/kit/sdk';
 import type { ClaudeNativeAgentComponent } from '../types.js';
 
 /** 三类 Component 允许的 Claude Code 专属字段。 */

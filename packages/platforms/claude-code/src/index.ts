@@ -3,7 +3,7 @@ import {
   type Platform,
   type ContributedPackageComponent,
   type JsonObject,
-} from 'aaplugin/sdk';
+} from '@aaplugin/kit/sdk';
 import {
   claudeNativeAgentDocument,
   createClaudeComponents,
@@ -115,10 +115,10 @@ function agentCollisionKey(id: string): string {
 async function contributedAgents(
   components: readonly ContributedPackageComponent<ClaudePackageComponent>[],
   canonicalIds: readonly string[],
-  assets: import('aaplugin/sdk').FinalizationAssetService,
-): Promise<{ readonly assets: readonly import('aaplugin/sdk').PackageAssetInput[]; readonly origins: readonly import('aaplugin/sdk').PackageComponentOrigin[] }> {
+  assets: import('@aaplugin/kit/sdk').FinalizationAssetService,
+): Promise<{ readonly assets: readonly import('@aaplugin/kit/sdk').PackageAssetInput[]; readonly origins: readonly import('@aaplugin/kit/sdk').PackageComponentOrigin[] }> {
   const occupied = new Map(canonicalIds.map(id => [agentCollisionKey(id), `canonical Agent "${id}"`]));
-  let parsed: readonly { readonly component: ClaudeNativeAgentComponent; readonly origin: import('aaplugin/sdk').PackageComponentOrigin }[];
+  let parsed: readonly { readonly component: ClaudeNativeAgentComponent; readonly origin: import('@aaplugin/kit/sdk').PackageComponentOrigin }[];
   try {
     parsed = components.map(component => Object.freeze({ component: nativeAgent(component.value), origin: component.origin }));
   } catch (error) {
@@ -138,8 +138,8 @@ async function contributedAgents(
     }
     occupied.set(key, `contributed Native Agent "${component.id}"`);
   }
-  const output: import('aaplugin/sdk').PackageAssetInput[] = [];
-  const origins: import('aaplugin/sdk').PackageComponentOrigin[] = [];
+  const output: import('@aaplugin/kit/sdk').PackageAssetInput[] = [];
+  const origins: import('@aaplugin/kit/sdk').PackageComponentOrigin[] = [];
   for (const { component, origin } of [...parsed].sort((left, right) => left.component.id < right.component.id ? -1 : left.component.id > right.component.id ? 1 : 0)) {
     const asset = await assets.fromBytes({
       bytes: renderClaudeAgent(claudeNativeAgentDocument(component)),

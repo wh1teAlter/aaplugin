@@ -1,4 +1,4 @@
-import type { ContributionContext, JsonValue, PlatformContributor } from 'aaplugin/sdk';
+import type { ContributionContext, JsonValue, PlatformContributor } from '@aaplugin/kit/sdk';
 import type { BuiltMcpServer, BuiltMcpServers } from '../build.js';
 import {
   addJsonAsset,

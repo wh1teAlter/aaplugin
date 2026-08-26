@@ -71,7 +71,7 @@ describe('official Hooks Extension ecosystem contract', () => {
       sourceTree(path.join(repositoryRoot, 'packages/platforms/codex/src')),
     ]);
     expect(manifest.name).toBe('@aaplugin/extension-hooks');
-    expect(manifest.peerDependencies).toEqual({ aaplugin: 'workspace:^' });
+    expect(manifest.peerDependencies).toEqual({ '@aaplugin/kit': 'workspace:^' });
     expect(manifest.dependencies).toBeUndefined();
     expect(platforms.join('\n')).not.toContain('@aaplugin/extension-hooks');
     await expect(fs.access(path.join(repositoryRoot, 'packages/module-hooks'))).rejects.toThrow();

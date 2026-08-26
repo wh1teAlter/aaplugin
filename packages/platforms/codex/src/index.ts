@@ -2,7 +2,7 @@ import {
   definePlatform,
   type Platform,
   type JsonObject,
-} from 'aaplugin/sdk';
+} from '@aaplugin/kit/sdk';
 import {
   createCodexComponents,
   validateCodexComponent,

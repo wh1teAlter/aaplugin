@@ -8,13 +8,13 @@
 
 六个官方 Platform 原先是私有 `@aaplugin/*` workspace 包，由主包内联并重新导出。该模型虽然让单 tarball 使用简单，却让官方 Platform 依赖第三方无法访问的 Core，并迫使主包知道全部官方实现。Extension 已证明“独立公开 package + 主包 peer dependency + 公开 lifecycle SDK”可以保持 owner、品牌和生命周期边界。
 
-如果把 `aaplugin/platforms/<id>` 做成 export subpath，它仍由主包拥有并统一版本化，不能提供独立安装、发布和第三方对等模型。
+如果把 `@aaplugin/kit/platforms/<id>` 做成 export subpath，它仍由主包拥有并统一版本化，不能提供独立安装、发布和第三方对等模型。
 
 ## 决策
 
-1. `aaplugin` 只承担 CLI 和公开框架 SDK，不重新导出官方 Platform/Extension。
+1. `@aaplugin/kit` 只承担 CLI 和公开框架 SDK，不重新导出官方 Platform/Extension。
 2. 六个官方 Platform 分别发布为 `@aaplugin/platform-<id>`，两个 Extension 继续使用 `@aaplugin/extension-<name>`。
-3. 所有官方集成只从 `aaplugin/sdk` 导入公开契约，并把主包声明为 peer dependency；生产源码不得导入私有 Core。
+3. 所有官方集成只从 `@aaplugin/kit/sdk` 导入公开契约，并把主包声明为 peer dependency；生产源码不得导入私有 Core。
 4. `platforms` 配置必填。主包不按缺省值或 ID 加载官方实现；`init` 通过显式依赖和 import 保留默认 Claude Code/Codex 的脚手架体验。
 5. 官方集成独立版本化，以 lifecycle `apiVersion` 和主包 peer range 表达兼容性。
 6. 第三方包无需注册、无需官方 scope，也不强制命名；只要使用公开工厂和契约即可参与同一 lifecycle。

@@ -10,7 +10,7 @@ import {
   type PackageAssetInput,
   type PlatformComponentValidationContext,
   type SkillComponent,
-} from 'aaplugin/sdk';
+} from '@aaplugin/kit/sdk';
 import { CODEX_BRAND_COLOR_PATTERN, CODEX_SKILL_PRODUCTS } from './protocol.js';
 
 /** Codex Skill `agents/openai.yaml` 允许配置的 Component 专属字段。 */

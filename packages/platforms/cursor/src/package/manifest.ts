@@ -4,7 +4,7 @@ import type {
   MetadataDispositionInput,
   PackageDocumentInput,
   PluginMetadata,
-} from 'aaplugin/sdk';
+} from '@aaplugin/kit/sdk';
 import type { CursorPlatformOptions, CursorPluginManifest } from '../types.js';
 
 /** Cursor Plugin 清单的稳定逻辑 Document ID。 */

@@ -1,18 +1,18 @@
-# aaplugin
+# @aaplugin/kit
 
 Rolldown-based AI Plugin framework, public lifecycle SDK, and CLI. Platform and Extension implementations are independently installed peer packages.
 
 Requires Node.js `^20.19.0 || ^22.13.0 || >=23.5.0`.
 
 ```bash
-pnpm add -D aaplugin \
+pnpm add -D @aaplugin/kit \
   @aaplugin/platform-claude-code \
   @aaplugin/platform-codex
 ```
 
 ```ts
 // aaplugin.config.ts
-import { defineConfig } from 'aaplugin';
+import { defineConfig } from '@aaplugin/kit';
 import claudeCode from '@aaplugin/platform-claude-code';
 import codex from '@aaplugin/platform-codex';
 
@@ -43,7 +43,7 @@ pnpm exec aaplugin init my-plugin --yes \
 Or install and configure the independent packages directly:
 
 ```ts
-import { defineConfig } from 'aaplugin';
+import { defineConfig } from '@aaplugin/kit';
 import antigravity from '@aaplugin/platform-antigravity';
 import claudeCode from '@aaplugin/platform-claude-code';
 import codex from '@aaplugin/platform-codex';
@@ -62,14 +62,14 @@ export default defineConfig({
 
 Claude Code, Codex, Cursor, and Antigravity produce Plugin Packages. OpenCode produces a workspace overlay; Pi produces an npm Package. The compatibility report records native, transformed, degraded, and unsupported behavior before any managed output is committed.
 
-The main package does not re-export official Platforms or Extensions and has no `platforms/*` subpath. Official and third-party integrations use the same `definePlatform()`, `defineExtension()`, Session, and Contributor contracts from `aaplugin/sdk`, so the framework needs no registry or source change to accept another implementation.
+The main package does not re-export official Platforms or Extensions and has no `platforms/*` subpath. Official and third-party integrations use the same `definePlatform()`, `defineExtension()`, Session, and Contributor contracts from `@aaplugin/kit/sdk`, so the framework needs no registry or source change to accept another implementation.
 
 Claude Code can be configured as an explicit Platform. Omitting `marketplace` builds only the installable Plugin; `marketplace: {}` additionally creates a self-contained single-Plugin Marketplace from the top-level metadata.
 
 Claude Code 可以作为显式 Platform 配置。省略 `marketplace` 时只构建可安装 Plugin；配置 `marketplace: {}` 时，会从顶层元数据推导并额外生成一个自包含的单 Plugin Marketplace。
 
 ```ts
-import { defineConfig } from 'aaplugin';
+import { defineConfig } from '@aaplugin/kit';
 import claudeCode from '@aaplugin/platform-claude-code';
 
 export default defineConfig({

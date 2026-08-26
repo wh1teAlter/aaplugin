@@ -3,11 +3,11 @@
 ## 安装与配置
 
 ```bash
-pnpm add -D aaplugin @aaplugin/platform-pi
+pnpm add -D @aaplugin/kit @aaplugin/platform-pi
 ```
 
 ```ts
-import { defineConfig } from 'aaplugin';
+import { defineConfig } from '@aaplugin/kit';
 import pi from '@aaplugin/platform-pi';
 
 export default defineConfig({

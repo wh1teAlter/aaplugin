@@ -1,6 +1,6 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
-import type { JsonValue, ValidatePackageContext } from 'aaplugin/sdk';
+import type { JsonValue, ValidatePackageContext } from '@aaplugin/kit/sdk';
 import { PACKAGE_MANIFEST_PATH } from './manifest.js';
 
 /** Pi validator 只消费 SDK 的最终 Package candidate Context。 */

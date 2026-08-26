@@ -1,9 +1,9 @@
 import {
   defineConfig,
   type UserConfig,
-} from 'aaplugin';
+} from '@aaplugin/kit';
 // @ts-expect-error Integration factories are intentionally absent from the root author facade.
-import { definePlatform as definePlatformFromRoot } from 'aaplugin';
+import { definePlatform as definePlatformFromRoot } from '@aaplugin/kit';
 import {
   defineExtension,
   definePlatform,
@@ -20,9 +20,9 @@ import {
   type Platform,
   type PlatformDefinition,
   type SourceFileRef,
-} from 'aaplugin/sdk';
+} from '@aaplugin/kit/sdk';
 // @ts-expect-error Project control types belong to the root author facade, not the integration SDK.
-import type { Project } from 'aaplugin/sdk';
+import type { Project } from '@aaplugin/kit/sdk';
 
 /**
  * 验证普通作者根入口和可信集成 SDK 使用不同且明确的类型表面。

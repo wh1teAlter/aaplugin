@@ -18,11 +18,11 @@ export default defineConfig({
   },
   resolve: {
     alias: [
-      { find: 'aaplugin/sdk', replacement: workspaceSource('../aaplugin/src/sdk.ts') },
+      { find: '@aaplugin/kit/sdk', replacement: workspaceSource('../aaplugin/src/sdk.ts') },
       { find: '@aaplugin/core/integration', replacement: workspaceSource('../core/src/api/integration.ts') },
       { find: '@aaplugin/core/author', replacement: workspaceSource('../core/src/api/author.ts') },
       { find: '@aaplugin/core', replacement: workspaceSource('../core/src/index.ts') },
-      { find: 'aaplugin', replacement: workspaceSource('../aaplugin/src/index.ts') },
+      { find: '@aaplugin/kit', replacement: workspaceSource('../aaplugin/src/index.ts') },
       { find: '@aaplugin/platform-antigravity', replacement: workspaceSource('../platforms/antigravity/src/index.ts') },
       { find: '@aaplugin/platform-claude-code', replacement: workspaceSource('../platforms/claude-code/src/index.ts') },
       { find: '@aaplugin/platform-codex', replacement: workspaceSource('../platforms/codex/src/index.ts') },

@@ -6,7 +6,7 @@ description: Add a new AAPlugin Platform through an independent public package a
 # Add a Platform
 
 1. Verify the current target contract from primary documentation. Record whether delivery is a static Plugin, workspace overlay, or package; then record schema/path/install-root semantics, Component discovery, Hooks events/protocol, MCP transports/config, secret handling, and a real validation/install command.
-2. Create one independent public `packages/platforms/<id>/` package. It imports only `aaplugin/sdk`, declares the main package as a `workspace:^` peer, implements `definePlatform()`, and owns an accurate `deliveryType`.
+2. Create one independent public `packages/platforms/<id>/` package. It imports only `@aaplugin/kit/sdk`, declares the main package as a `workspace:^` peer, implements `definePlatform()`, and owns an accurate `deliveryType`.
 3. Keep all target-specific behavior in that package:
    - validate Platform-specific Component fields;
    - compile every canonical Component and report complete compatibility;

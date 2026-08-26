@@ -8,12 +8,12 @@ AAPlugin is a Rolldown-powered AI Plugin framework and CLI. It combines project 
 
 The public package boundary is deliberately split:
 
-- `aaplugin` is the author facade, CLI, Project API, report API, and init entry.
+- `@aaplugin/kit` is the author facade, CLI, Project API, report API, and init entry.
 - Six `@aaplugin/platform-*` packages own target-specific Package formats.
 - `@aaplugin/extension-hooks` and `@aaplugin/extension-mcp` own optional horizontal authoring formats.
 - `@aaplugin/core` is private and is bundled into the main package.
 
-Configuration authors import from `aaplugin`. Trusted Platform and Extension implementations import contracts from `aaplugin/sdk`. The main package never bundles, discovers, or re-exports official integrations.
+Configuration authors import from '@aaplugin/kit'. Trusted Platform and Extension implementations import contracts from `@aaplugin/kit/sdk`. The main package never bundles, discovers, or re-exports official integrations.
 
 Configuration, descriptor, Platform, and Extension modules execute as trusted build-time code in the host Node.js process; they are not process sandboxes. Core service capabilities govern which sources and outputs can enter managed Packages and reports, not what a malicious integration could read through Node.js itself. Factory results carry a `Symbol.for(...)` shared registry brand so root, SDK, and CLI bundle chunks recognize the lifecycle definition. This brand is interoperable identity metadata, not a private Symbol, capability token, or security boundary.
 

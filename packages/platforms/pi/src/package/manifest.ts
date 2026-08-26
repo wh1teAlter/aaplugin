@@ -3,7 +3,7 @@ import type {
   MetadataDispositionInput,
   PackageDocumentInput,
   PluginMetadata,
-} from 'aaplugin/sdk';
+} from '@aaplugin/kit/sdk';
 import type { PiPackageOptions, PiPlatformOptions } from '../types.js';
 
 /** Pi npm package Manifest 的稳定 Document ID。 */

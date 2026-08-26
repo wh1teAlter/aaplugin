@@ -3,7 +3,7 @@ import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach } from 'vitest';
-import type { BuildReport, RunProjectOptions } from 'aaplugin';
+import type { BuildReport, RunProjectOptions } from '@aaplugin/kit';
 import { HOOK_EVENTS } from '../src/index.js';
 
 /** 当前测试文件所在仓库的绝对根目录。 */
@@ -138,10 +138,10 @@ async function writeExtensionProxy(root: string): Promise<void> {
     `export * from ${JSON.stringify(extensionEntry)}; export { default } from ${JSON.stringify(extensionEntry)};\n`,
   );
   /** Hooks 构建产物按包名导入公开 SDK，这里提供与打包安装相同的代理入口。 */
-  const aapluginRoot = path.join(root, 'node_modules/aaplugin');
+  const aapluginRoot = path.join(root, 'node_modules/@aaplugin/kit');
   await fs.mkdir(aapluginRoot, { recursive: true });
   await fs.writeFile(path.join(aapluginRoot, 'package.json'), JSON.stringify({
-    name: 'aaplugin',
+    name: '@aaplugin/kit',
     version: '1.0.0',
     type: 'module',
     exports: { '.': './index.mjs', './sdk': './sdk.mjs' },

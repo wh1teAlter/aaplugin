@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 const root = fileURLToPath(new URL('../../../..', import.meta.url));
 
 /** Platform/Extension 禁止从作者根入口导入 Integration 契约。 */
-const rootSdkImportPattern = /(?:from\s+['"]aaplugin['"]|import\(\s*['"]aaplugin['"])/;
+const rootSdkImportPattern = /(?:from\s+['"]@aaplugin\/kit['"]|import\(\s*['"]@aaplugin\/kit['"])/;
 
 /** 只有 Core Compiler Host 可以直接驱动 Rolldown。 */
 const directRolldownPattern = /(?:from\s+['"](?:rolldown|@rolldown\/)|import\(\s*['"](?:rolldown|@rolldown\/))/;

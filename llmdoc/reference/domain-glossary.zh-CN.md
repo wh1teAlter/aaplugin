@@ -4,8 +4,8 @@
 
 | 术语 | 含义 |
 | --- | --- |
-| 作者 Facade | 工程配置、Project 执行、报告和 init 使用的根 `aaplugin` API。 |
-| 集成 SDK | 只用于实现 Platform/Extension 的可信 `aaplugin/sdk` 子路径。 |
+| 作者 Facade | 工程配置、Project 执行、报告和 init 使用的根 `@aaplugin/kit` API。 |
+| 集成 SDK | 只用于实现 Platform/Extension 的可信 `@aaplugin/kit/sdk` 子路径。 |
 | Canonical Project | Core 发现并冻结的 Commands、Skills、Agents、Public、可选 Runtime、metadata 和已验证依赖图。 |
 | Session | Platform/Extension factory 为一次 build 创建的可变实现状态，由 Core 恰好关闭一次。 |
 | SourceRef | 指向精确已验证作者文件/目录的 owner-scoped 引用；它不是物理路径能力。 |

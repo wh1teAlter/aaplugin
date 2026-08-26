@@ -18,7 +18,7 @@
     "test": "vitest run --passWithNoTests",
     "typecheck": "tsc -p tsconfig.json"
   },
-  "peerDependencies": { "aaplugin": "workspace:^" },
+  "peerDependencies": { "@aaplugin/kit": "workspace:^" },
   "dependencies": {
     "image-size": "^2.0.2",
     "saxes": "^6.0.0",
@@ -26,7 +26,7 @@
   },
   "devDependencies": {
     "@aaplugin/core": "workspace:*",
-    "aaplugin": "workspace:^",
+    "@aaplugin/kit": "workspace:^",
     "@types/node": "catalog:",
     "tsdown": "catalog:",
     "typescript": "catalog:",

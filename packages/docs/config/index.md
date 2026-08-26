@@ -3,7 +3,7 @@
 `aaplugin.config.ts` 负责工程元数据、显式 Platform/Extension 实例和构建策略。通用配置与各平台专属 options 分开说明。
 
 ```ts
-import { defineConfig } from 'aaplugin';
+import { defineConfig } from '@aaplugin/kit';
 import claudeCode from '@aaplugin/platform-claude-code';
 
 export default defineConfig({

@@ -1,11 +1,11 @@
 import {
   defineConfig,
   version,
-} from 'aaplugin';
+} from '@aaplugin/kit';
 import {
   definePlatform,
   type Platform,
-} from 'aaplugin/sdk';
+} from '@aaplugin/kit/sdk';
 import antigravity from '@aaplugin/platform-antigravity';
 import claudeCode from '@aaplugin/platform-claude-code';
 import codex, { PLATFORM_ID as CODEX_PLATFORM_ID } from '@aaplugin/platform-codex';

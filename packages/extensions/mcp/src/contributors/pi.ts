@@ -1,4 +1,4 @@
-import type { ContributionContext, PlatformContributor } from 'aaplugin/sdk';
+import type { ContributionContext, PlatformContributor } from '@aaplugin/kit/sdk';
 import type { BuiltMcpServers } from '../build.js';
 import { collector, finishContribution, reportTransport } from './common.js';
 

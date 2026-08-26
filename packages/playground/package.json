@@ -12,7 +12,7 @@
     "build": "aaplugin build"
   },
   "devDependencies": {
-    "aaplugin": "workspace:^",
+    "@aaplugin/kit": "workspace:^",
     "@aaplugin/extension-hooks": "workspace:^",
     "@aaplugin/extension-mcp": "workspace:^",
     "@aaplugin/platform-antigravity": "workspace:^",

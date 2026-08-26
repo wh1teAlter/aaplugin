@@ -22,7 +22,7 @@ export type CursorPackageComponent = CursorNativeAgentComponent;
  *
  * 这是 Cursor 自己的窄表示，不映射其他 Platform 的模型、工具或权限字段。
  */
-export type CursorNativeAgentComponent = import('aaplugin/sdk').JsonObject & Readonly<{
+export type CursorNativeAgentComponent = import('@aaplugin/kit/sdk').JsonObject & Readonly<{
   readonly kind: 'native-agent';
   readonly id: string;
   readonly description: string;

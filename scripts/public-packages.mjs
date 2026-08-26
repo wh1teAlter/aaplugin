@@ -1,5 +1,5 @@
 /** Main public facade package used by every official Integration peer. */
-export const mainPublicPackageName = 'aaplugin';
+export const mainPublicPackageName = '@aaplugin/kit';
 
 /** Stable manifest order for the independently versioned public package ecosystem. */
 export const publicPackageManifestPaths = Object.freeze([

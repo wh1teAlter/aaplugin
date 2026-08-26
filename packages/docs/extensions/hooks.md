@@ -7,7 +7,7 @@ pnpm add -D @aaplugin/extension-hooks
 ```
 
 ```ts
-import { defineConfig } from 'aaplugin';
+import { defineConfig } from '@aaplugin/kit';
 import hooks from '@aaplugin/extension-hooks';
 import claudeCode from '@aaplugin/platform-claude-code';
 

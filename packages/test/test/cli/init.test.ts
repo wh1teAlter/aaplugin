@@ -2,8 +2,8 @@ import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import * as aaplugin from 'aaplugin';
-import { initializeProject } from 'aaplugin';
+import * as aaplugin from '@aaplugin/kit';
+import { initializeProject } from '@aaplugin/kit';
 
 /** 当前测试创建并在 afterEach 中统一删除的临时目录。 */
 const roots: string[] = [];
@@ -30,18 +30,27 @@ describe('init', () => {
     expect(result.extensions).toEqual([]);
     /** 默认配置通过两个独立 Platform package 的显式默认导入构建。 */
     const config = await fs.readFile(path.join(cwd, 'demo-plugin/aaplugin.config.ts'), 'utf8');
+    /** 默认工程清单必须精确安装当前公开主包与两个默认 Platform。 */
+    const manifest = JSON.parse(await fs.readFile(path.join(cwd, 'demo-plugin/package.json'), 'utf8')) as {
+      engines: { node: string };
+      devDependencies: Record<string, string>;
+    };
+    expect(config).toContain(`import { defineConfig } from '@aaplugin/kit';`);
+    expect(config).not.toMatch(/from\s+['"]aaplugin['"]/u);
     expect(config).toContain(`import claudeCode from '@aaplugin/platform-claude-code';`);
     expect(config).toContain(`import codex from '@aaplugin/platform-codex';`);
     expect(config).toContain('platforms: [claudeCode(), codex()]');
     expect(await fs.readFile(path.join(cwd, 'demo-plugin/src/skills/demo-plugin/SKILL.md'), 'utf8')).toContain('description:');
-    expect(JSON.parse(await fs.readFile(path.join(cwd, 'demo-plugin/package.json'), 'utf8'))).toMatchObject({
+    expect(manifest).toMatchObject({
       engines: { node: '^20.19.0 || ^22.13.0 || >=23.5.0' },
       devDependencies: {
+        '@aaplugin/kit': `^${versions['@aaplugin/kit']}`,
         '@aaplugin/platform-claude-code': `^${versions['@aaplugin/platform-claude-code']}`,
         '@aaplugin/platform-codex': `^${versions['@aaplugin/platform-codex']}`,
         'typescript': '^6.0.3',
       },
     });
+    expect(manifest.devDependencies).not.toHaveProperty('aaplugin');
   });
 
   it('adds selected Extensions and a built-in Runtime entry without fake handlers or servers', async () => {

@@ -3,7 +3,7 @@
 `packages/playground` 是仓库内真实 AAPlugin consumer，以通用工程示例覆盖 Commands、Skill auxiliary、Agents、全部 portable Hooks、HTTP/local MCP 与 Public 文件，不绑定任何具体产品领域。
 
 ```ts
-import { defineConfig } from 'aaplugin';
+import { defineConfig } from '@aaplugin/kit';
 import hooks from '@aaplugin/extension-hooks';
 import mcp from '@aaplugin/extension-mcp';
 import antigravity from '@aaplugin/platform-antigravity';

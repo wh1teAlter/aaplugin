@@ -9,7 +9,7 @@
 下面的命令创建一个私有工程，默认显式安装并配置 Claude Code 与 Codex：
 
 ```bash
-pnpm dlx aaplugin init my-plugin --yes --install
+pnpm dlx @aaplugin/kit init my-plugin --yes --install
 cd my-plugin
 pnpm validate
 pnpm build
@@ -20,14 +20,14 @@ pnpm build
 ## 手工建立最小工程
 
 ```bash
-pnpm add -D aaplugin \
+pnpm add -D @aaplugin/kit \
   @aaplugin/platform-claude-code \
   @aaplugin/platform-codex
 ```
 
 ```ts
 // aaplugin.config.ts
-import { defineConfig } from 'aaplugin';
+import { defineConfig } from '@aaplugin/kit';
 import claudeCode from '@aaplugin/platform-claude-code';
 import codex from '@aaplugin/platform-codex';
 

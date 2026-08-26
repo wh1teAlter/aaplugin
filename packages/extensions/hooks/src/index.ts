@@ -3,7 +3,7 @@ import {
   type Extension,
   type JsonObject,
   type PortableNodeCompileOptions,
-} from 'aaplugin/sdk';
+} from '@aaplugin/kit/sdk';
 import { buildHooks, type BuiltHooks } from './build.js';
 import { HOOK_ID_PATTERN } from './constants.js';
 import { createHooksContributors } from './contributors/index.js';

@@ -3,11 +3,11 @@
 ## 安装与配置
 
 ```bash
-pnpm add -D aaplugin @aaplugin/platform-codex
+pnpm add -D @aaplugin/kit @aaplugin/platform-codex
 ```
 
 ```ts
-import { defineConfig } from 'aaplugin';
+import { defineConfig } from '@aaplugin/kit';
 import codex from '@aaplugin/platform-codex';
 
 export default defineConfig({

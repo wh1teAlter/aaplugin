@@ -3,11 +3,11 @@
 Antigravity Platform package for `aaplugin`.
 
 ```bash
-pnpm add -D aaplugin @aaplugin/platform-antigravity
+pnpm add -D @aaplugin/kit @aaplugin/platform-antigravity
 ```
 
 ```ts
-import { defineConfig } from 'aaplugin';
+import { defineConfig } from '@aaplugin/kit';
 import antigravity from '@aaplugin/platform-antigravity';
 
 export default defineConfig({

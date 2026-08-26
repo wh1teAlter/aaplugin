@@ -7,7 +7,7 @@ import {
   type MetadataDispositionInput,
   type PackageDocumentInput,
   type PluginMetadata,
-} from 'aaplugin/sdk';
+} from '@aaplugin/kit/sdk';
 import { hasGeneratedSkills } from './components.js';
 import {
   CODEX_CATEGORIES,

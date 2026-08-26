@@ -7,7 +7,7 @@ pnpm add -D @aaplugin/extension-mcp
 ```
 
 ```ts
-import { defineConfig } from 'aaplugin';
+import { defineConfig } from '@aaplugin/kit';
 import mcp from '@aaplugin/extension-mcp';
 import claudeCode from '@aaplugin/platform-claude-code';
 

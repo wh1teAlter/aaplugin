@@ -1,6 +1,6 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
-import type { JsonValue, ValidatePackageContext } from 'aaplugin/sdk';
+import type { JsonValue, ValidatePackageContext } from '@aaplugin/kit/sdk';
 import { WORKSPACE_CONFIG_PATH } from './config-document.js';
 
 /** OpenCode validator 只消费 SDK 的最终 Package candidate Context。 */

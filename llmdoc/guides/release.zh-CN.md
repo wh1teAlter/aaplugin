@@ -43,9 +43,9 @@ pnpm run publish:beta
 
 ## 安全规则
 
-- 绝不发布私有 `@aaplugin/core`、`@aaplugin/test`、`@aaplugin/docs` 或 `@aaplugin/playground`；根发布脚本只筛选 `aaplugin`、`@aaplugin/platform-*` 与 `@aaplugin/extension-*`。
+- 绝不发布私有 `@aaplugin/core`、`@aaplugin/test`、`@aaplugin/docs` 或 `@aaplugin/playground`；根发布脚本只筛选 `@aaplugin/kit`、`@aaplugin/platform-*` 与 `@aaplugin/extension-*`。
 - 不用 `npm unpublish` 恢复失败发布。
 - 未另获授权时，不创建 Tag 或 GitHub Release。
 - npm 中已存在精确版本时，让 pnpm 报告并跳过；若需要改变该 package 内容，先升级版本再重试。
-- 官方 Platform/Extension manifest 中必须保持 `aaplugin: workspace:^`；打包 peer range 改写由 pnpm 负责。
+- 官方 Platform/Extension manifest 中必须保持 `@aaplugin/kit: workspace:^`；打包 peer range 改写由 pnpm 负责。
 - 涉及行为、package 边界、Docs 或 Playground 的改动应运行 `pnpm run test` 与 `pnpm run docs:check`。PR Action 有意只保留 lint 与 typecheck。

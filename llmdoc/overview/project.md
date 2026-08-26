@@ -8,12 +8,12 @@ AAPlugin is a Rolldown-based AI Plugin framework and CLI. Authors maintain one c
 
 The independently versioned public packages are:
 
-- `aaplugin`
+- `@aaplugin/kit`
 - six `@aaplugin/platform-*` packages
 - `@aaplugin/extension-hooks`
 - `@aaplugin/extension-mcp`
 
-Core, integration tests, Docs, and Playground are private workspaces. `aaplugin` bundles Core and exposes two intentional boundaries: the root author/programmatic API and `aaplugin/sdk` for Platform and Extension implementations. Official integrations use the SDK through a peer dependency; public tarballs never depend on `@aaplugin/*`.
+Core, integration tests, Docs, and Playground are private workspaces. `@aaplugin/kit` bundles Core and exposes two intentional boundaries: the root author/programmatic API and `@aaplugin/kit/sdk` for Platform and Extension implementations. Official integrations use the SDK through a peer dependency; public tarballs never depend on `@aaplugin/*`.
 
 ## Authoring boundary
 

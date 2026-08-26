@@ -42,7 +42,7 @@ async function temporaryProject(): Promise<string> {
   /** 当前 CLI 子进程测试独占且会统一清理的工程根。 */
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'aaplugin-cli-test-'));
   roots.push(root);
-  await writePackageProxy(root, 'aaplugin', aapluginEntry, { './sdk': './sdk.mjs' });
+  await writePackageProxy(root, '@aaplugin/kit', aapluginEntry, { './sdk': './sdk.mjs' });
   await writePackageProxy(root, '@aaplugin/platform-claude-code', claudeCodeEntry);
   await writePackageProxy(root, '@aaplugin/platform-codex', codexEntry);
   return root;
@@ -402,7 +402,7 @@ Watch the external helper.
     /** 构造同步 Extension 时与 CLI Bundle 共享品牌 Symbol 的已构建 Facade。 */
     await fs.writeFile(path.join(root, 'aaplugin.config.ts'), `${platformImports}
 import { promises as fs } from 'node:fs';
-import { defineExtension } from 'aaplugin/sdk';
+import { defineExtension } from '@aaplugin/kit/sdk';
 const barrier = defineExtension({
   id: 'initial-ready-barrier',
   apiVersion: '1',
@@ -472,7 +472,7 @@ First recovered build.
     /** 构造恢复同步 Extension 时与 CLI Bundle 共享品牌 Symbol 的已构建 Facade。 */
     await fs.writeFile(path.join(root, 'aaplugin.config.ts'), `${platformImports}
 import { promises as fs } from 'node:fs';
-import { defineExtension } from 'aaplugin/sdk';
+import { defineExtension } from '@aaplugin/kit/sdk';
 const barrier = defineExtension({
   id: 'dynamic-ready-barrier',
   apiVersion: '1',
@@ -541,7 +541,7 @@ Third watched build.
     const descriptor = path.join(extensionRoot, 'descriptor.ts');
     await fs.writeFile(descriptor, `export default 'initial-stopping-extension';\n`);
     /** 构造初始延迟 Extension 时与 CLI Bundle 共享品牌 Symbol 的已构建 Facade。 */
-    const facade = 'aaplugin/sdk';
+    const facade = '@aaplugin/kit/sdk';
     await fs.writeFile(path.join(root, 'aaplugin.config.ts'), `${platformImports}
 import { defineExtension } from '${facade}';
 process.stderr.write('fixture: initial dev build started\\n');
@@ -598,7 +598,7 @@ export default {
     await fs.writeFile(path.join(extensionRoot, 'package.json'), '{"name":"stopping-extension","type":"module"}\n');
     await fs.writeFile(descriptor, `export default 'stopping-extension';\n`);
     /** 构造延迟 Extension 时与 CLI Bundle 共享品牌 Symbol 的已构建 Facade。 */
-    const facade = 'aaplugin/sdk';
+    const facade = '@aaplugin/kit/sdk';
     await fs.writeFile(path.join(root, 'aaplugin.config.ts'), `${platformImports}
 import { defineExtension } from '${facade}';
 process.stderr.write('fixture: dynamic rebuild started\\n');
@@ -650,7 +650,7 @@ export default {
     const descriptor = path.join(extensionRoot, 'descriptor.ts');
     await fs.writeFile(descriptor, `import { value } from './helper.ts';\nexport default value;\n`);
     /** 构造 Extension 时必须与 CLI Bundle 共享品牌 Symbol 的已构建 Facade。 */
-    const facade = 'aaplugin/sdk';
+    const facade = '@aaplugin/kit/sdk';
     await fs.writeFile(path.join(root, 'aaplugin.config.ts'), `${platformImports}
 import { defineExtension } from '${facade}';
 const extension = defineExtension({
@@ -704,7 +704,7 @@ export default {
     await fs.mkdir(path.dirname(entry), { recursive: true });
     await fs.writeFile(entry, 'import { value } from "build-graph-helper"; export default value;\n');
     /** 构造测试 Extension 时与 CLI Bundle 共享品牌 Symbol 的已构建 Facade。 */
-    const facade = 'aaplugin/sdk';
+    const facade = '@aaplugin/kit/sdk';
     await fs.writeFile(path.join(root, 'aaplugin.config.ts'), `${platformImports}
 import { promises as fs } from 'node:fs';
 import { defineExtension } from '${facade}';
@@ -838,7 +838,7 @@ First custom source build.
     await fs.mkdir(path.dirname(descriptor), { recursive: true });
     await fs.writeFile(descriptor, `export default 'local';\n`);
     /** 构造本地 Extension 时与 CLI Bundle 共享品牌 Symbol 的已构建 Facade。 */
-    const facade = 'aaplugin/sdk';
+    const facade = '@aaplugin/kit/sdk';
     await fs.writeFile(path.join(root, 'aaplugin.config.ts'), `${platformImports}
 import { defineExtension } from '${facade}';
 const extension = defineExtension({

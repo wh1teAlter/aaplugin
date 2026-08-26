@@ -3,11 +3,11 @@
 ## 安装与配置
 
 ```bash
-pnpm add -D aaplugin @aaplugin/platform-claude-code
+pnpm add -D @aaplugin/kit @aaplugin/platform-claude-code
 ```
 
 ```ts
-import { defineConfig } from 'aaplugin';
+import { defineConfig } from '@aaplugin/kit';
 import claudeCode from '@aaplugin/platform-claude-code';
 
 export default defineConfig({

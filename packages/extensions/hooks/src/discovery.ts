@@ -5,7 +5,7 @@ import {
   type JsonValue,
   type SourceDirectoryRef,
   type SourceFileRef,
-} from 'aaplugin/sdk';
+} from '@aaplugin/kit/sdk';
 import {
   CLAUDE_CODE_PLATFORM_ID,
   CODEX_PLATFORM_ID,

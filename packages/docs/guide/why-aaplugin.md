@@ -18,14 +18,14 @@ Core 拥有阶段、Compiler/Module/Watch、诊断、Asset、兼容性和事务�
 - Platform/Extension 不能自建 bundler、watcher 或直接写入 `dist`。
 - 一个目标失败时不会提交部分新 Package 集合。
 - 兼容性逐资源显式报告，不能静默丢弃能力。
-- 第三方实现使用 `aaplugin/sdk`，不需要中央 registry 或 Core 私有 API。
+- 第三方实现使用 `@aaplugin/kit/sdk`，不需要中央 registry 或 Core 私有 API。
 
 ## 独立 package，而不是主包开关
 
 主包不重新导出官方 Platform 或 Extension。工程安装什么、实例化什么，就是构建图中存在什么：
 
 ```ts
-import { defineConfig } from 'aaplugin';
+import { defineConfig } from '@aaplugin/kit';
 import cursor from '@aaplugin/platform-cursor';
 
 export default defineConfig({

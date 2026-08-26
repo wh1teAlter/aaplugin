@@ -1,4 +1,4 @@
-import type { JsonValue } from 'aaplugin/sdk';
+import type { JsonValue } from '@aaplugin/kit/sdk';
 
 /** AAPlugin 1.0 在所有官方 Contributor 之间保持稳定语义的 Hook 事件。 */
 export const HOOK_EVENTS = [

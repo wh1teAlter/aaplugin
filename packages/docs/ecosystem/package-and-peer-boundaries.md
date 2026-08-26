@@ -1,6 +1,6 @@
 # Package 与 peer 边界
 
-第三方 Platform/Extension 应把 `aaplugin` 声明为 peer dependency，并在开发时同时放入 dev dependency：
+第三方 Platform/Extension 应把 `@aaplugin/kit` 声明为 peer dependency，并在开发时同时放入 dev dependency：
 
 ```json
 {
@@ -14,10 +14,10 @@
     }
   },
   "peerDependencies": {
-    "aaplugin": "^1.0.0-beta.1"
+    "@aaplugin/kit": "^1.0.0-beta.1"
   },
   "devDependencies": {
-    "aaplugin": "^1.0.0-beta.1"
+    "@aaplugin/kit": "^1.0.0-beta.1"
   }
 }
 ```

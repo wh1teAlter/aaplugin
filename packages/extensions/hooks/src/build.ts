@@ -2,7 +2,7 @@ import type {
   ExtensionBuildContext,
   GeneratedAssetRef,
   PortableNodeCompileOptions,
-} from 'aaplugin/sdk';
+} from '@aaplugin/kit/sdk';
 import type { HookDescriptorData, ValidatedHooks } from './discovery.js';
 import { HOOK_WIRE_MODULE_ID } from './constants.js';
 import { createRunnerSource } from './runtime/runner.js';

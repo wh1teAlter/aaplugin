@@ -1,7 +1,7 @@
 /** Claude Code Hook wire contract validator。 */
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
-import type { JsonValue } from 'aaplugin/sdk';
+import type { JsonValue } from '@aaplugin/kit/sdk';
 import {
   isRecord,
   report,

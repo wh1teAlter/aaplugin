@@ -7,14 +7,14 @@ Requires Node.js `^20.19.0 || ^22.13.0 || >=23.5.0`.
 `统一书写 Hook，通过 Core Compiler 只构建一次，再由官方 Contributor 交付为六个平台各自支持的静态或运行时能力。`
 
 ```bash
-pnpm add -D aaplugin \
+pnpm add -D @aaplugin/kit \
   @aaplugin/platform-claude-code \
   @aaplugin/extension-hooks
 ```
 
 ```ts
 // aaplugin.config.ts
-import { defineConfig } from 'aaplugin';
+import { defineConfig } from '@aaplugin/kit';
 import claudeCode from '@aaplugin/platform-claude-code';
 import hooks from '@aaplugin/extension-hooks';
 

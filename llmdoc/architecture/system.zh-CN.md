@@ -8,12 +8,12 @@ AAPlugin 是基于 Rolldown 的 AI Plugin 框架和 CLI。它既负责初始化�
 
 公开 package 刻意分层：
 
-- `aaplugin` 是作者 facade、CLI、Project API、报告 API 和 init 入口；
+- `@aaplugin/kit` 是作者 facade、CLI、Project API、报告 API 和 init 入口；
 - 六个 `@aaplugin/platform-*` package 拥有目标平台 Package 格式；
 - `@aaplugin/extension-hooks` 与 `@aaplugin/extension-mcp` 拥有可选横向作者格式；
 - `@aaplugin/core` 保持私有，并由主包 bundle。
 
-配置作者从 `aaplugin` 导入。可信 Platform/Extension 实现从 `aaplugin/sdk` 导入契约。主包不会 bundle、发现或重新导出官方集成。
+配置作者从 `@aaplugin/kit` 导入。可信 Platform/Extension 实现从 `@aaplugin/kit/sdk` 导入契约。主包不会 bundle、发现或重新导出官方集成。
 
 配置、descriptor、Platform 与 Extension 模块都是在宿主 Node.js 进程中执行的可信构建时代码，不是进程沙箱。Core Service capability 约束哪些来源与输出可以进入受管 Package 和报告，并不阻止恶意 Integration 自行通过 Node.js 读取内容。Factory result 携带 `Symbol.for(...)` 共享 registry brand，使主包 root、SDK 与 CLI bundle chunk 能识别生命周期定义；它只是可互操作的身份元数据，不是 private Symbol、权限令牌或安全边界。
 

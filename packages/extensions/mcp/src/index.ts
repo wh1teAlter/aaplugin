@@ -3,7 +3,7 @@ import {
   type Extension,
   type JsonObject,
   type PortableNodeCompileOptions,
-} from 'aaplugin/sdk';
+} from '@aaplugin/kit/sdk';
 import { buildMcpServers, type BuiltMcpServers } from './build.js';
 import { createMcpContributors } from './contributors/index.js';
 import { MCP_ID_PATTERN } from './constants.js';

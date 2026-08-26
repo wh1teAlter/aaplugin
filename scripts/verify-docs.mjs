@@ -9,7 +9,7 @@ const apiDirectory = path.join(root, 'packages/docs/api');
 /** 必须作为 TypeDoc package 模块出现的公开 package 及其代表 API 页面。 */
 const publicPackages = [
   {
-    name: 'aaplugin',
+    name: '@aaplugin/kit',
     api: 'functions/defineConfig.md',
     sdk: ['functions/definePlatform.md', 'interfaces/PlatformContributor.md', 'interfaces/CompilerService.md'],
   },

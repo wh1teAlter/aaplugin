@@ -1,4 +1,4 @@
-import type { ContributionContext, PlatformContributor } from 'aaplugin/sdk';
+import type { ContributionContext, PlatformContributor } from '@aaplugin/kit/sdk';
 import type { BuiltHook, BuiltHooks } from '../build.js';
 import { HOOK_RUNTIME_BASENAME } from '../constants.js';
 import { eventName } from '../discovery.js';

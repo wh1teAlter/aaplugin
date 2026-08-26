@@ -6,7 +6,7 @@ import {
   defineExtension,
   definePlatform,
   type SourceFileRef,
-} from 'aaplugin/sdk';
+} from '@aaplugin/kit/sdk';
 import claudeCode from '@aaplugin/platform-claude-code';
 import codex from '@aaplugin/platform-codex';
 import {
@@ -88,7 +88,7 @@ describe('Kernel v2 ecosystem contract', () => {
       },
     });
     /** 第三方 Extension 的状态只沿 discover→validate→build 传递。 */
-    const extension = defineExtension<Record<string, never>, { readonly file: SourceFileRef }, { readonly file: SourceFileRef }, { readonly asset: import('aaplugin/sdk').SourceAssetRef }>({
+    const extension = defineExtension<Record<string, never>, { readonly file: SourceFileRef }, { readonly file: SourceFileRef }, { readonly asset: import('@aaplugin/kit/sdk').SourceAssetRef }>({
       id: 'community-extension',
       apiVersion: '1',
       options: {},

@@ -4,7 +4,7 @@
 
 AAPlugin 是基于 Rolldown 的统一 AI Plugin 框架和 CLI。作者通过规范化工程书写 Commands、Skills、Agents，以及可选 Hooks/MCP/Node Runtime；`init` 默认生成显式安装 Claude Code 与 Codex Platform 的工程，使用者也可安装 Cursor、Antigravity、OpenCode、Pi 或任意第三方 Platform。
 
-- 公开包：`aaplugin`、六个 `@aaplugin/platform-*`、`@aaplugin/extension-hooks`、`@aaplugin/extension-mcp`
+- 公开包：`@aaplugin/kit`、六个 `@aaplugin/platform-*`、`@aaplugin/extension-hooks`、`@aaplugin/extension-mcp`
 - 私有包：Core、内部 Test、Docs、Playground workspace
 - 不提供 Instructions Component
 
@@ -39,7 +39,7 @@ packages/
 └── playground/             # 私有、领域中立的全能力消费模板
 ```
 
-`aaplugin` 构建时必须 bundle Core，但不得 bundle 或重新导出官方 Platform/Extension。六个官方 Platform 与两个官方 Extension 都只能从主包公开 SDK 导入契约，并通过 `workspace:^` peer 开发边连接主包；pack 后必须变为正常 `^x.y.z`。任何公开 tarball 的运行时依赖都不得出现 `@aaplugin/*`。
+`@aaplugin/kit` 构建时必须 bundle Core，但不得 bundle 或重新导出官方 Platform/Extension。六个官方 Platform 与两个官方 Extension 都只能从主包公开 SDK 导入契约，并通过 `workspace:^` peer 开发边连接主包；pack 后必须变为正常 `^x.y.z`。任何公开 tarball 的运行时依赖都不得出现 `@aaplugin/*`。
 
 ## 统一构建架构
 
@@ -129,7 +129,7 @@ pnpm run docs:check
 - `Changelog` Workflow 在 `main` 收到合并后检查未消费 Changeset，并只创建或更新版本与 CHANGELOG PR；它不发布任何 package。
 - `Release` Workflow 只能手工触发，只发布稳定 semver 版本到 npm `latest`；它不创建 Tag、GitHub Release 或独立 dist-tag 操作。
 - beta 版本由维护者在本地使用 `pnpm run publish:beta` 发布；先使用 `pnpm run publish:beta:dry-run` 检查完全相同的 `latest` dist-tag 计划，使当前 beta 可由无 tag 安装。
-- 发布一律使用根命令的 `pnpm -r --filter 'aaplugin' --filter '@aaplugin/platform-*' --filter '@aaplugin/extension-*' publish --ignore-scripts`，让 pnpm 在已完成的根构建后打包公开 workspace、改写 `workspace:^` 并按依赖拓扑处理；不得恢复自定义 tarball 发布器或 Registry 轮询协议。
+- 发布一律使用根命令的 `pnpm -r --filter '@aaplugin/kit' --filter '@aaplugin/platform-*' --filter '@aaplugin/extension-*' publish --ignore-scripts`，让 pnpm 在已完成的根构建后打包公开 workspace、改写 `workspace:^` 并按依赖拓扑处理；不得恢复自定义 tarball 发布器或 Registry 轮询协议。
 - 禁止 unpublish、创建 Tag、GitHub Release 或修改已有 dist-tag，除非用户明确要求执行对应操作。
 
 ## Git 与改动安全

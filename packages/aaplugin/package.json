@@ -1,5 +1,5 @@
 {
-  "name": "aaplugin",
+  "name": "@aaplugin/kit",
   "version": "1.0.0-beta.1",
   "description": "Canonical AI Plugin framework and CLI.",
   "type": "module",

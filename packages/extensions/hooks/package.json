@@ -15,13 +15,13 @@
   "publishConfig": { "access": "public" },
   "scripts": {
     "build": "tsdown",
-    "pretest": "pnpm --filter @aaplugin/core run build && pnpm --filter aaplugin run build && pnpm --filter @aaplugin/platform-claude-code run build && pnpm --filter @aaplugin/platform-codex run build && pnpm run build",
+    "pretest": "pnpm --filter @aaplugin/core run build && pnpm --filter @aaplugin/kit run build && pnpm --filter @aaplugin/platform-claude-code run build && pnpm --filter @aaplugin/platform-codex run build && pnpm run build",
     "test": "vitest run --passWithNoTests",
     "typecheck": "tsc -p tsconfig.json"
   },
-  "peerDependencies": { "aaplugin": "workspace:^" },
+  "peerDependencies": { "@aaplugin/kit": "workspace:^" },
   "devDependencies": {
-    "aaplugin": "workspace:^",
+    "@aaplugin/kit": "workspace:^",
     "@types/node": "catalog:",
     "tsdown": "catalog:",
     "typescript": "catalog:",

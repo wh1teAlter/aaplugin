@@ -8,12 +8,12 @@ AAPlugin 是一套基于 Rolldown 的 AI Plugin 框架和 CLI。作者维护一�
 
 独立版本化的公开 package 包括：
 
-- `aaplugin`
+- `@aaplugin/kit`
 - 六个 `@aaplugin/platform-*`
 - `@aaplugin/extension-hooks`
 - `@aaplugin/extension-mcp`
 
-Core、集成测试、Docs 与 Playground 都是私有 workspace。`aaplugin` 内联 Core，并提供两个有意分离的入口：根入口面向普通作者和程序化调用方，`aaplugin/sdk` 面向 Platform/Extension 实现。官方集成通过主包 peer 使用 SDK；任何公开 tarball 都不依赖 `@aaplugin/*`。
+Core、集成测试、Docs 与 Playground 都是私有 workspace。`@aaplugin/kit` 内联 Core，并提供两个有意分离的入口：根入口面向普通作者和程序化调用方，`@aaplugin/kit/sdk` 面向 Platform/Extension 实现。官方集成通过主包 peer 使用 SDK；任何公开 tarball 都不依赖 `@aaplugin/*`。
 
 ## 创作边界
 

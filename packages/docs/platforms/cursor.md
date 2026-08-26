@@ -3,11 +3,11 @@
 ## 安装与配置
 
 ```bash
-pnpm add -D aaplugin @aaplugin/platform-cursor
+pnpm add -D @aaplugin/kit @aaplugin/platform-cursor
 ```
 
 ```ts
-import { defineConfig } from 'aaplugin';
+import { defineConfig } from '@aaplugin/kit';
 import cursor from '@aaplugin/platform-cursor';
 
 export default defineConfig({

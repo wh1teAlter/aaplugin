@@ -8,7 +8,7 @@ import {
   type ConfigCommand,
   type PluginAuthor,
 } from '@aaplugin/core';
-import { defineExtension, type Extension, type PlatformContributor } from 'aaplugin/sdk';
+import { defineExtension, type Extension, type PlatformContributor } from '@aaplugin/kit/sdk';
 import { claudeCode, type ClaudePackageComponent } from '../src/index.js';
 import { MARKETPLACE_MANIFEST_PATH, PLUGIN_MANIFEST_PATH } from '../src/package/manifest.js';
 

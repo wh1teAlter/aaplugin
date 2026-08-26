@@ -3,7 +3,7 @@
 Extension 表达横向作者能力：发现并验证自己的资源，使用 Core Host 只构建一次不可变 Built State，再通过明确的 `PlatformContributor` add-only 参与目标 Package。
 
 ```ts
-import { defineExtension } from 'aaplugin/sdk';
+import { defineExtension } from '@aaplugin/kit/sdk';
 
 export function notices() {
   return defineExtension({
@@ -58,7 +58,7 @@ Contributor 不能观察其他 Contribution 或 Extension state，不能替换/�
 当 Extension 的私有资源需要成为某个目标的原生资源时，使用该 Platform package 公开的 payload 类型，而不是把私有内容伪装成 Canonical Component、写入 Platform 路径或 patch Manifest。Core 只复制和排序 JSON payload，并把它与当前 Extension 的已声明 subject 绑定；Platform 在 `finalizePackage()` 中独立验证、渲染、处理命名冲突并决定 Manifest 字段。
 
 ```ts
-import type { PlatformContributor } from 'aaplugin/sdk';
+import type { PlatformContributor } from '@aaplugin/kit/sdk';
 import type { ClaudePackageComponent } from '@aaplugin/platform-claude-code';
 
 const contributor: PlatformContributor<Readonly<Record<string, never>>, ClaudePackageComponent> = {

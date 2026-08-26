@@ -12,7 +12,7 @@ import {
   type BytesAssetRef,
   type JsonValue,
   type PlatformContributor,
-} from 'aaplugin/sdk';
+} from '@aaplugin/kit/sdk';
 import { openCode, type OpenCodePackageComponent } from '../src/index.js';
 import { WORKSPACE_CONFIG_PATH } from '../src/package/config-document.js';
 

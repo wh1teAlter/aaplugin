@@ -19,7 +19,7 @@ pnpm run check
 pnpm run docs:check
 ```
 
-Official Platforms and Extensions must keep `aaplugin` as a `workspace:^` peer. pnpm rewrites that range when packing for publication.
+Official Platforms and Extensions must keep `@aaplugin/kit` as a `workspace:^` peer. pnpm rewrites that range when packing for publication.
 
 ## Publish manually
 

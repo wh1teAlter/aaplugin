@@ -6,7 +6,7 @@
 
 | 目录 | Package | 可见性 | 责任 |
 | --- | --- | --- | --- |
-| `packages/aaplugin` | `aaplugin` | 公开 | CLI、作者 façade、`/sdk`、Project API 与 init；bundle Core |
+| `packages/aaplugin` | `@aaplugin/kit` | 公开 | CLI、作者 façade、`/sdk`、Project API 与 init；bundle Core |
 | `packages/core` | `@aaplugin/core` | 私有 | Kernel、Resource/Host/Registry、Compiler、Package、事务、报告 |
 | `packages/platforms/*` | 六个 `@aaplugin/platform-*` | 公开 | 单一目标平台转换、Package、Distribution 与 candidate validator |
 | `packages/extensions/hooks` | `@aaplugin/extension-hooks` | 公开 | Hook 作者协议、单次构建、安全 runner、六平台 Contributor |
@@ -17,8 +17,8 @@
 
 公开调用面有意分成两层：
 
-- `aaplugin`：普通作者使用 `defineConfig()`，程序化调用方使用 `createProject()`、`runProject()`、`Project.dev()`，并读取 schema-v3 `BuildReport`。
-- `aaplugin/sdk`：Platform/Extension 实现使用 `definePlatform()`、`defineExtension()`、Session/Contributor/Compiler/Asset 契约与稳定序列化工具。
+- `@aaplugin/kit`：普通作者使用 `defineConfig()`，程序化调用方使用 `createProject()`、`runProject()`、`Project.dev()`，并读取 schema-v3 `BuildReport`。
+- `@aaplugin/kit/sdk`：Platform/Extension 实现使用 `definePlatform()`、`defineExtension()`、Session/Contributor/Compiler/Asset 契约与稳定序列化工具。
 
 官方 Platform/Extension 以主包为 peer，只能 import `/sdk`，不能 import `@aaplugin/core`。主包不 bundle 或重导出任何官方集成。
 

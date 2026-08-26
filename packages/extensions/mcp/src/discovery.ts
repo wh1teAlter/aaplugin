@@ -4,7 +4,7 @@ import {
   type ExtensionValidateContext,
   type SourceDirectoryRef,
   type SourceFileRef,
-} from 'aaplugin/sdk';
+} from '@aaplugin/kit/sdk';
 import { MCP_ID_PATTERN, ENV_NAME_PATTERN } from './constants.js';
 import { compareCodeUnits } from './sorting.js';
 import type { McpServer } from './types.js';

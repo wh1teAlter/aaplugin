@@ -6,7 +6,7 @@ Platform 把 `CanonicalProject` 转换为一种目标平台 Package。第三方�
 import {
   definePlatform,
   type CompatibilityInput,
-} from 'aaplugin/sdk';
+} from '@aaplugin/kit/sdk';
 
 export function examplePlatform() {
   return definePlatform({
@@ -65,4 +65,4 @@ export function examplePlatform() {
 
 Platform 只能使用 Core 签发的 Source/Asset/Compiler capability；物理 workDir 仅由 Core 内部管理。Platform 不能自建 Rolldown、watcher 或写入 `dist`。`PackageCandidate.root` 只在 `validatePackage()` 调用窗口有效，不得保存。
 
-不要 import `@aaplugin/core`，不要依赖官方 Platform/Extension 私有实现，也不要在 Core 中申请平台 ID 分支。`aaplugin` 根入口面向普通作者；Integration 实现必须使用 `aaplugin/sdk`。
+不要 import `@aaplugin/core`，不要依赖官方 Platform/Extension 私有实现，也不要在 Core 中申请平台 ID 分支。`@aaplugin/kit` 根入口面向普通作者；Integration 实现必须使用 `@aaplugin/kit/sdk`。

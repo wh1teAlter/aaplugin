@@ -1,7 +1,7 @@
 /** Codex candidate validator 共用的只读边界。 */
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
-import type { JsonValue, ValidatePackageContext } from 'aaplugin/sdk';
+import type { JsonValue, ValidatePackageContext } from '@aaplugin/kit/sdk';
 import { parseDocument } from 'yaml';
 
 /** Codex validator 只消费 SDK 的最终 Package candidate Context。 */

@@ -6,7 +6,7 @@ export default defineConfig({
   resolve: {
     alias: [
       {
-        find: /^aaplugin\/sdk$/,
+        find: /^@aaplugin\/kit\/sdk$/,
         replacement: fileURLToPath(new URL('../../aaplugin/src/sdk.ts', import.meta.url)),
       },
       {

@@ -131,15 +131,15 @@ describe('published sdk package boundary', () => {
       type: 'module',
       exports: { '.': { types: './index.d.mts', import: './index.mjs' } },
       files: ['index.mjs', 'index.d.mts'],
-      peerDependencies: { aaplugin: `^${mainManifest.version}` },
+      peerDependencies: { '@aaplugin/kit': `^${mainManifest.version}` },
     }, null, 2));
     await fs.writeFile(path.join(integration, 'index.d.mts'), `
-import type { Extension, Platform } from 'aaplugin/sdk';
+import type { Extension, Platform } from '@aaplugin/kit/sdk';
 export declare const externalPlatform: Platform;
 export declare const externalExtension: Extension;
 `);
     await fs.writeFile(path.join(integration, 'index.mjs'), `
-import { defineExtension, definePlatform } from 'aaplugin/sdk';
+import { defineExtension, definePlatform } from '@aaplugin/kit/sdk';
 
 const metadata = () => ['name', 'version', 'description'].map(field => ({
   field,
@@ -220,11 +220,17 @@ export const externalExtension = defineExtension({
     /** 从第三方 tarball 原始清单读取公开依赖边界。 */
     const packedManifest = JSON.parse((await execute('tar', ['-xOf', integrationTarball, 'package/package.json'], root)).stdout) as {
       dependencies?: Record<string, string>;
+      optionalDependencies?: Record<string, string>;
       peerDependencies?: Record<string, string>;
     };
+    /** dependencies/optionalDependencies 中不得出现任何官方 scope runtime dependency。 */
+    const scopedRuntimeDependencies = [
+      ...Object.keys(packedManifest.dependencies ?? {}),
+      ...Object.keys(packedManifest.optionalDependencies ?? {}),
+    ].filter(name => name.startsWith('@aaplugin/'));
     expect(packedManifest.dependencies).toBeUndefined();
-    expect(packedManifest.peerDependencies).toEqual({ aaplugin: `^${mainManifest.version}` });
-    expect(JSON.stringify(packedManifest)).not.toContain('@aaplugin/');
+    expect(scopedRuntimeDependencies).toEqual([]);
+    expect(packedManifest.peerDependencies).toEqual({ '@aaplugin/kit': `^${mainManifest.version}` });
 
     /** clean consumer 只安装两个 tarball，不依赖 workspace alias 或私有 Core。 */
     const consumer = path.join(root, 'consumer');
@@ -235,7 +241,7 @@ export const externalExtension = defineExtension({
       private: true,
       type: 'module',
       dependencies: {
-        'aaplugin': `file:${mainTarball}`,
+        '@aaplugin/kit': `file:${mainTarball}`,
         'external-aaplugin-integration-fixture': `file:${integrationTarball}`,
       },
       devDependencies: { typescript: '^6.0.3' },
@@ -254,7 +260,7 @@ export const externalExtension = defineExtension({
     }, null, 2));
     await fs.writeFile(path.join(consumer, 'src/external/state.txt'), 'external-ready\n');
     await fs.writeFile(path.join(consumer, 'aaplugin.config.ts'), `
-import { defineConfig } from 'aaplugin';
+import { defineConfig } from '@aaplugin/kit';
 import { externalExtension, externalPlatform } from 'external-aaplugin-integration-fixture';
 
 export default defineConfig({
@@ -271,7 +277,7 @@ export default defineConfig({
 
     /** SDK identity helpers必须识别第三方 package 导出的两个 factory result。 */
     const identity = await execute(process.execPath, ['--input-type=module', '--eval', `
-import { isExtension, isPlatform } from 'aaplugin/sdk';
+import { isExtension, isPlatform } from '@aaplugin/kit/sdk';
 import { externalExtension, externalPlatform } from 'external-aaplugin-integration-fixture';
 process.stdout.write(JSON.stringify({
   platform: isPlatform(externalPlatform),
@@ -338,7 +344,7 @@ process.stdout.write(JSON.stringify({
       private: true,
       type: 'module',
       dependencies: {
-        'aaplugin': `file:${mainTarball}`,
+        '@aaplugin/kit': `file:${mainTarball}`,
         '@aaplugin/platform-claude-code': `file:${platformTarballs['claude-code']}`,
         '@aaplugin/platform-cursor': `file:${platformTarballs.cursor}`,
         '@aaplugin/platform-opencode': `file:${platformTarballs.opencode}`,
@@ -358,8 +364,8 @@ process.stdout.write(JSON.stringify({
       include: ['aaplugin.config.ts'],
     }, null, 2));
     await fs.writeFile(path.join(consumer, 'aaplugin.config.ts'), `
-import { defineConfig } from 'aaplugin';
-import { defineExtension, type PlatformContributor } from 'aaplugin/sdk';
+import { defineConfig } from '@aaplugin/kit';
+import { defineExtension, type PlatformContributor } from '@aaplugin/kit/sdk';
 import claudeCode, { type ClaudePackageComponent } from '@aaplugin/platform-claude-code';
 import cursor, { type CursorPackageComponent } from '@aaplugin/platform-cursor';
 import openCode, { type OpenCodePackageComponent } from '@aaplugin/platform-opencode';

@@ -15,7 +15,7 @@ The canonical project is the source of truth, and each Platform owns its final m
 ## Quick start
 
 ```bash
-pnpm dlx aaplugin init my-plugin --yes
+pnpm dlx @aaplugin/kit init my-plugin --yes
 cd my-plugin
 pnpm install
 pnpm build
@@ -24,14 +24,14 @@ pnpm build
 Or add the framework and the Platforms you want to an existing empty project:
 
 ```bash
-pnpm add -D aaplugin \
+pnpm add -D @aaplugin/kit \
   @aaplugin/platform-claude-code \
   @aaplugin/platform-codex
 ```
 
 ```ts
 // aaplugin.config.ts
-import { defineConfig } from 'aaplugin';
+import { defineConfig } from '@aaplugin/kit';
 import claudeCode from '@aaplugin/platform-claude-code';
 import codex from '@aaplugin/platform-codex';
 
@@ -81,7 +81,7 @@ AAPlugin deliberately has no Instructions Component. Repository-wide instruction
 `aaplugin.config.ts` exports an object or a sync/async function receiving `{ command, mode }`.
 
 ```ts
-import { defineConfig } from 'aaplugin';
+import { defineConfig } from '@aaplugin/kit';
 import claudeCode from '@aaplugin/platform-claude-code';
 import codex from '@aaplugin/platform-codex';
 
@@ -203,7 +203,7 @@ pnpm add -D @aaplugin/extension-hooks
 ```
 
 ```ts
-import { defineConfig } from 'aaplugin';
+import { defineConfig } from '@aaplugin/kit';
 import claudeCode from '@aaplugin/platform-claude-code';
 import hooks from '@aaplugin/extension-hooks';
 
@@ -259,7 +259,7 @@ pnpm add -D @aaplugin/extension-mcp
 ```
 
 ```ts
-import { defineConfig } from 'aaplugin';
+import { defineConfig } from '@aaplugin/kit';
 import claudeCode from '@aaplugin/platform-claude-code';
 import mcp from '@aaplugin/extension-mcp';
 
@@ -382,7 +382,7 @@ Generated API Markdown/sidebar, VitePress cache/output, and Playground `dist` ar
 
 Public packages:
 
-- `aaplugin`
+- `@aaplugin/kit`
 - `@aaplugin/platform-claude-code`
 - `@aaplugin/platform-codex`
 - `@aaplugin/platform-cursor`

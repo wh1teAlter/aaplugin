@@ -67,7 +67,7 @@ AAPlugin 把平台中立的作者资源交给显式配置的 Platform，并通�
 </div>
 
 ```ts
-import { defineConfig } from 'aaplugin';
+import { defineConfig } from '@aaplugin/kit';
 import hooks from '@aaplugin/extension-hooks';
 import claudeCode from '@aaplugin/platform-claude-code';
 import codex from '@aaplugin/platform-codex';

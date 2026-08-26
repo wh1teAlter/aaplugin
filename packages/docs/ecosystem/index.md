@@ -1,6 +1,6 @@
 # 生态开发
 
-第三方作者使用 `aaplugin/sdk` 创建 Platform 或 Extension，不依赖私有 Core。
+第三方作者使用 `@aaplugin/kit/sdk` 创建 Platform 或 Extension，不依赖私有 Core。
 
 - [Platform 开发](./platform-authoring.md)
 - [Extension 开发](./extension-authoring.md)

@@ -7,13 +7,13 @@ Requires Node.js `^20.19.0 || ^22.13.0 || >=23.5.0`.
 `可选的 MCP 远程声明、本地构建能力，以及面向各 AAPlugin Platform 的适配实现。`
 
 ```bash
-pnpm add -D aaplugin \
+pnpm add -D @aaplugin/kit \
   @aaplugin/platform-claude-code \
   @aaplugin/extension-mcp
 ```
 
 ```ts
-import { defineConfig } from 'aaplugin';
+import { defineConfig } from '@aaplugin/kit';
 import claudeCode from '@aaplugin/platform-claude-code';
 import mcp from '@aaplugin/extension-mcp';
 

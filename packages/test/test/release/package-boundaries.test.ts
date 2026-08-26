@@ -124,7 +124,7 @@ describe('published package boundaries', () => {
       expect(module.default).toBe(module[factory]);
       /** 当前独立 package 生成的声明入口。 */
       const declaration = await fs.readFile(path.join(root, `packages/platforms/${id}/dist/index.d.mts`), 'utf8');
-      expect(declaration).toContain('from "aaplugin/sdk"');
+      expect(declaration).toContain('from "@aaplugin/kit/sdk"');
       expect(declaration).not.toContain('@aaplugin/core');
       expect(declaration).not.toMatch(/\b(?:Compiler|Serializer|Validator|Registry|executeLifecycle|buildProject)\b/);
     }
@@ -145,7 +145,7 @@ describe('published package boundaries', () => {
       ];
       /** 两个入口共同构成的包边界文本。 */
       const source = await joinedSources(files);
-      expect(source).toContain('from "aaplugin/sdk"');
+      expect(source).toContain('from "@aaplugin/kit/sdk"');
       expect(source).not.toContain('@aaplugin/core');
     }
   });
@@ -163,7 +163,7 @@ describe('published package boundaries', () => {
         publicNames.push(manifest.name);
     }
     expect(publicNames.sort()).toEqual([
-      'aaplugin',
+      '@aaplugin/kit',
       ...platformEntries.map(([id]) => `@aaplugin/platform-${id}`),
       '@aaplugin/extension-hooks',
       '@aaplugin/extension-mcp',

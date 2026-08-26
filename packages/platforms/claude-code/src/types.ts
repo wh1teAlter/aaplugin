@@ -29,7 +29,7 @@ export type ClaudePackageComponent = ClaudeNativeAgentComponent;
  * 它不是 Canonical Agent，也不复用 Core 的 Agent model/capability 类型；每个字段
  * 的运行时校验、名称冲突、frontmatter 和安装路径都由本 Platform 独立拥有。
  */
-export type ClaudeNativeAgentComponent = import('aaplugin/sdk').JsonObject & Readonly<{
+export type ClaudeNativeAgentComponent = import('@aaplugin/kit/sdk').JsonObject & Readonly<{
   readonly kind: 'native-agent';
   readonly id: string;
   readonly description: string;

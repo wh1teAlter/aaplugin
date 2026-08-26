@@ -7,7 +7,7 @@ AAPlugin 工程只创作一份规范 Plugin，然后为 Claude Code、Codex、Cu
 ## 创建工程
 
 ```bash
-pnpm dlx aaplugin init my-plugin --yes
+pnpm dlx @aaplugin/kit init my-plugin --yes
 cd my-plugin
 pnpm install
 pnpm build
@@ -16,7 +16,7 @@ pnpm build
 `init` 可通过 `--hooks` 和 `--mcp` 加入官方 Hooks 与 MCP Extension；`--node-runtime` 只生成内建约定入口 `src/runtime/main.ts`，不会添加额外 package 或 factory。未传 `--platform` 时，它的脚手架选择是 Claude Code 和 Codex，但仍会显式写入两个 Platform 依赖、import 和配置项。也可以改为选择任意受支持组合：
 
 ```bash
-pnpm dlx aaplugin init my-plugin --yes \
+pnpm dlx @aaplugin/kit init my-plugin --yes \
   --platform claude-code codex cursor antigravity opencode pi \
   --hooks --mcp --node-runtime
 ```
@@ -32,7 +32,7 @@ Commands 放在 `src/commands/<id>.md`，Skills 放在 `src/skills/<id>/SKILL.md
 必需的顶层身份信息直接写在 `aaplugin.config.ts`：
 
 ```ts
-import { defineConfig } from 'aaplugin';
+import { defineConfig } from '@aaplugin/kit';
 import claudeCode from '@aaplugin/platform-claude-code';
 import codex from '@aaplugin/platform-codex';
 
@@ -67,7 +67,7 @@ pnpm exec aaplugin dev
 现有工程需要显式安装并导入每个 Platform package：
 
 ```ts
-import { defineConfig } from 'aaplugin';
+import { defineConfig } from '@aaplugin/kit';
 import antigravity from '@aaplugin/platform-antigravity';
 import claudeCode from '@aaplugin/platform-claude-code';
 import codex from '@aaplugin/platform-codex';

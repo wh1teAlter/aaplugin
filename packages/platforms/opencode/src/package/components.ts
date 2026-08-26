@@ -6,7 +6,7 @@ import {
   type CompatibilityInput,
   type PackageAssetInput,
   type PlatformComponentValidationContext,
-} from 'aaplugin/sdk';
+} from '@aaplugin/kit/sdk';
 import type { OpenCodeNativeAgentComponent } from '../types.js';
 
 /** OpenCode 当前不开放未经独立 Schema 验证的 Component 专属字段。 */

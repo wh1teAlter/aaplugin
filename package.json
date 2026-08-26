@@ -8,8 +8,8 @@
     "node": "^22.18.0 || >=24.11.0"
   },
   "scripts": {
-    "build": "pnpm --filter @aaplugin/core run build && pnpm --filter \"@aaplugin/platform-*\" run build && pnpm --filter \"@aaplugin/extension-*\" run build && pnpm --filter aaplugin run build",
-    "dev": "pnpm --filter aaplugin run dev",
+    "build": "pnpm --filter @aaplugin/core run build && pnpm --filter \"@aaplugin/platform-*\" run build && pnpm --filter \"@aaplugin/extension-*\" run build && pnpm --filter @aaplugin/kit run build",
+    "dev": "pnpm --filter @aaplugin/kit run dev",
     "docs:dev": "pnpm --filter @aaplugin/docs run dev",
     "docs:build": "pnpm --filter @aaplugin/docs run build",
     "docs:verify": "node scripts/verify-docs.mjs",
@@ -24,9 +24,9 @@
     "version-packages": "changeset version && pnpm run versions:sync && pnpm install --lockfile-only",
     "versions:sync": "node scripts/sync-ecosystem-versions.mjs --write",
     "versions:check": "node scripts/sync-ecosystem-versions.mjs --check",
-    "publish:beta:dry-run": "pnpm run build && pnpm -r --filter 'aaplugin' --filter '@aaplugin/platform-*' --filter '@aaplugin/extension-*' publish --access public --tag latest --registry=https://registry.npmjs.org/ --no-git-checks --ignore-scripts --dry-run",
-    "publish:beta": "pnpm run build && pnpm -r --filter 'aaplugin' --filter '@aaplugin/platform-*' --filter '@aaplugin/extension-*' publish --access public --tag latest --registry=https://registry.npmjs.org/ --no-git-checks --ignore-scripts",
-    "release": "pnpm run build && pnpm -r --filter 'aaplugin' --filter '@aaplugin/platform-*' --filter '@aaplugin/extension-*' publish --access public --tag latest --registry=https://registry.npmjs.org/ --no-git-checks --ignore-scripts",
+    "publish:beta:dry-run": "pnpm run build && pnpm -r --filter '@aaplugin/kit' --filter '@aaplugin/platform-*' --filter '@aaplugin/extension-*' publish --access public --tag latest --registry=https://registry.npmjs.org/ --no-git-checks --ignore-scripts --dry-run",
+    "publish:beta": "pnpm run build && pnpm -r --filter '@aaplugin/kit' --filter '@aaplugin/platform-*' --filter '@aaplugin/extension-*' publish --access public --tag latest --registry=https://registry.npmjs.org/ --no-git-checks --ignore-scripts",
+    "release": "pnpm run build && pnpm -r --filter '@aaplugin/kit' --filter '@aaplugin/platform-*' --filter '@aaplugin/extension-*' publish --access public --tag latest --registry=https://registry.npmjs.org/ --no-git-checks --ignore-scripts",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "typecheck": "pnpm -r --if-present run typecheck",

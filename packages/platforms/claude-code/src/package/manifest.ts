@@ -6,7 +6,7 @@ import {
   type MetadataDispositionInput,
   type PackageDocumentInput,
   type PluginMetadata,
-} from 'aaplugin/sdk';
+} from '@aaplugin/kit/sdk';
 import type {
   ClaudeCodeMarketplaceManifest,
   ClaudeCodeMarketplaceOptions,

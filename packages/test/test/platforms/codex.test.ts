@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { BuildReport } from 'aaplugin';
+import type { BuildReport } from '@aaplugin/kit';
 import codex, { PLATFORM_ID } from '@aaplugin/platform-codex';
 
 /** 跨包契约测试读取源码边界时使用的仓库根目录。 */

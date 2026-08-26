@@ -6,7 +6,7 @@ import {
   type CompatibilityInput,
   type PackageAssetInput,
   type PlatformComponentValidationContext,
-} from 'aaplugin/sdk';
+} from '@aaplugin/kit/sdk';
 import type { CursorNativeAgentComponent } from '../types.js';
 
 /** Cursor 当前不开放任何未经独立 Schema 验证的 Component 专属字段。 */

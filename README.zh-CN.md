@@ -15,7 +15,7 @@ AAPlugin 是一个基于 Rolldown 的统一 AI Plugin 框架和 CLI。开发者�
 ## 快速开始
 
 ```bash
-pnpm dlx aaplugin init my-plugin --yes
+pnpm dlx @aaplugin/kit init my-plugin --yes
 cd my-plugin
 pnpm install
 pnpm build
@@ -24,14 +24,14 @@ pnpm build
 也可以在空工程中安装框架和需要的 Platform：
 
 ```bash
-pnpm add -D aaplugin \
+pnpm add -D @aaplugin/kit \
   @aaplugin/platform-claude-code \
   @aaplugin/platform-codex
 ```
 
 ```ts
 // aaplugin.config.ts
-import { defineConfig } from 'aaplugin';
+import { defineConfig } from '@aaplugin/kit';
 import claudeCode from '@aaplugin/platform-claude-code';
 import codex from '@aaplugin/platform-codex';
 
@@ -81,7 +81,7 @@ AAPlugin 不提供 Instructions Component。仓库级 Instructions 属于宿主/
 `aaplugin.config.ts` 可以导出对象，也可以导出接收 `{ command, mode }` 的同步/异步函数。
 
 ```ts
-import { defineConfig } from 'aaplugin';
+import { defineConfig } from '@aaplugin/kit';
 import claudeCode from '@aaplugin/platform-claude-code';
 import codex from '@aaplugin/platform-codex';
 
@@ -201,7 +201,7 @@ pnpm add -D @aaplugin/extension-hooks
 ```
 
 ```ts
-import { defineConfig } from 'aaplugin';
+import { defineConfig } from '@aaplugin/kit';
 import claudeCode from '@aaplugin/platform-claude-code';
 import hooks from '@aaplugin/extension-hooks';
 
@@ -257,7 +257,7 @@ pnpm add -D @aaplugin/extension-mcp
 ```
 
 ```ts
-import { defineConfig } from 'aaplugin';
+import { defineConfig } from '@aaplugin/kit';
 import claudeCode from '@aaplugin/platform-claude-code';
 import mcp from '@aaplugin/extension-mcp';
 
@@ -378,7 +378,7 @@ pnpm run docs:check     # 检查文档结构/构建和真实 Playground
 
 公开包：
 
-- `aaplugin`
+- `@aaplugin/kit`
 - `@aaplugin/platform-claude-code`
 - `@aaplugin/platform-codex`
 - `@aaplugin/platform-cursor`

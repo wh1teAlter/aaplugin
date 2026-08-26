@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { BuildReport, RunProjectOptions } from 'aaplugin';
+import type { BuildReport, RunProjectOptions } from '@aaplugin/kit';
 
 /** 当前测试文件所在仓库的绝对根目录。 */
 const repositoryRoot = fileURLToPath(new URL('../../../..', import.meta.url));
@@ -149,7 +149,7 @@ async function writePackageProxy(root: string, packageName: string, entry: strin
     name: packageName,
     version: '1.0.0',
     type: 'module',
-    exports: packageName === 'aaplugin'
+    exports: packageName === '@aaplugin/kit'
       ? { '.': './index.mjs', './sdk': './sdk.mjs' }
       : './index.mjs',
   }));
@@ -180,7 +180,7 @@ async function linkFrameworkRuntimeDependencies(root: string): Promise<void> {
 async function createProject(): Promise<string> {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'aaplugin-native-component-contribution-'));
   temporaryRoots.push(root);
-  await writePackageProxy(root, 'aaplugin', entries.framework);
+  await writePackageProxy(root, '@aaplugin/kit', entries.framework);
   await linkFrameworkRuntimeDependencies(root);
   await writePackageProxy(root, '@aaplugin/platform-claude-code', entries['claude-code']);
   await writePackageProxy(root, '@aaplugin/platform-cursor', entries.cursor);
@@ -192,8 +192,8 @@ async function createProject(): Promise<string> {
   await fs.mkdir(path.join(root, 'src/skills/base'), { recursive: true });
   await fs.writeFile(path.join(root, 'src/skills/base/SKILL.md'), '---\ndescription: Base fixture Skill.\n---\nBase.\n');
   await fs.writeFile(path.join(root, 'aaplugin.config.ts'), `
-import { defineConfig } from 'aaplugin';
-import { defineExtension } from 'aaplugin/sdk';
+import { defineConfig } from '@aaplugin/kit';
+import { defineExtension } from '@aaplugin/kit/sdk';
 import claudeCode from '@aaplugin/platform-claude-code';
 import cursor from '@aaplugin/platform-cursor';
 import openCode from '@aaplugin/platform-opencode';

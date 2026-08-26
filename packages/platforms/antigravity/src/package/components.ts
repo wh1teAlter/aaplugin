@@ -6,7 +6,7 @@ import {
   type DiagnosticService,
   type PackageAssetInput,
   type PlatformComponentValidationContext,
-} from 'aaplugin/sdk';
+} from '@aaplugin/kit/sdk';
 
 /** Antigravity 当前不开放未经官方文档确认的 Component 专属字段。 */
 const COMPONENT_FIELDS = new Set<string>();

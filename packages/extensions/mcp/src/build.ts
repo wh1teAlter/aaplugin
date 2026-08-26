@@ -1,4 +1,4 @@
-import type { ExtensionBuildContext, GeneratedAssetRef, PortableNodeCompileOptions } from 'aaplugin/sdk';
+import type { ExtensionBuildContext, GeneratedAssetRef, PortableNodeCompileOptions } from '@aaplugin/kit/sdk';
 import type { DiscoveredMcpServers } from './discovery.js';
 
 /** 当前固定 smoke 请求使用的 MCP 协议版本。 */

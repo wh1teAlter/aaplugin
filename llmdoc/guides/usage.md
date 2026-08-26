@@ -7,7 +7,7 @@ AAPlugin projects author one canonical plugin and compile Platform-owned deliver
 ## Create a project
 
 ```bash
-pnpm dlx aaplugin init my-plugin --yes
+pnpm dlx @aaplugin/kit init my-plugin --yes
 cd my-plugin
 pnpm install
 pnpm build
@@ -16,7 +16,7 @@ pnpm build
 `init` can add the official Hooks and MCP Extensions with `--hooks` and `--mcp`; `--node-runtime` generates a built-in conventional `src/runtime/main.ts` entry without adding another package or factory. Without `--platform`, its scaffolding selection is Claude Code and Codex; it still writes both Platform dependencies, imports, and config entries explicitly. Select any supported set instead:
 
 ```bash
-pnpm dlx aaplugin init my-plugin --yes \
+pnpm dlx @aaplugin/kit init my-plugin --yes \
   --platform claude-code codex cursor antigravity opencode pi \
   --hooks --mcp --node-runtime
 ```
@@ -32,7 +32,7 @@ Put Commands in `src/commands/<id>.md`, Skills in `src/skills/<id>/SKILL.md`, an
 The required top-level identity belongs directly in `aaplugin.config.ts`:
 
 ```ts
-import { defineConfig } from 'aaplugin';
+import { defineConfig } from '@aaplugin/kit';
 import claudeCode from '@aaplugin/platform-claude-code';
 import codex from '@aaplugin/platform-codex';
 
@@ -67,7 +67,7 @@ Common options are `--config`, `--platform <id...>`, `--mode`, and `--json`. Str
 To configure Platforms in an existing project, install and import each package explicitly:
 
 ```ts
-import { defineConfig } from 'aaplugin';
+import { defineConfig } from '@aaplugin/kit';
 import antigravity from '@aaplugin/platform-antigravity';
 import claudeCode from '@aaplugin/platform-claude-code';
 import codex from '@aaplugin/platform-codex';

@@ -5,7 +5,7 @@ import {
   type JsonValue,
   type PackageAssetInput,
   type PackageContribution,
-} from 'aaplugin/sdk';
+} from '@aaplugin/kit/sdk';
 import type { BuiltMcpServer } from '../build.js';
 import { compareCodeUnits } from '../sorting.js';
 

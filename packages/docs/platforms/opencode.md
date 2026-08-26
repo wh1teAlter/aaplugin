@@ -3,11 +3,11 @@
 ## 安装与配置
 
 ```bash
-pnpm add -D aaplugin @aaplugin/platform-opencode
+pnpm add -D @aaplugin/kit @aaplugin/platform-opencode
 ```
 
 ```ts
-import { defineConfig } from 'aaplugin';
+import { defineConfig } from '@aaplugin/kit';
 import openCode from '@aaplugin/platform-opencode';
 
 export default defineConfig({

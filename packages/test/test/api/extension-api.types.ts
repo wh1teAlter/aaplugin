@@ -3,8 +3,8 @@ import mcp from '@aaplugin/extension-mcp';
 import {
   defineConfig,
   nodeRuntimeArtifactPath,
-} from 'aaplugin';
-import type { Extension } from 'aaplugin/sdk';
+} from '@aaplugin/kit';
+import type { Extension } from '@aaplugin/kit/sdk';
 import claudeCode from '@aaplugin/platform-claude-code';
 
 /**

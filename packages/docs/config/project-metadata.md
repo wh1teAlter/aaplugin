@@ -33,4 +33,4 @@ export default defineConfig({
 
 Platform 会逐字段报告元数据是 native、transform、degraded、unsupported 或 omitted。一个目标 Schema 不支持某字段时不会偷偷写入未知字段。
 
-完整类型见 [`UserConfig`](/api/aaplugin/interfaces/UserConfig.md) 与 [`PluginMetadata`](/api/aaplugin/interfaces/PluginMetadata.md)。
+完整类型见 [`UserConfig`](/api/@aaplugin/kit/interfaces/UserConfig.md) 与 [`PluginMetadata`](/api/@aaplugin/kit/interfaces/PluginMetadata.md)。

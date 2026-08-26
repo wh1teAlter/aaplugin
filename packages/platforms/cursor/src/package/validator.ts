@@ -1,6 +1,6 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
-import type { JsonValue, ValidatePackageContext } from 'aaplugin/sdk';
+import type { JsonValue, ValidatePackageContext } from '@aaplugin/kit/sdk';
 import { PLUGIN_MANIFEST_PATH, SEMVER_PATTERN } from './manifest.js';
 
 /** Cursor validator 只消费 SDK 的最终 Package candidate Context。 */

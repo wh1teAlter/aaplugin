@@ -21,7 +21,7 @@ export type OpenCodePackageComponent = OpenCodeNativeAgentComponent;
  * tools/permission 使用 OpenCode 本身的 wire model；不复用任何其他 Platform 的
  * Agent 类型、模型等级或角色抽象。
  */
-export type OpenCodeNativeAgentComponent = import('aaplugin/sdk').JsonObject & Readonly<{
+export type OpenCodeNativeAgentComponent = import('@aaplugin/kit/sdk').JsonObject & Readonly<{
   readonly kind: 'native-agent';
   readonly id: string;
   readonly description: string;

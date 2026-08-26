@@ -3,7 +3,7 @@ import type {
   MetadataDispositionInput,
   PackageDocumentInput,
   PluginMetadata,
-} from 'aaplugin/sdk';
+} from '@aaplugin/kit/sdk';
 
 /** Antigravity Plugin 清单的稳定逻辑 Document ID。 */
 export const PLUGIN_MANIFEST_ID = 'plugin-manifest';
