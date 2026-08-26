@@ -1,0 +1,6 @@
+interface:
+  display_name: "Publish aaplugin"
+  short_description: "Verify and publish the fixed AAPlugin package cohort"
+  default_prompt: "Use $npm-publish to prepare and verify an aaplugin release without performing unapproved registry mutations."
+policy:
+  allow_implicit_invocation: false

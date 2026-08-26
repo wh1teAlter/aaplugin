@@ -1,0 +1,32 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "paths": {
+      "@aaplugin/core": ["./packages/core/src/index.ts"],
+      "@aaplugin/core/author": ["./packages/core/src/api/author.ts"],
+      "@aaplugin/core/integration": ["./packages/core/src/api/integration.ts"],
+      "aaplugin": ["./packages/aaplugin/src/index.ts"],
+      "aaplugin/sdk": ["./packages/aaplugin/src/sdk.ts"],
+      "@aaplugin/platform-antigravity": ["./packages/platforms/antigravity/src/index.ts"],
+      "@aaplugin/platform-claude-code": ["./packages/platforms/claude-code/src/index.ts"],
+      "@aaplugin/platform-codex": ["./packages/platforms/codex/src/index.ts"],
+      "@aaplugin/platform-cursor": ["./packages/platforms/cursor/src/index.ts"],
+      "@aaplugin/platform-opencode": ["./packages/platforms/opencode/src/index.ts"],
+      "@aaplugin/platform-pi": ["./packages/platforms/pi/src/index.ts"],
+      "@aaplugin/extension-hooks": ["./packages/extensions/hooks/src/index.ts"],
+      "@aaplugin/extension-mcp": ["./packages/extensions/mcp/src/index.ts"],
+    },
+    "lib": ["ES2022"],
+    "types": ["node"],
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    "resolveJsonModule": true,
+    "skipLibCheck": true,
+    "noEmit": true
+  }
+}

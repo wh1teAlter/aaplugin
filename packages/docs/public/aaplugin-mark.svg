@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title description">
+  <title id="title">AAPlugin</title>
+  <desc id="description">AAPlugin monogram on a dark rounded square.</desc>
+  <defs>
+    <linearGradient id="panel" x1="16" x2="112" y1="8" y2="120" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#292b22"/>
+      <stop offset="1" stop-color="#11120e"/>
+    </linearGradient>
+  </defs>
+  <rect width="112" height="112" x="8" y="8" fill="url(#panel)" rx="30"/>
+  <text x="64" y="82" fill="#ffda35" font-family="Inter, Arial, sans-serif" font-size="58" font-weight="800" text-anchor="middle">AA</text>
+</svg>

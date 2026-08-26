@@ -1,0 +1,43 @@
+{
+  "name": "aaplugin",
+  "version": "1.0.0-beta.1",
+  "description": "Canonical AI Plugin framework and CLI.",
+  "type": "module",
+  "license": "MIT",
+  "author": { "name": "wh1teAlter", "url": "https://github.com/wh1teAlter" },
+  "homepage": "https://github.com/wh1teAlter/aaplugin#readme",
+  "repository": { "type": "git", "url": "git+https://github.com/wh1teAlter/aaplugin.git", "directory": "packages/aaplugin" },
+  "bugs": { "url": "https://github.com/wh1teAlter/aaplugin/issues" },
+  "sideEffects": false,
+  "engines": { "node": "^20.19.0 || ^22.13.0 || >=23.5.0" },
+  "bin": { "aaplugin": "./dist/cli.mjs" },
+  "exports": {
+    ".": { "types": "./dist/index.d.mts", "import": "./dist/index.mjs" },
+    "./sdk": { "types": "./dist/sdk.d.mts", "import": "./dist/sdk.mjs" }
+  },
+  "files": ["dist", "README.md", "LICENSE"],
+  "publishConfig": { "access": "public" },
+  "scripts": {
+    "build": "tsdown",
+    "dev": "tsdown --watch",
+    "pretest": "pnpm --filter @aaplugin/core run build",
+    "test": "vitest run --passWithNoTests",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@inquirer/prompts": "^8.3.2",
+    "commander": "14.0.1",
+    "rolldown": "catalog:",
+    "semver": "^7.8.5",
+    "spdx-expression-parse": "^5.0.0"
+  },
+  "devDependencies": {
+    "@aaplugin/core": "workspace:*",
+    "@types/node": "catalog:",
+    "@types/semver": "^7.7.1",
+    "@types/spdx-expression-parse": "^4.0.0",
+    "tsdown": "catalog:",
+    "@typescript/native": "catalog:",
+    "vitest": "catalog:"
+  }
+}

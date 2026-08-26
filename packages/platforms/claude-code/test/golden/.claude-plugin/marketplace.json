@@ -1,0 +1,32 @@
+{
+  "description": "Release workflow tools.",
+  "metadata": {
+    "pluginRoot": "./"
+  },
+  "name": "release-tools-marketplace",
+  "owner": {
+    "name": "wh1teAlter",
+    "url": "https://github.com/wh1teAlter"
+  },
+  "plugins": [
+    {
+      "author": {
+        "name": "wh1teAlter",
+        "url": "https://github.com/wh1teAlter"
+      },
+      "description": "Release workflow tools.",
+      "homepage": "https://example.com/release-tools",
+      "keywords": [
+        "release",
+        "review"
+      ],
+      "license": "MIT",
+      "name": "release-tools",
+      "repository": "https://github.com/wh1teAlter/release-tools",
+      "source": "./",
+      "strict": true,
+      "version": "1.2.3"
+    }
+  ],
+  "version": "1.2.3"
+}

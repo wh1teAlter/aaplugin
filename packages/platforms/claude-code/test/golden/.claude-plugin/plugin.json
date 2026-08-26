@@ -1,0 +1,21 @@
+{
+  "agents": "./agents/",
+  "author": {
+    "name": "wh1teAlter",
+    "url": "https://github.com/wh1teAlter"
+  },
+  "commands": "./commands/",
+  "defaultEnabled": false,
+  "description": "Release workflow tools.",
+  "displayName": "Release Tools",
+  "homepage": "https://example.com/release-tools",
+  "keywords": [
+    "release",
+    "review"
+  ],
+  "license": "MIT",
+  "name": "release-tools",
+  "repository": "https://github.com/wh1teAlter/release-tools",
+  "skills": "./skills/",
+  "version": "1.2.3"
+}

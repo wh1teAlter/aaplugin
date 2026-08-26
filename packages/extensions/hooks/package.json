@@ -1,0 +1,30 @@
+{
+  "name": "@aaplugin/extension-hooks",
+  "version": "1.0.0-beta.1",
+  "description": "Portable hook authoring and Platform contributors for AAPlugin.",
+  "type": "module",
+  "license": "MIT",
+  "author": { "name": "wh1teAlter", "url": "https://github.com/wh1teAlter" },
+  "homepage": "https://github.com/wh1teAlter/aaplugin#readme",
+  "repository": { "type": "git", "url": "git+https://github.com/wh1teAlter/aaplugin.git", "directory": "packages/extensions/hooks" },
+  "bugs": { "url": "https://github.com/wh1teAlter/aaplugin/issues" },
+  "sideEffects": false,
+  "engines": { "node": "^20.19.0 || ^22.13.0 || >=23.5.0" },
+  "exports": { ".": { "types": "./dist/index.d.mts", "import": "./dist/index.mjs" } },
+  "files": ["dist", "README.md", "LICENSE"],
+  "publishConfig": { "access": "public" },
+  "scripts": {
+    "build": "tsdown",
+    "pretest": "pnpm --filter @aaplugin/core run build && pnpm --filter aaplugin run build && pnpm --filter @aaplugin/platform-claude-code run build && pnpm --filter @aaplugin/platform-codex run build && pnpm run build",
+    "test": "vitest run --passWithNoTests",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "peerDependencies": { "aaplugin": "workspace:^" },
+  "devDependencies": {
+    "aaplugin": "workspace:^",
+    "@types/node": "catalog:",
+    "tsdown": "catalog:",
+    "@typescript/native": "catalog:",
+    "vitest": "catalog:"
+  }
+}

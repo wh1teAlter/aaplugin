@@ -1,0 +1,30 @@
+{
+  "name": "@aaplugin/test",
+  "version": "0.0.0-private",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "pretest": "pnpm --filter @aaplugin/core run build && pnpm --filter \"@aaplugin/platform-*\" run build && pnpm --filter \"@aaplugin/extension-*\" run build && pnpm --filter aaplugin run build",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@aaplugin/core": "workspace:*",
+    "aaplugin": "workspace:*",
+    "@aaplugin/platform-antigravity": "workspace:*",
+    "@aaplugin/platform-claude-code": "workspace:*",
+    "@aaplugin/platform-codex": "workspace:*",
+    "@aaplugin/platform-cursor": "workspace:*",
+    "@aaplugin/platform-opencode": "workspace:*",
+    "@aaplugin/platform-pi": "workspace:*",
+    "@aaplugin/extension-hooks": "workspace:*",
+    "@aaplugin/extension-mcp": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "@typescript/native": "catalog:",
+    "vitest": "catalog:"
+  }
+}

@@ -1,0 +1,22 @@
+import { fileURLToPath } from 'node:url';
+import { defineConfig } from 'vitest/config';
+
+/** Pi 单测让公开 SDK 与私有 Core 共享同一源码品牌实例。 */
+export default defineConfig({
+  resolve: {
+    alias: [
+      {
+        find: /^aaplugin\/sdk$/,
+        replacement: fileURLToPath(new URL('../../aaplugin/src/sdk.ts', import.meta.url)),
+      },
+      {
+        find: /^@aaplugin\/core\/integration$/,
+        replacement: fileURLToPath(new URL('../../core/src/api/integration.ts', import.meta.url)),
+      },
+      {
+        find: /^@aaplugin\/core$/,
+        replacement: fileURLToPath(new URL('../../core/src/index.ts', import.meta.url)),
+      },
+    ],
+  },
+});

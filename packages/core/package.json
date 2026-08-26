@@ -1,0 +1,44 @@
+{
+  "name": "@aaplugin/core",
+  "version": "0.0.0-private",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs"
+    },
+    "./integration": {
+      "types": "./dist/integration.d.mts",
+      "import": "./dist/integration.mjs"
+    },
+    "./author": {
+      "types": "./dist/author.d.mts",
+      "import": "./dist/author.mjs"
+    }
+  },
+  "scripts": {
+    "build": "tsdown",
+    "test": "vitest run --passWithNoTests",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "chokidar": "^5.0.0",
+    "rolldown": "catalog:",
+    "semver": "^7.8.5",
+    "smol-toml": "^1.8.0",
+    "spdx-expression-parse": "^5.0.0",
+    "yaml": "^2.9.0"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "@types/semver": "^7.7.1",
+    "@types/spdx-expression-parse": "^4.0.0",
+    "tsdown": "catalog:",
+    "@typescript/native": "catalog:",
+    "vitest": "catalog:"
+  }
+}

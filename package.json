@@ -1,0 +1,57 @@
+{
+  "name": "aaplugin-workspace",
+  "version": "0.0.0-private",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.34.5",
+  "engines": {
+    "node": "^22.18.0 || >=24.11.0"
+  },
+  "scripts": {
+    "build": "pnpm --filter @aaplugin/core run build && pnpm --filter \"@aaplugin/platform-*\" run build && pnpm --filter \"@aaplugin/extension-*\" run build && pnpm --filter aaplugin run build",
+    "dev": "pnpm --filter aaplugin run dev",
+    "docs:dev": "pnpm --filter @aaplugin/docs run dev",
+    "docs:build": "pnpm --filter @aaplugin/docs run build",
+    "docs:verify": "node scripts/verify-docs.mjs",
+    "playground:typecheck": "pnpm --filter @aaplugin/playground run typecheck",
+    "playground:verify": "node scripts/verify-playground.mjs",
+    "playground:check": "pnpm run build && pnpm run playground:typecheck && pnpm run playground:verify",
+    "docs:check": "pnpm run docs:build && pnpm run docs:verify && pnpm run playground:check",
+    "pretest": "pnpm run build",
+    "test": "pnpm --config.enable-pre-post-scripts=false -r --if-present run test",
+    "test:watch": "pnpm --filter @aaplugin/test run test:watch",
+    "changeset": "changeset",
+    "version-packages": "changeset version && pnpm run versions:sync && pnpm install --lockfile-only",
+    "versions:sync": "node scripts/sync-ecosystem-versions.mjs --write",
+    "versions:check": "node scripts/sync-ecosystem-versions.mjs --check",
+    "publish:beta:dry-run": "pnpm run build && pnpm -r --filter 'aaplugin' --filter '@aaplugin/platform-*' --filter '@aaplugin/extension-*' publish --access public --tag latest --registry=https://registry.npmjs.org/ --no-git-checks --ignore-scripts --dry-run",
+    "publish:beta": "pnpm run build && pnpm -r --filter 'aaplugin' --filter '@aaplugin/platform-*' --filter '@aaplugin/extension-*' publish --access public --tag latest --registry=https://registry.npmjs.org/ --no-git-checks --ignore-scripts",
+    "release": "pnpm run build && pnpm -r --filter 'aaplugin' --filter '@aaplugin/platform-*' --filter '@aaplugin/extension-*' publish --access public --tag latest --registry=https://registry.npmjs.org/ --no-git-checks --ignore-scripts",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "typecheck": "pnpm -r --if-present run typecheck",
+    "check": "pnpm run lint && pnpm run typecheck && pnpm run test && pnpm run build",
+    "prepare": "husky"
+  },
+  "lint-staged": {
+    "*.{ts,mts,cts,js,mjs,cjs}": "eslint --fix"
+  },
+  "devDependencies": {
+    "@arethetypeswrong/core": "^0.18.5",
+    "@changesets/cli": "^2.31.1",
+    "@eslint/js": "^10.0.1",
+    "@stylistic/eslint-plugin": "^5.10.0",
+    "@aaplugin/platform-claude-code": "workspace:^",
+    "@aaplugin/extension-mcp": "workspace:^",
+    "@types/node": "catalog:",
+    "@typescript/native": "catalog:",
+    "eslint": "^10.8.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.2.0",
+    "publint": "^0.3.23",
+    "tsdown": "catalog:",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "typescript-eslint": "^8.66.0",
+    "vitest": "catalog:"
+  }
+}
