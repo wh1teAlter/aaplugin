@@ -10,13 +10,13 @@ AAPlugin 是基于 Rolldown 的统一 AI Plugin 框架和 CLI。作者通过规�
 
 ## 技术与工具约束
 
-- TypeScript 7、Node.js >=20、ESM-only；Package 的 `tsc` 来自 catalog 中的 `@typescript/native`
+- TypeScript 6 正式版、Node.js >=20、ESM-only；所有 workspace 的 `tsc` 统一来自 catalog 中的 `typescript`
 - pnpm workspace，不使用 npm/yarn，不引入 Turborepo
 - tsdown 负责 package bundle 和声明文件
 - Vitest 只用于仓库内部测试
 - Commander.js + `@inquirer/prompts` 负责 CLI/TUI
 - Core 基于 Rolldown 提供统一 Module/Build Service；Hooks、MCP、Node Runtime 与第三方集成都不得自建 Bundler
-- VitePress 1.6 + TypeDoc 0.28 负责私有 Docs；TypeDoc 使用 TypeScript 6 Compiler API 兼容层
+- VitePress 1.6 + TypeDoc 0.28 负责私有 Docs，并与其余 workspace 共用 TypeScript 6
 
 ## Monorepo
 
@@ -110,7 +110,7 @@ config → setup Sessions → Resource/Extension discovery → Canonical Project
 
 - Core 单元测试：`packages/core/test/`
 - 跨包集成：`packages/test/test/`
-- 根 workspace 与各正式 Package 统一使用 catalog 中的 `@typescript/native` 执行 TypeScript 7 编译和类型检查；依赖旧 Compiler API 的 Lint/注释工具及 TypeDoc 使用 `@typescript/typescript6` 兼容别名。
+- 根 workspace、各正式 Package、Lint/注释工具及 TypeDoc 统一使用 catalog 中的 TypeScript 6 正式包，不保留 native 或 Compiler API 兼容别名。
 
 ```bash
 pnpm run lint

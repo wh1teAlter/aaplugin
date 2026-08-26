@@ -238,7 +238,7 @@ export const externalExtension = defineExtension({
         'aaplugin': `file:${mainTarball}`,
         'external-aaplugin-integration-fixture': `file:${integrationTarball}`,
       },
-      devDependencies: { '@typescript/native': 'npm:typescript@^7.0.2' },
+      devDependencies: { typescript: '^6.0.3' },
     }, null, 2));
     await fs.writeFile(path.join(consumer, 'tsconfig.json'), JSON.stringify({
       compilerOptions: {
@@ -343,7 +343,7 @@ process.stdout.write(JSON.stringify({
         '@aaplugin/platform-cursor': `file:${platformTarballs.cursor}`,
         '@aaplugin/platform-opencode': `file:${platformTarballs.opencode}`,
       },
-      devDependencies: { '@typescript/native': 'npm:typescript@^7.0.2' },
+      devDependencies: { typescript: '^6.0.3' },
     }, null, 2));
     await fs.writeFile(path.join(consumer, 'tsconfig.json'), JSON.stringify({
       compilerOptions: {

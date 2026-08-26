@@ -79,7 +79,7 @@ describe('final workspace skeleton', () => {
       expect(manifest.peerDependencies?.['aaplugin']).toBe('workspace:^');
   });
 
-  it('uses nested pnpm workspace patterns and TypeScript 7 for source packages', async () => {
+  it('uses nested pnpm workspace patterns and TypeScript 6 for source packages', async () => {
     /** pnpm workspace 与 catalog 配置原文。 */
     const workspace = await fs.readFile(path.join(root, 'pnpm-workspace.yaml'), 'utf8');
     /** 所有生态源码包的 package.json 路径。 */
@@ -94,7 +94,7 @@ describe('final workspace skeleton', () => {
     expect(workspace).toContain('- packages/*');
     expect(workspace).toContain('- packages/platforms/*');
     expect(workspace).toContain('- packages/extensions/*');
-    expect(workspace).toContain('\'@typescript/native\': npm:typescript@^7.0.2');
-    expect(manifests.every(manifest => manifest.devDependencies?.['@typescript/native'] === 'catalog:')).toBe(true);
+    expect(workspace).toContain('typescript: ^6.0.3');
+    expect(manifests.every(manifest => manifest.devDependencies?.typescript === 'catalog:')).toBe(true);
   });
 });

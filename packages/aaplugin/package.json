@@ -37,7 +37,7 @@
     "@types/semver": "^7.7.1",
     "@types/spdx-expression-parse": "^4.0.0",
     "tsdown": "catalog:",
-    "@typescript/native": "catalog:",
+    "typescript": "catalog:",
     "vitest": "catalog:"
   }
 }

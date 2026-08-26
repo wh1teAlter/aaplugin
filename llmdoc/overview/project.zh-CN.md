@@ -27,7 +27,7 @@ Node Runtime 是 Framework Resource，不是 Extension package。默认把 `src/
 
 ## 运行时与工具链
 
-- Node.js >=20，Package 源码使用 ESM-only TypeScript 7
+- Node.js >=20，Package 源码使用 ESM-only TypeScript 6
 - pnpm workspace，不使用 Turborepo
 - Commander.js 与 `@inquirer/prompts` 提供 CLI/TUI
 - tsdown 负责 Package bundle 与声明文件
@@ -36,6 +36,6 @@ Node Runtime 是 Framework Resource，不是 Extension package。默认把 `src/
 - Vitest 负责私有仓库测试
 - VitePress 1.6 与 TypeDoc 0.28 负责私有文档
 
-Workspace catalog 把各 Package 的 `tsc` 映射到 `@typescript/native`。仍依赖旧 Compiler API 的工具使用隔离的 `@typescript/typescript6` 别名；生产 Package 的类型检查保持 TypeScript 7。
+Workspace catalog 为源码、工具、Docs、Test 与 Playground 统一提供 TypeScript 6 正式包。Package `tsc`、TypeDoc、ESLint 集成和 tsdown 因而解析到同一套编译器实现，不再保留 native 或兼容别名。
 
 CLI 与作者 façade 位于 `packages/aaplugin/src/cli.ts`、`src/cli/`、`src/index.ts` 和 `src/author/`；`src/sdk.ts` 是 Integration 实现唯一入口。Core 固定生命周期由 `packages/core/src/lifecycle/build-session.ts` 实现，`Project.dev()` 的每个重建轮次也委托给同一 BuildSession。

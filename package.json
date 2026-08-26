@@ -44,13 +44,12 @@
     "@aaplugin/platform-claude-code": "workspace:^",
     "@aaplugin/extension-mcp": "workspace:^",
     "@types/node": "catalog:",
-    "@typescript/native": "catalog:",
     "eslint": "^10.8.0",
     "husky": "^9.1.7",
     "lint-staged": "^17.2.0",
     "publint": "^0.3.23",
     "tsdown": "catalog:",
-    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "typescript": "catalog:",
     "typescript-eslint": "^8.66.0",
     "vitest": "catalog:"
   }

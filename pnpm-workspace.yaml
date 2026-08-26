@@ -4,7 +4,7 @@ packages:
   - packages/extensions/*
 
 catalog:
-  '@typescript/native': npm:typescript@^7.0.2
+  typescript: ^6.0.3
   '@types/node': ^20.19.0
   rolldown: 1.2.2
   tsdown: ^0.22.14

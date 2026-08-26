@@ -75,7 +75,7 @@ function packageSource(options: ScaffoldTemplateOptions): string {
   const devDependencies: Record<string, string> = {
     'aaplugin': publicPackageRange('aaplugin'),
     '@types/node': '^20.19.0',
-    'typescript': '^7.0.2',
+    'typescript': '^6.0.3',
   };
   for (const platform of options.platforms) {
     /** 官方 Platform 独立发布后由自身元数据决定脚手架依赖范围。 */

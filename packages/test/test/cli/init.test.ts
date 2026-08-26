@@ -39,7 +39,7 @@ describe('init', () => {
       devDependencies: {
         '@aaplugin/platform-claude-code': `^${versions['@aaplugin/platform-claude-code']}`,
         '@aaplugin/platform-codex': `^${versions['@aaplugin/platform-codex']}`,
-        'typescript': '^7.0.2',
+        'typescript': '^6.0.3',
       },
     });
   });

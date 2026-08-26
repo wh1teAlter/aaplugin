@@ -48,7 +48,7 @@
     "@modelcontextprotocol/sdk": "^1.30.0",
     "aaplugin": "workspace:^",
     "@types/node": "catalog:",
-    "@typescript/native": "catalog:",
+    "typescript": "catalog:",
     "tsdown": "catalog:",
     "vitest": "catalog:"
   }

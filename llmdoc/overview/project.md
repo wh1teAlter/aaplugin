@@ -27,7 +27,7 @@ Node Runtime is a Framework Resource, not an Extension package. Direct files und
 
 ## Runtime and tooling
 
-- Node.js >=20 and ESM-only TypeScript 7 package sources
+- Node.js >=20 and ESM-only TypeScript 6 package sources
 - pnpm workspace without Turborepo
 - Commander.js and `@inquirer/prompts` for CLI/TUI
 - tsdown for package bundles and declarations
@@ -36,6 +36,6 @@ Node Runtime is a Framework Resource, not an Extension package. Direct files und
 - Vitest for private repository tests
 - VitePress 1.6 and TypeDoc 0.28 for private documentation
 
-The workspace catalog maps package `tsc` commands to `@typescript/native`. Tools that still require the legacy Compiler API use the isolated `@typescript/typescript6` alias. Production package typechecking remains on TypeScript 7.
+The workspace catalog provides the official TypeScript 6 package to every source, tooling, Docs, test, and Playground workspace. Package `tsc`, TypeDoc, ESLint integrations, and tsdown therefore resolve one compiler implementation without native or compatibility aliases.
 
 The CLI and author facade live in `packages/aaplugin/src/cli.ts`, `src/cli/`, `src/index.ts`, and `src/author/`; `src/sdk.ts` is the only Integration implementation entry. Core's fixed lifecycle is implemented by `packages/core/src/lifecycle/build-session.ts`, while `Project.dev()` delegates every rebuild round to that same BuildSession.

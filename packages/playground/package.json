@@ -22,6 +22,6 @@
     "@aaplugin/platform-opencode": "workspace:^",
     "@aaplugin/platform-pi": "workspace:^",
     "@types/node": "catalog:",
-    "@typescript/native": "catalog:"
+    "typescript": "catalog:"
   }
 }
