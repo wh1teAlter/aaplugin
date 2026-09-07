@@ -1,3 +1,4 @@
+import { OutputPathRegistry } from '../security/output-paths.js';
 import { createHash } from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import os from 'node:os';
@@ -7,7 +8,7 @@ import type {
   PackageUnitSnapshot,
 } from '../contracts/packages.js';
 import { AssetRegistry } from '../services/assets.js';
-import { compareCodePoints, safeRelativePath, sourceCollisionKey } from '../security/path-policy.js';
+import { compareCodePoints, safeRelativePath } from '../security/path-policy.js';
 
 /** Package Unit Platform/ID 共用的 lowercase-kebab 规则。 */
 const STABLE_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
@@ -50,21 +51,14 @@ function preflightUnit(unit: PackageUnitSnapshot, assets: AssetRegistry): readon
     throw new TypeError('Package Unit role and type are inconsistent.');
   }
   /** exact/case/NFC 与文件/目录前缀共用一个本地索引。 */
-  const paths = new Map<string, string>();
+  const paths = new OutputPathRegistry();
   /** entries 保留 materialization 所需的完整性基准。 */
   const entries: MaterializationEntry[] = [];
   /** Unit 的 Platform owner 必须拥有所有 ref grant。 */
   const owner = `platform:${unit.platform}`;
   for (const mapping of unit.assets) {
     /** Unit path 在接触文件系统前通过完整路径策略。 */
-    const safe = safeRelativePath(mapping.path);
-    /** collision key 折叠大小写和 NFC。 */
-    const key = sourceCollisionKey(safe);
-    for (const [existingKey, existingPath] of paths) {
-      if (key === existingKey || key.startsWith(`${existingKey}/`) || existingKey.startsWith(`${key}/`))
-        throw new TypeError(`Package Asset path "${safe}" collides with "${existingPath}".`);
-    }
-    paths.set(key, safe);
+    const safe = paths.reserve(mapping.path);
     /** describe 复核 ref identity、Platform grant、BuildSession 与 issuer owner。 */
     const record = assets.describe(owner, mapping.asset);
     if (record.owner !== mapping.owner)

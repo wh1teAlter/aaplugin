@@ -12,15 +12,14 @@ import {
   type PlatformValidateContext,
 } from './shared.js';
 
-/** Claude Code Plugin 清单允许出现的官方根字段。 */
+/** AAPlugin 已实现且校验形态的 Claude Code Plugin 根字段。 */
 const PLUGIN_FIELDS = new Set([
-  '$schema', 'name', 'version', 'description', 'displayName', 'author', 'homepage', 'repository', 'license',
-  'keywords', 'metadata', 'defaultEnabled', 'commands', 'agents', 'skills', 'hooks', 'mcpServers', 'lspServers',
-  'outputStyles', 'experimental', 'dependencies',
+  'name', 'version', 'description', 'displayName', 'author', 'homepage', 'repository', 'license',
+  'keywords', 'defaultEnabled', 'commands', 'agents', 'skills', 'hooks', 'mcpServers',
 ]);
 
-/** 由当前 Platform 生成并需要执行安装根引用验证的 Component 字段。 */
-const COMPONENT_REFERENCE_FIELDS = ['commands', 'skills', 'agents'] as const;
+/** 接受目录或文件引用的 Component 字段。 */
+const COMPONENT_REFERENCE_FIELDS = ['commands', 'skills'] as const;
 
 /** 允许按路径或内联对象表达的 Extension 字段。 */
 const EXTENSION_REFERENCE_FIELDS = ['hooks', 'mcpServers'] as const;
@@ -57,8 +56,39 @@ function validateReferences(
     const fieldPath: readonly (string | number)[] = references.length === 1 ? [field] : [field, index];
     if (!isSafePluginReference(reference)) {
       report(context, 'CLAUDE_MANIFEST_REFERENCE_UNSAFE', `${field} references must start with ./ and stay inside the Plugin root.`, fieldPath);
+    } else if (field === 'skills' && ![...assets].some(asset => asset.startsWith(reference.slice(2).replace(/\/$/u, '') + '/') && asset.endsWith('/SKILL.md'))) {
+      report(context, 'CLAUDE_MANIFEST_REFERENCE_MISSING', 'skills must reference a directory containing SKILL.md.', fieldPath);
     } else if (!referenceExists(assets, reference)) {
       report(context, 'CLAUDE_MANIFEST_REFERENCE_MISSING', `${field} references a missing Plugin file or directory.`, fieldPath);
+    }
+  }
+}
+
+/**
+ * 校验 agents 只使用 Claude Code 接受的逐个 `.md` 文件路径数组。
+ *
+ * @param context Platform validatePackage 生命周期上下文。
+ * @param assets 当前 Package 的 Asset 路径集合。
+ * @param value 清单中的 agents 候选值。
+ */
+function validateAgentReferences(
+  context: PlatformValidateContext,
+  assets: ReadonlySet<string>,
+  value: JsonValue,
+): void {
+  if (!Array.isArray(value) || value.length === 0 || !value.every(item => typeof item === 'string')) {
+    report(context, 'CLAUDE_MANIFEST_AGENTS_INVALID', 'agents must be a non-empty array of Agent file paths.', ['agents']);
+    return;
+  }
+  for (const [index, reference] of (value as readonly string[]).entries()) {
+    /** 单个 Agent 引用在 agents 数组中的诊断位置。 */
+    const fieldPath: readonly (string | number)[] = ['agents', index];
+    if (!isSafePluginReference(reference)) {
+      report(context, 'CLAUDE_MANIFEST_REFERENCE_UNSAFE', 'agents references must start with ./ and stay inside the Plugin root.', fieldPath);
+    } else if (!reference.endsWith('.md')) {
+      report(context, 'CLAUDE_MANIFEST_AGENTS_INVALID', 'agents references must be .md Agent files, not directories.', fieldPath);
+    } else if (!assets.has(reference.slice(2))) {
+      report(context, 'CLAUDE_MANIFEST_REFERENCE_MISSING', 'agents references a missing Plugin file.', fieldPath);
     }
   }
 }
@@ -79,7 +109,7 @@ export async function validatePluginManifest(
   const assets = scopedAssets(context, pluginRoot);
   for (const field of Object.keys(manifest)) {
     if (!PLUGIN_FIELDS.has(field))
-      report(context, 'CLAUDE_MANIFEST_FIELD_UNKNOWN', `Unknown Claude Code Plugin field "${field}".`, [field]);
+      report(context, 'CLAUDE_MANIFEST_FIELD_UNKNOWN', 'Generated configuration contains an unsupported field or event.', []);
   }
   /** 必填字符串字段及其期望的非空值。 */
   const required = ['name', 'version', 'description'] as const;
@@ -121,6 +151,8 @@ export async function validatePluginManifest(
     if (manifest[field] !== undefined)
       validateReferences(context, assets, field, manifest[field]);
   }
+  if (manifest.agents !== undefined)
+    validateAgentReferences(context, assets, manifest.agents);
   for (const field of EXTENSION_REFERENCE_FIELDS) {
     /** 当前 Extension 添加的清单字段值。 */
     const value = manifest[field];

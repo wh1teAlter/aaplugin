@@ -1,6 +1,6 @@
 # @aaplugin/playground
 
-这是一个不绑定具体产品领域的完整 AAPlugin capability template。它通过真实公开 package、Kernel v2 Resource Provider、Core Compiler、Platform Package、无序 Contributor、候选校验和托管事务构建六个平台产物。
+这是一个不绑定具体产品领域的完整 AAPlugin capability template。它通过真实公开 package、Core Resource Provider、Core Compiler、Platform Package、无序 Contributor、候选校验和托管事务构建六个平台产物。
 
 ```bash
 pnpm --filter @aaplugin/playground typecheck
@@ -16,7 +16,7 @@ pnpm --filter @aaplugin/playground build
 - `project-workflow` Skill、四个通用工作流 references 和两个 Codex Skill icon auxiliary files。
 - `investigator`、`reflector`、`recorder` 三个 Agent。
 - 全部 11 个 portable Hook 事件，覆盖 matcher、timeout、status message、Codex context limit 和事件级语义结果。
-- Public、OAuth scopes、Bearer env/header 三种远程 HTTP MCP，以及可真实执行 `initialize`、`tools/list`、`tools/call` 的 local stdio MCP。
+- Public、OAuth scopes、Bearer env/header 三种远程 HTTP MCP 声明。
 - 可在 Claude Code/Codex 交付并真实执行、在其余平台明确报告 unsupported 的 Node 20 ESM Runtime。
 - runtime/schema 静态资源示例、品牌 SVG 和四个 Public Markdown 模板。
 - Claude Code/Codex 自包含 Marketplace，以及 Cursor、Antigravity、OpenCode、Pi 的主 Package。
@@ -28,7 +28,7 @@ pnpm --filter @aaplugin/playground build
 - 对六个平台的 201 条 compatibility 记录和 80 条预期降级/不支持项执行精确白名单校验，并核对 60 条 metadata disposition。
 - 比较 schema-v3 `BuildReport.packages[].assets` 与真实 `dist` 文件树，按字节检查 Skill auxiliary、Public、Runtime 和 Marketplace 继承内容。
 - 解析 Manifest、Hooks 配置和 MCP 配置，确认所有引用存在，且 unsupported 能力没有伪造 Asset。
-- 用真实子进程执行每个受支持的自包含 Hook `handler.mjs`、三个 local MCP bundle 和双平台 Node Runtime。
+- 用真实子进程执行每个受支持的自包含 Hook `handler.mjs` 和双平台 Node Runtime。
 - 用 Secret 探针扫描报告和产物，连续构建两次并比较全部文件 hash 与 mode。
 
 ## 模板边界

@@ -13,12 +13,11 @@ export interface CodexInterfaceOptions {
   readonly websiteURL?: string;
   readonly privacyPolicyURL?: string;
   readonly termsOfServiceURL?: string;
-  readonly supportURL?: string;
   readonly defaultPrompt?: string | readonly string[];
   readonly brandColor?: string;
-  readonly brandColorDark?: string;
   readonly composerIcon?: string;
   readonly logo?: string;
+  readonly logoDark?: string;
   readonly screenshots?: readonly string[];
 }
 
@@ -53,12 +52,11 @@ export interface CodexPluginInterface {
   readonly websiteURL?: string;
   readonly privacyPolicyURL?: string;
   readonly termsOfServiceURL?: string;
-  readonly supportURL?: string;
   readonly defaultPrompt?: string | readonly string[];
   readonly brandColor?: string;
-  readonly brandColorDark?: string;
   readonly composerIcon?: string;
   readonly logo?: string;
+  readonly logoDark?: string;
   readonly screenshots?: readonly string[];
 }
 

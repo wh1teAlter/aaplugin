@@ -1,3 +1,8 @@
+import { Ajv } from 'ajv';
+import addFormats from 'ajv-formats';
+import pluginSchema from './plugin.schema.json' with { type: 'json' };
+import picomatch from 'picomatch';
+import { isSafePluginReference, packageDirectoryExists, packageFileExists } from '@aaplugin/kit/sdk';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import type { JsonValue, ValidatePackageContext } from '@aaplugin/kit/sdk';
@@ -6,15 +11,10 @@ import { PLUGIN_MANIFEST_PATH, SEMVER_PATTERN } from './manifest.js';
 /** Cursor validator 只消费 SDK 的最终 Package candidate Context。 */
 type PlatformValidateContext = ValidatePackageContext;
 
-/** Cursor 官方 Schema 当前允许的根字段。 */
-const MANIFEST_FIELDS = new Set([
-  'name', 'displayName', 'description', 'version', 'minClientVersions', 'author', 'publisher', 'homepage',
-  'repository', 'license', 'logo', 'keywords', 'category', 'tags', 'commands', 'agents', 'skills', 'rules',
-  'hooks', 'variables', 'mcpServers',
-]);
-
-/** Cursor Plugin 名称的当前官方规则。 */
-const PLUGIN_NAME_PATTERN = /^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/u;
+/** 固定官方 Draft 7 schema；仅使用本地 ref 和明确注册的 formats。 */
+const schemaCompiler = new Ajv({ allErrors: true, strict: true, strictTypes: false });
+addFormats.default(schemaCompiler);
+const validateManifestShape = schemaCompiler.compile(pluginSchema);
 
 /** Cursor Hook 配置文件唯一允许的根字段。 */
 const HOOK_CONFIG_FIELDS = new Set(['version', 'hooks']);
@@ -73,35 +73,16 @@ function report(
  * @returns 使用 `./` 且没有目录逃逸时返回 true。
  */
 function isSafeReference(reference: string): boolean {
-  if (!reference.startsWith('./') || reference.includes('\\') || reference.includes('\0'))
-    return false;
-  /** 去掉 `./` 和 Glob 后用于路径规范化的静态前缀。 */
-  const prefix = reference.slice(2).split(/[*?[\]{}]/u, 1)[0] ?? '';
-  /** 规范化后的静态前缀。 */
-  const normalized = path.posix.normalize(prefix);
-  return prefix.length > 0 && normalized !== '..' && !normalized.startsWith('../') && !path.posix.isAbsolute(normalized);
+  return isSafePluginReference(reference);
 }
 
-/**
- * 判断路径或 Glob 引用是否至少匹配一个已物化 Asset。
- *
- * @param assets 当前 Package 的 Asset 路径集合。
- * @param reference 已通过安全检查的引用。
- * @returns 精确文件或 Glob 静态目录存在时返回 true。
- */
+/** Cursor 独占 glob 语义，逐一匹配完整候选文件路径。 */
 function referenceExists(assets: ReadonlySet<string>, reference: string): boolean {
-  /** 移除协议前缀并取得第一个 Glob 之前的稳定前缀。 */
   const relative = reference.slice(2);
-  /** 精确文件引用可直接判断。 */
-  if (!/[*?[\]{}]/u.test(relative))
-    return assets.has(relative) || [...assets].some(asset => asset.startsWith(`${relative.replace(/\/+$/u, '')}/`));
-  /** Glob 引用只允许匹配第一个模式字符之前的静态目录前缀。 */
-  const patternIndex = relative.search(/[*?[\]{}]/u);
-  /** 保留到最后一个完整目录边界，避免把文件名前缀误当目录。 */
-  const staticPrefix = relative.slice(0, patternIndex);
-  /** 实际参与 Asset 前缀匹配的完整静态目录。 */
-  const directory = staticPrefix.slice(0, staticPrefix.lastIndexOf('/') + 1);
-  return directory.length > 0 && [...assets].some(asset => asset.startsWith(directory));
+  if (!/[*?[\]{}()]/u.test(relative))
+    return packageFileExists(assets, relative) || packageDirectoryExists(assets, relative);
+  const matches = picomatch(relative, { dot: true, nonegate: true });
+  return [...assets].some(asset => matches(asset));
 }
 
 /** Cursor logo 中显式 URL scheme 的稳定识别规则。 */
@@ -196,7 +177,9 @@ function validateReference(
 ): void {
   if (typeof value !== 'string' || !isSafeReference(value)) {
     report(context, 'CURSOR_MANIFEST_REFERENCE_INVALID', `${field} must be a safe Plugin-root path or glob.`, [field]);
-  } else if (!referenceExists(assets, value)) {
+  } else if (!referenceExists(new Set([...assets].filter(asset => field === 'skills'
+    ? asset.endsWith('/SKILL.md')
+    : field === 'commands' || field === 'agents' ? asset.endsWith('.md') : true)), value)) {
     report(context, 'CURSOR_MANIFEST_REFERENCE_MISSING', `${field} references no generated Plugin Asset.`, [field]);
   }
 }
@@ -209,7 +192,7 @@ function validateHookConfig(context: PlatformValidateContext, value: JsonValue, 
   }
   for (const field of Object.keys(value)) {
     if (!HOOK_CONFIG_FIELDS.has(field))
-      report(context, 'CURSOR_HOOK_CONFIG_FIELD_UNKNOWN', `Unknown Cursor Hook config field "${field}".`, [...fieldPath, field]);
+      report(context, 'CURSOR_HOOK_CONFIG_FIELD_UNKNOWN', 'Generated configuration contains an unsupported field or event.', fieldPath);
   }
   if (value.version !== 1)
     report(context, 'CURSOR_HOOK_VERSION_INVALID', 'Cursor Hook config version must be 1.', [...fieldPath, 'version']);
@@ -221,7 +204,7 @@ function validateHookConfig(context: PlatformValidateContext, value: JsonValue, 
     /** 当前事件在最终 Hook 配置中的字段路径。 */
     const eventPath = [...fieldPath, 'hooks', event];
     if (!HOOK_EVENTS.has(event)) {
-      report(context, 'CURSOR_HOOK_EVENT_UNKNOWN', `Unknown Cursor Hook event "${event}".`, eventPath);
+      report(context, 'CURSOR_HOOK_EVENT_UNKNOWN', 'Generated configuration contains an unsupported field or event.', eventPath.slice(0, -1));
       continue;
     }
     if (!Array.isArray(handlers) || handlers.length === 0) {
@@ -237,7 +220,7 @@ function validateHookConfig(context: PlatformValidateContext, value: JsonValue, 
       }
       for (const field of Object.keys(handler)) {
         if (field !== 'command')
-          report(context, 'CURSOR_HOOK_HANDLER_FIELD_UNKNOWN', `Unknown Cursor Hook handler field "${field}".`, [...handlerPath, field]);
+          report(context, 'CURSOR_HOOK_HANDLER_FIELD_UNKNOWN', 'Generated configuration contains an unsupported field or event.', handlerPath);
       }
       if (typeof handler.command !== 'string' || handler.command.trim().length === 0)
         report(context, 'CURSOR_HOOK_COMMAND_INVALID', 'Cursor Hook command must be a non-empty string.', [...handlerPath, 'command']);
@@ -260,7 +243,7 @@ function validateMcpServers(context: PlatformValidateContext, value: JsonValue, 
     }
     for (const field of Object.keys(candidate)) {
       if (!MCP_SERVER_FIELDS.has(field))
-        report(context, 'CURSOR_MCP_FIELD_UNKNOWN', `Unknown Cursor MCP field "${field}".`, [...serverPath, field]);
+        report(context, 'CURSOR_MCP_FIELD_UNKNOWN', 'Generated configuration contains an unsupported field or event.', serverPath);
     }
     if (typeof candidate.url !== 'string') {
       report(context, 'CURSOR_MCP_URL_INVALID', 'Cursor MCP url must be an HTTP(S) URL without credentials.', [...serverPath, 'url']);
@@ -325,27 +308,16 @@ export async function validateCursorPackage(context: PlatformValidateContext): P
     report(context, 'CURSOR_MANIFEST_READ_FAILED', `${PLUGIN_MANIFEST_PATH} must contain a JSON object.`);
     return;
   }
-  /** field 表示当前 Manifest 根字段，用于实施官方 additionalProperties: false。 */
-  for (const field of Object.keys(manifest)) {
-    if (!MANIFEST_FIELDS.has(field))
-      report(context, 'CURSOR_MANIFEST_FIELD_UNKNOWN', `Unknown Cursor Plugin field "${field}".`, [field]);
+  if (!validateManifestShape(manifest)) {
+    report(context, 'CURSOR_MANIFEST_SCHEMA_INVALID', 'Manifest does not satisfy the pinned official Cursor schema.');
+    return;
   }
-  if (typeof manifest.name !== 'string' || !PLUGIN_NAME_PATTERN.test(manifest.name))
-    report(context, 'CURSOR_MANIFEST_NAME_INVALID', 'name must satisfy the official Cursor Plugin name pattern.', ['name']);
   if (manifest.version !== undefined && (typeof manifest.version !== 'string' || !SEMVER_PATTERN.test(manifest.version)))
     report(context, 'CURSOR_MANIFEST_VERSION_INVALID', 'version must be a semantic version.', ['version']);
   /** field 表示当前由 AAPlugin 始终写入的非空字符串元数据。 */
   for (const field of ['description', 'version'] as const) {
     if (typeof manifest[field] !== 'string' || manifest[field].trim().length === 0)
       report(context, 'CURSOR_MANIFEST_METADATA_INVALID', `${field} must be a non-empty string.`, [field]);
-  }
-  if (manifest.author !== undefined) {
-    /** author 只允许 name 和 email，明确排除统一元数据的 url。 */
-    const author = isRecord(manifest.author) ? manifest.author : undefined;
-    if (author === undefined || typeof author.name !== 'string' || author.name.trim().length === 0)
-      report(context, 'CURSOR_MANIFEST_AUTHOR_INVALID', 'author.name must be a non-empty string.', ['author']);
-    else if (Object.keys(author).some(field => field !== 'name' && field !== 'email'))
-      report(context, 'CURSOR_MANIFEST_AUTHOR_FIELD_UNKNOWN', 'author accepts only name and email.', ['author']);
   }
   if (manifest.logo !== undefined)
     validateLogo(context, assets, manifest.logo);

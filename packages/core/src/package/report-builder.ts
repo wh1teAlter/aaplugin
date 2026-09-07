@@ -15,14 +15,14 @@ import { AssetRegistry } from '../services/assets.js';
 import { compareCodePoints } from '../security/path-policy.js';
 import { snapshotJson } from '../security/json-snapshot.js';
 
-/** Schema v1 BuildReport 的完整内部输入。 */
+/** BuildReport 的完整内部输入。 */
 export interface BuildReportInput {
   readonly frameworkVersion: string;
   readonly compilerVersion: string;
   readonly success: boolean;
   readonly command: BuildReport['command'];
   readonly mode: BuildReport['mode'];
-  readonly committed: boolean;
+  readonly publication: 'not-requested' | 'not-published' | 'published' | 'recovery-required';
   readonly components: readonly ComponentReport[];
   readonly runtimes: readonly RuntimeReport[];
   readonly extensions: readonly ExtensionReport[];
@@ -82,7 +82,7 @@ function reportRecords<T>(value: readonly T[], label: string): readonly T[] {
 }
 
 /**
- * 创建深度冻结、稳定排序的 Schema v1 BuildReport。
+ * 创建深度冻结、稳定排序的 BuildReport。
  *
  * @param input Kernel 完整生命周期已验证的报告输入。
  * @returns 不含 timestamp、绝对路径、bytes 或环境值的报告。
@@ -128,7 +128,7 @@ export function createBuildReport(input: BuildReportInput): BuildReport {
     success: input.success,
     command: input.command,
     mode: input.mode,
-    committed: input.committed,
+    publication: input.publication,
     components: Object.freeze(components),
     runtimes: Object.freeze(runtimes),
     extensions: Object.freeze(extensions),
@@ -143,7 +143,7 @@ export function createBuildReport(input: BuildReportInput): BuildReport {
 /**
  * 把 BuildReport 编码为固定键序和单尾随换行 JSON。
  *
- * @param report 已建立边界的 Schema v1 report。
+ * @param report 已建立边界的 BuildReport。
  * @returns 字节稳定 JSON 文本。
  */
 export function serializeBuildReport(report: BuildReport): string {

@@ -1,10 +1,9 @@
+import type { McpDeclarations } from './types.js';
 import {
   defineExtension,
   type Extension,
   type JsonObject,
-  type PortableNodeCompileOptions,
 } from '@aaplugin/kit/sdk';
-import { buildMcpServers, type BuiltMcpServers } from './build.js';
 import { createMcpContributors } from './contributors/index.js';
 import { MCP_ID_PATTERN } from './constants.js';
 import {
@@ -23,7 +22,6 @@ export type {
   McpServer,
   NoMcpAuth,
   OAuthMcpAuth,
-  StdioMcpServer,
   ValueSource,
 } from './types.js';
 
@@ -31,15 +29,13 @@ export type {
 export interface McpExtensionOptions {
   /** 只构建这些 `src/mcp/<id>`；省略时构建全部 Server。 */
   readonly include?: readonly string[];
-  /** 复用 Core portable-node 的公共纯 JSON 编译参数。 */
-  readonly compile?: PortableNodeCompileOptions;
 }
 
 /** 进入 Core defineExtension 的 JSON-safe MCP options。 */
 type McpJsonOptions = JsonObject;
 
 /** MCP Extension 工厂当前接受的公开配置字段。 */
-const MCP_OPTION_FIELDS = new Set(['include', 'compile']);
+const MCP_OPTION_FIELDS = new Set(['include']);
 
 /**
  * 拒绝宽类型变量传入的未知 Extension 工厂字段。
@@ -80,23 +76,22 @@ function normalizeInclude(include: McpExtensionOptions['include']): readonly str
 }
 
 /**
- * 创建端到端拥有 MCP 作者格式、Bundle 和官方 Contributor 的品牌化 Extension。
+ * 创建端到端拥有 MCP 作者格式和官方 Contributor 的品牌化 Extension。
  *
  * @param options 可选的 MCP Server ID 白名单。
  * @returns 参与 Core 固定生命周期的 MCP Extension。
  */
 export function mcp(
   options: McpExtensionOptions = {},
-): Extension<JsonObject, DiscoveredMcpServers, DiscoveredMcpServers, BuiltMcpServers> {
+): Extension<JsonObject, DiscoveredMcpServers, DiscoveredMcpServers, McpDeclarations> {
   validateOptions(options);
-  /** factory 边界复制 include，compile 由 Core defineExtension 深度复制。 */
+  /** factory 边界复制 include。 */
   const include = normalizeInclude(options.include);
   /** 规范化后交给 Core 的 Extension options。 */
   const normalized: McpJsonOptions = {
     ...(include === undefined ? {} : { include }),
-    ...(options.compile === undefined ? {} : { compile: options.compile as PortableNodeCompileOptions & JsonObject }),
   };
-  return defineExtension<JsonObject, DiscoveredMcpServers, DiscoveredMcpServers, BuiltMcpServers>({
+  return defineExtension<JsonObject, DiscoveredMcpServers, DiscoveredMcpServers, McpDeclarations>({
     id: 'mcp',
     apiVersion: '1',
     /** Core 复制并冻结的作者配置。 */
@@ -111,15 +106,13 @@ export function mcp(
       const selected = normalized.include === undefined
         ? undefined
         : new Set(normalized.include);
-      /** 当前 Session 共享的 portable-node 编译参数。 */
-      const compile = normalized.compile;
       return {
         /** 扫描 Extension 独占的 `src/mcp` 作者格式。 */
         discover: context => discoverMcpServers(context, selected),
-        /** 在 Bundle 前验证远程安全策略与本地入口边界。 */
+        /** 验证远程声明与安全策略。 */
         validate: (context, discovered) => validateMcpServers(context, discovered),
-        /** HTTP-only 状态不会调用 Build Service；本地 stdio 统一委托给 Core。 */
-        build: async (context, validated) => ({ state: await buildMcpServers(context, validated, compile) }),
+        /** HTTP 声明直接进入 Contributor，不编译或启动服务。 */
+        build: (_context, validated) => ({ state: { servers: validated.servers.map(({ id, definition }) => ({ id, definition })) } }),
         contributors: createMcpContributors(),
       };
     },

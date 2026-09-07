@@ -59,7 +59,7 @@ export async function discoverAgents(
       .filter((capability): capability is AgentCapability => {
         if (AGENT_CAPABILITIES.has(capability as AgentCapability))
           return true;
-        error(diagnostics, 'AGENT_CAPABILITY_INVALID', `Unknown capability "${capability}".`, entry.path, ['capabilities']);
+        error(diagnostics, 'AGENT_CAPABILITY_INVALID', 'Agent contains an unsupported capability.', entry.path, ['capabilities']);
         return false;
       });
     result.push(Object.freeze({

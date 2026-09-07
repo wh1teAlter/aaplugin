@@ -1,4 +1,4 @@
-/** Platform 与 Extension 共同使用且在本轮重写中保持不变的生命周期 API 版本。 */
+/** Platform 与 Extension 共用的生命周期 API 标识；beta 期间保持现有值。 */
 export const LIFECYCLE_API_VERSION = '1' as const;
 
 /** 同步值或 PromiseLike 值。 */

@@ -127,7 +127,7 @@ describe('DevSession API', () => {
   it('pairs an active rebuild with build-complete and one closed event while removing a failed listener', async () => {
     const current = await fixture();
     const session = await createProject({ cwd: current.root }).dev();
-    /** initial ready 只通过 resolve/current 表达，不发布不可订阅事件。 */
+    /** 首轮报告通过 current 表达，watch health 在订阅时重放。 */
     const initial = session.current;
     /** 抛错 listener 只能被调用一次，随后由 Core 自动移除。 */
     let failedListenerCalls = 0;
@@ -151,11 +151,12 @@ describe('DevSession API', () => {
     await firstClose;
     await session.closed;
 
-    expect(events.map(event => event.type)).toEqual(['build-start', 'build-complete', 'closed']);
-    expect(events.map(event => event.sequence)).toEqual([1, 1, 1]);
+    expect(events[0]).toEqual({ type: 'watch-health', status: 'ready', sequence: 0 });
+    expect(events.map(event => event.type)).toEqual(['watch-health', 'build-start', 'build-complete', 'closed']);
+    expect(events.map(event => event.sequence)).toEqual([0, 1, 1, 1]);
     expect(failedListenerCalls).toBe(1);
     expect(session.current).not.toBe(initial);
-    expect(session.current).toMatchObject({ command: 'dev', success: true, committed: true });
+    expect(session.current).toMatchObject({ command: 'dev', success: true, publication: 'published' });
   }, 10_000);
 
   it('keeps a failed-round external graph and reports its stable package identity on recovery', async () => {

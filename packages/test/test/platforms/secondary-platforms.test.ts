@@ -1,3 +1,4 @@
+import { linkRuntimeDependencies } from '../fixtures/runtime-dependencies.js';
 import { spawn } from 'node:child_process';
 import { promises as fs } from 'node:fs';
 import os from 'node:os';
@@ -119,18 +120,7 @@ async function writePackageProxy(root: string, packageName: string, entry: strin
     await fs.copyFile(path.join(sourceRoot, file), path.join(packageRoot, file));
   }
   await fs.copyFile(entry, path.join(packageRoot, 'index.mjs'));
-}
-
-/** 将公开 Platform 的真实 runtime dependency 暴露给临时 packed-consumer 代理。 */
-async function linkCodexRuntimeDependencies(root: string): Promise<void> {
-  /** dependency 是 Codex tarball 正常安装时由包管理器提供的运行时包。 */
-  for (const dependency of ['image-size', 'saxes', 'yaml']) {
-    /** source 解析 pnpm workspace symlink 后的真实 package 根。 */
-    const source = await fs.realpath(path.join(repositoryRoot, 'packages/platforms/codex/node_modules', dependency));
-    /** destination 模拟消费者 node_modules 的正常依赖布局。 */
-    const destination = path.join(root, 'node_modules', dependency);
-    await fs.symlink(source, destination, 'dir');
-  }
+  await linkRuntimeDependencies(path.dirname(sourceRoot), packageRoot);
 }
 
 /** 读取一个托管输出目录的完整相对路径与字节快照。 */
@@ -168,7 +158,6 @@ async function createCompleteProject(options: { readonly strictCursor?: boolean;
   await writePackageProxy(root, '@aaplugin/platform-antigravity', platformEntries.antigravity);
   await writePackageProxy(root, '@aaplugin/platform-claude-code', platformEntries['claude-code']);
   await writePackageProxy(root, '@aaplugin/platform-codex', platformEntries.codex);
-  await linkCodexRuntimeDependencies(root);
   await writePackageProxy(root, '@aaplugin/platform-cursor', platformEntries.cursor);
   await writePackageProxy(root, '@aaplugin/platform-opencode', platformEntries.opencode);
   await writePackageProxy(root, '@aaplugin/platform-pi', platformEntries.pi);
@@ -181,7 +170,6 @@ async function createCompleteProject(options: { readonly strictCursor?: boolean;
   await fs.mkdir(path.join(root, 'src/hooks/permission'), { recursive: true });
   await fs.mkdir(path.join(root, 'src/mcp/docs'), { recursive: true });
   await fs.mkdir(path.join(root, 'src/mcp/oauth-docs'), { recursive: true });
-  await fs.mkdir(path.join(root, 'src/mcp/local-tools'), { recursive: true });
   await fs.mkdir(path.join(root, 'public/assets'), { recursive: true });
   await fs.writeFile(path.join(root, 'src/commands/release.md'), `---
 description: Prepare a release.
@@ -233,31 +221,6 @@ export default {
   auth: { type: 'oauth', scopes: ['docs:read', 'docs:write'] },
   headers: { 'X-Zeta': { value: 'z' }, 'X-Alpha': { value: 'a' } },
 } satisfies McpServer;
-`);
-  await fs.writeFile(path.join(root, 'src/mcp/local-tools/mcp.ts'), `
-import type { McpServer } from '@aaplugin/extension-mcp';
-export default { transport: 'stdio' } satisfies McpServer;
-`);
-  await fs.writeFile(path.join(root, 'src/mcp/local-tools/server.ts'), `
-let buffer = '';
-process.stdin.setEncoding('utf8');
-process.stdin.on('data', (chunk) => {
-  buffer += chunk;
-  const lines = buffer.split('\\n');
-  buffer = lines.pop() ?? '';
-  for (const line of lines.filter(Boolean)) {
-    const message = JSON.parse(line);
-    if (message.method === 'initialize') {
-      process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id: message.id, result: {
-        protocolVersion: message.params.protocolVersion,
-        capabilities: { tools: {} },
-        serverInfo: { name: 'secondary-fixture', version: '1.0.0' },
-      } }) + '\\n');
-    } else if (message.method === 'tools/list') {
-      process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id: message.id, result: { tools: [] } }) + '\\n');
-    }
-  }
-});
 `);
   await fs.writeFile(path.join(root, 'public/assets/readme.txt'), 'Public asset.\n');
   await fs.writeFile(path.join(root, 'aaplugin.config.ts'), `
@@ -338,7 +301,7 @@ describe('official Platform integration', () => {
     const openCodeConfig = JSON.parse(await fs.readFile(path.join(root, 'dist/opencode/workspace/opencode.json'), 'utf8'));
     expect(openCodeConfig).toHaveProperty('mcp.docs.type', 'remote');
     expect(openCodeConfig).toHaveProperty('mcp.docs.headers.Authorization', 'Bearer {env:DOCS_TOKEN}');
-    expect(openCodeConfig).toHaveProperty('mcp.local-tools.type', 'local');
+    expect(openCodeConfig).not.toHaveProperty('mcp.local-tools');
     expect(openCodeConfig).toHaveProperty('mcp.oauth-docs.oauth.scope', 'docs:read docs:write');
     await expect(fs.access(path.join(root, 'dist/opencode/workspace/.opencode/mcp.json'))).rejects.toThrow();
     /** OpenCode 使用 AAPlugin 私有 basename 的唯一 Hook runtime bridge。 */
@@ -369,7 +332,7 @@ describe('official Platform integration', () => {
     /** Codex MCP 配置保留 scope 数组。 */
     const codexMcp = JSON.parse(await fs.readFile(path.join(root, 'dist/codex/plugin/.mcp.json'), 'utf8'));
     expect(claudeMcp).toHaveProperty('mcpServers.oauth-docs.oauth.scopes', 'docs:read docs:write');
-    expect(codexMcp).toHaveProperty('oauth-docs.scopes', ['docs:read', 'docs:write']);
+    expect(codexMcp).toHaveProperty('mcpServers.oauth-docs.scopes', ['docs:read', 'docs:write']);
     /** Cursor 与 Antigravity 使用各自可在运行时求值的 Bearer Header wire。 */
     const cursorMcp = JSON.parse(await fs.readFile(path.join(root, 'dist/cursor/plugin/mcp.json'), 'utf8'));
     /** Antigravity MCP 配置保持独立根文件。 */
@@ -420,7 +383,6 @@ describe('official Platform integration', () => {
       'skill:review/invocation/degraded',
     ].sort());
     expect(result.compatibility).toEqual(expect.arrayContaining([
-      expect.objectContaining({ platform: 'cursor', subject: 'mcp:local-tools', level: 'unsupported' }),
       expect.objectContaining({ platform: 'antigravity', subject: 'command:release', level: 'transform' }),
       expect.objectContaining({ platform: 'opencode', subject: 'agent:reviewer', capability: 'agent.capabilities', level: 'transform' }),
       expect.objectContaining({ platform: 'pi', subject: 'mcp:docs', level: 'unsupported' }),

@@ -1,16 +1,16 @@
-/** Header 或进程环境值的公开字面量来源。 */
+/** Header 值的公开字面量来源。 */
 export interface LiteralValueSource {
   /** 明确允许进入构建产物的非敏感字符串。 */
   readonly value: string;
 }
 
-/** Header 或进程环境值的运行时环境变量来源。 */
+/** Header 值的运行时环境变量来源。 */
 export interface EnvironmentValueSource {
   /** 只进入产物的环境变量名称；构建阶段不会读取对应值。 */
   readonly env: string;
 }
 
-/** MCP Header 或环境字段可使用的两种互斥来源。 */
+/** MCP Header 字段可使用的两种互斥来源。 */
 export type ValueSource = LiteralValueSource | EnvironmentValueSource;
 
 /** 不需要认证的远程 MCP 声明。 */
@@ -50,15 +50,16 @@ export interface HttpMcpServer {
   readonly headers?: Readonly<Record<string, ValueSource>>;
 }
 
-/** 由作者提供完整实现的本地 stdio MCP Server 描述。 */
-export interface StdioMcpServer {
-  /** 固定为本地 stdio 传输。 */
-  readonly transport: 'stdio';
-  /** 相对于当前 MCP 目录的安全 POSIX 入口，默认 `server.ts`。 */
-  readonly entry?: string;
-  /** 传给 Server 进程的公开字面量或运行时环境变量。 */
-  readonly env?: Readonly<Record<string, ValueSource>>;
+/** MCP 仅接受远程 HTTP 的静态声明。 */
+export type McpServer = HttpMcpServer;
+
+/** Contributor 只读取服务身份与已验证声明，不持有发现阶段 SourceRef。 */
+export interface McpDeclaration {
+  readonly id: string;
+  readonly definition: McpServer;
 }
 
-/** 远程 HTTP 与本地 stdio 组成的规范 MCP Server 联合类型。 */
-export type McpServer = HttpMcpServer | StdioMcpServer;
+/** 所有平台共享同一组纯数据 HTTP 声明。 */
+export interface McpDeclarations {
+  readonly servers: readonly McpDeclaration[];
+}

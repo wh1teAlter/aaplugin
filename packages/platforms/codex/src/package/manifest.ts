@@ -121,12 +121,11 @@ function pluginInterface(
       : { websiteURL: options?.websiteURL ?? metadata.homepage! },
     ...(options?.privacyPolicyURL === undefined ? {} : { privacyPolicyURL: options.privacyPolicyURL }),
     ...(options?.termsOfServiceURL === undefined ? {} : { termsOfServiceURL: options.termsOfServiceURL }),
-    ...(options?.supportURL === undefined ? {} : { supportURL: options.supportURL }),
     ...(options?.defaultPrompt === undefined ? {} : { defaultPrompt: options.defaultPrompt }),
     ...(options?.brandColor === undefined ? {} : { brandColor: options.brandColor }),
-    ...(options?.brandColorDark === undefined ? {} : { brandColorDark: options.brandColorDark }),
     ...(options?.composerIcon === undefined ? {} : { composerIcon: options.composerIcon }),
     ...(options?.logo === undefined ? {} : { logo: options.logo }),
+    ...(options?.logoDark === undefined ? {} : { logoDark: options.logoDark }),
     ...(options?.screenshots === undefined ? {} : { screenshots: options.screenshots }),
   };
 }
@@ -204,7 +203,6 @@ export function createPluginDocument(input: {
     format: 'json',
     value: pluginManifest(input.project, interfaceOptions) as unknown as JsonObject,
     extensionPoints: Object.freeze([
-      Object.freeze(['hooks'] as const),
       Object.freeze(['mcpServers'] as const),
     ]),
   });

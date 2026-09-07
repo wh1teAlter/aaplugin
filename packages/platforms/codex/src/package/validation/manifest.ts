@@ -1,7 +1,7 @@
 /** Codex Plugin Manifest validator。 */
 import { isCodexHttpsUrl } from '../protocol.js';
 import { validateInterface } from './assets.js';
-import { validateHookFile, validateHooks } from './hooks.js';
+import { validateHookFile } from './hooks.js';
 import { validateMcpFile } from './mcp.js';
 import { validateSkills } from './skills.js';
 import {
@@ -18,7 +18,7 @@ import {
 /** Codex Plugin Manifest 允许出现的当前官方根字段。 */
 const PLUGIN_FIELDS = new Set([
   'id', 'name', 'version', 'description', 'author', 'homepage', 'repository', 'license', 'keywords',
-  'skills', 'mcpServers', 'apps', 'hooks', 'interface',
+  'skills', 'mcpServers', 'apps', 'interface',
 ]);
 
 /** Codex Plugin 名称允许使用的官方 ASCII 规则。 */
@@ -43,7 +43,7 @@ export async function validatePluginManifest(
   const assets = scopedAssets(context, pluginRoot);
   for (const field of Object.keys(manifest)) {
     if (!PLUGIN_FIELDS.has(field))
-      report(context, 'CODEX_MANIFEST_FIELD_UNKNOWN', `Unknown Codex Plugin field "${field}".`, [field]);
+      report(context, 'CODEX_MANIFEST_FIELD_UNKNOWN', 'Generated configuration contains an unsupported field or event.', []);
   }
   /** Codex Plugin Manifest 的三个稳定必填字符串字段。 */
   const required = ['name', 'version', 'description'] as const;
@@ -101,8 +101,7 @@ export async function validatePluginManifest(
         await validateMcpFile(context, pluginRoot, manifest.mcpServers, ['mcpServers']);
     }
   }
-  if (manifest.hooks !== undefined)
-    await validateHooks(context, assets, pluginRoot, manifest.hooks);
-  else if (assets.has('hooks/hooks.json'))
+  /** Codex 只从 Plugin 根的固定路径发现 Hook；Manifest 不接受 hooks 字段。 */
+  if (assets.has('hooks/hooks.json'))
     await validateHookFile(context, pluginRoot, './hooks/hooks.json', ['hooks']);
 }

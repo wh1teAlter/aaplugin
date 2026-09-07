@@ -16,6 +16,7 @@
     "playground:typecheck": "pnpm --filter @aaplugin/playground run typecheck",
     "playground:verify": "node scripts/verify-playground.mjs",
     "playground:check": "pnpm run build && pnpm run playground:typecheck && pnpm run playground:verify",
+    "packages:verify": "pnpm run build && node scripts/verify-packed-consumer.mjs",
     "docs:check": "pnpm run docs:build && pnpm run docs:verify && pnpm run playground:check",
     "pretest": "pnpm run build",
     "test": "pnpm --config.enable-pre-post-scripts=false -r --if-present run test",
@@ -37,20 +38,20 @@
     "*.{ts,mts,cts,js,mjs,cjs}": "eslint --fix"
   },
   "devDependencies": {
+    "@aaplugin/extension-mcp": "workspace:^",
+    "@aaplugin/platform-claude-code": "workspace:^",
     "@arethetypeswrong/core": "^0.18.5",
     "@changesets/cli": "^2.31.1",
     "@eslint/js": "^10.0.1",
     "@stylistic/eslint-plugin": "^5.10.0",
-    "@aaplugin/platform-claude-code": "workspace:^",
-    "@aaplugin/extension-mcp": "workspace:^",
     "@types/node": "catalog:",
-    "eslint": "^10.8.0",
+    "eslint": "^10.10.0",
     "husky": "^9.1.7",
-    "lint-staged": "^17.2.0",
-    "publint": "^0.3.23",
+    "lint-staged": "^17.5.0",
+    "publint": "^0.3.24",
     "tsdown": "catalog:",
     "typescript": "catalog:",
-    "typescript-eslint": "^8.66.0",
+    "typescript-eslint": "^8.69.0",
     "vitest": "catalog:"
   }
 }

@@ -25,7 +25,7 @@ export class WorkDirectoryRegistry {
   /** 已签发句柄的对象身份记录。 */
   readonly #records = new WeakMap<WorkDirectoryHandle, WorkDirectoryRecord>();
   /** 每个 owner 恰好一个工作目录。 */
-  readonly #owners = new Map<string, WorkDirectoryHandle>();
+  readonly #owners = new Map<string, Promise<WorkDirectoryHandle>>();
 
   /**
    * 创建一个只属于当前 BuildSession 的 WorkDir Registry。
@@ -48,19 +48,39 @@ export class WorkDirectoryRegistry {
     this.#scope.assertActive();
     if (typeof owner !== 'string' || owner.length === 0)
       throw new Error('Work directory owner must be a non-empty string.');
-    /** 同一 owner 重复请求必须观察相同授权身份。 */
-    const existing = this.#owners.get(owner);
-    if (existing !== undefined)
-      return existing;
-    await fs.mkdir(this.#root, { recursive: true, mode: 0o700 });
-    /** owner hash 避免把任意 owner 文本直接解释为路径。 */
-    const directory = path.join(this.#root, createHash('sha256').update(owner).digest('hex'));
-    await fs.mkdir(directory, { recursive: false, mode: 0o700 });
-    /** 公开句柄只有无路径语义的 kind。 */
-    const handle = Object.freeze({ kind: 'work-directory' as const });
-    this.#records.set(handle, Object.freeze({ owner, directory, session: this.#scope.token }));
-    this.#owners.set(owner, handle);
+    /** 初始化 Promise 在任何 await 前入表，避免首次并发 mkdir 竞态。 */
+    let pending = this.#owners.get(owner);
+    if (pending === undefined) {
+      pending = this.#create(owner);
+      this.#owners.set(owner, pending);
+      const initialization = pending;
+      void pending.catch(() => {
+        if (this.#owners.get(owner) === initialization)
+          this.#owners.delete(owner);
+      });
+    }
+    const handle = await pending;
+    this.#scope.assertActive();
     return handle;
+  }
+
+  /** 仅负责一次 owner 目录初始化；失败只清理确由本次创建的目录。 */
+  async #create(owner: string): Promise<WorkDirectoryHandle> {
+    const directory = path.join(this.#root, createHash('sha256').update(owner).digest('hex'));
+    let created = false;
+    try {
+      await fs.mkdir(this.#root, { recursive: true, mode: 0o700 });
+      await fs.mkdir(directory, { recursive: false, mode: 0o700 });
+      created = true;
+      this.#scope.assertActive();
+      const handle = Object.freeze({ kind: 'work-directory' as const });
+      this.#records.set(handle, Object.freeze({ owner, directory, session: this.#scope.token }));
+      return handle;
+    } catch (error) {
+      if (created)
+        await fs.rm(directory, { recursive: true, force: true }).catch(() => undefined);
+      throw error;
+    }
   }
 
   /**

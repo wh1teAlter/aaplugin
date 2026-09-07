@@ -30,8 +30,8 @@ export function validateOpenCodeComponent(context: PlatformComponentValidationCo
       context.diagnostics.report({
         code: 'OPENCODE_COMPONENT_FIELD_UNKNOWN',
         severity: 'error',
-        message: `Unknown OpenCode ${context.component.kind} field "${field}".`,
-        fieldPath: ['platforms', 'opencode', field],
+        message: 'Platform Component contains an unsupported field.',
+        fieldPath: ['platforms', 'opencode'],
       });
     }
   }

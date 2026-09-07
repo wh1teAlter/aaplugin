@@ -45,9 +45,19 @@ export interface CommitPackageUnitsOptions {
    * @param phase 已经完成的事务阶段。
    */
   readonly onPhase?: (phase: ManagedOutputPhase) => void | Promise<void>;
-  /** swap 后、删除 rollback backup 前执行的 Core 收尾。 */
-  readonly afterSwap?: () => void | Promise<void>;
 }
+/** 事务失败时明确区分旧输出已恢复与需要后续恢复。 */
+export class ManagedOutputTransactionError extends Error {
+  constructor(readonly recoveryRequired: boolean, cause: unknown) {
+    super('Managed output transaction failed.', { cause });
+  }
+}
+
+/** 已发布输出的回收状态；回收故障不撤销发布事实。 */
+export interface ManagedOutputResult {
+  readonly cleanupFailed: boolean;
+}
+
 /**
  * 原子提交全部 selected Package Units。
  *
@@ -61,7 +71,7 @@ export async function commitPackageUnits(
   units: readonly PackageUnitSnapshot[],
   assets: AssetRegistry,
   options: CommitPackageUnitsOptions,
-): Promise<void> {
+): Promise<ManagedOutputResult> {
   /** 所有路径、scope 输入在创建锁或辅助文件前完成验证。 */
   const locations = outputPaths(outDir, options.projectRoot);
   /** scope 与本轮 Unit Platform set 精确绑定。 */
@@ -75,7 +85,7 @@ export async function commitPackageUnits(
   const lockPath = locations.lock;
   /** transaction record 用于崩溃恢复。 */
   const transactionPath = locations.transaction;
-  /** cleanup 完成后写入的 marker 将 pending transaction 提升为正式提交。 */
+  /** committed marker 是正式提交点，之后只执行回收。 */
   const committedPath = locations.committed;
   /** backup 保存 swap 前的完整旧目录。 */
   const backupPath = locations.backup;
@@ -87,12 +97,16 @@ export async function commitPackageUnits(
   let outputSwapped = false;
   /** 仅清理当前调用已经创建的 transaction marker。 */
   let transactionWritten = false;
+  let cleanupFailed = false;
+  let recoveryInProgress = false;
 
   /** lock token 从 recovery 一直持有到 cleanup 完成。 */
   const lockToken = await acquireManagedOutputLock(lockPath);
   try {
     await options.onPhase?.('lock-acquired');
+    recoveryInProgress = true;
     await recoverManagedOutput(locations, options.projectRoot);
+    recoveryInProgress = false;
     await options.onPhase?.('recovery-complete');
 
     /** subset 在锁内快照未选 Platform；full 使用空保留集。 */
@@ -123,7 +137,7 @@ export async function commitPackageUnits(
       scope: scope.type,
       hadOutput: await exists(locations.resolved),
     });
-    await writeTransactionMarker(transactionPath, transactionRecord);
+    cleanupFailed = (await writeTransactionMarker(transactionPath, transactionRecord)).cleanupFailed || cleanupFailed;
     transactionWritten = true;
     await options.onPhase?.('transaction-written');
 
@@ -137,44 +151,33 @@ export async function commitPackageUnits(
       stage = undefined;
       outputSwapped = true;
       await options.onPhase?.('output-swapped');
-      await options.afterSwap?.();
-      /** 只有必要 cleanup 成功后，崩溃恢复才允许保留新输出。 */
-      await writeTransactionMarker(committedPath, transactionRecord);
+      /** 提交标记写入后，崩溃恢复保留新输出。 */
+      const marker = await writeTransactionMarker(committedPath, transactionRecord);
+      cleanupFailed = marker.cleanupFailed || cleanupFailed;
     } catch (error) {
       try {
-        /** afterSwap/rename 失败统一恢复旧输出。 */
+        /** swap/marker 失败统一恢复旧输出。 */
         if (outputSwapped && await exists(locations.resolved))
           await fs.rm(locations.resolved, { recursive: true, force: true });
         if (backupCreated && await exists(backupPath))
           await fs.rename(backupPath, locations.resolved);
       } catch (rollbackError) {
-        throw new AggregateError([error, rollbackError], 'Managed output rollback failed.', { cause: rollbackError });
+        throw new ManagedOutputTransactionError(true, new AggregateError([error, rollbackError], 'Managed output rollback failed.'));
       }
       throw error;
     }
-    if (await exists(backupPath)) {
-      try {
-        await fs.rm(backupPath, { recursive: true, force: true });
-      } catch {
-        /** committed marker 保留到下次 recovery 删除过期 backup。 */
-        return;
-      }
-    }
-    /** backup 已清理后才可删除恢复 record；committed marker 最后删除。 */
     try {
+      if (await exists(backupPath))
+        await fs.rm(backupPath, { recursive: true, force: true });
       await fs.rm(transactionPath, { force: true });
       transactionWritten = false;
-    } catch {
-      /** 两个 marker 留给下次 recovery 确认新输出已提交。 */
-      return;
-    }
-    try {
       await fs.rm(committedPath, { force: true });
     } catch {
-      /** 单独的 committed marker 同样可由下次 recovery 安全清理。 */
+      /** 保留尚未删除的标记，下一轮恢复只完成回收。 */
+      cleanupFailed = true;
     }
   } catch (error) {
-    if (!(error instanceof AggregateError) && transactionWritten) {
+    if (!(error instanceof ManagedOutputTransactionError) && transactionWritten) {
       try {
         await fs.rm(transactionPath, { force: true });
         await fs.rm(committedPath, { force: true });
@@ -183,19 +186,24 @@ export async function commitPackageUnits(
         /** 无法清理的 marker 是下一轮可恢复状态。 */
       }
     }
-    throw error;
+    throw error instanceof ManagedOutputTransactionError
+      ? error
+      : new ManagedOutputTransactionError(recoveryInProgress, error);
   } finally {
     if (stage !== undefined) {
       try {
         await fs.rm(stage, { recursive: true, force: true });
       } catch {
         /** stage 清理失败不覆盖原始 transaction 结果。 */
+        cleanupFailed = true;
       }
     }
     try {
       await releaseManagedOutputLock(lockPath, lockToken);
     } catch {
       /** 遗留 record 已撤销 active token，将由同 PID 的下一轮识别为 stale。 */
+      cleanupFailed = true;
     }
   }
+  return Object.freeze({ cleanupFailed });
 }

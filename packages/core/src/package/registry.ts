@@ -1,3 +1,4 @@
+import { OutputPathRegistry } from '../security/output-paths.js';
 import type { AssetRef } from '../contracts/services.js';
 /** Core 集中拥有 Platform base Package 与 Contribution merge。 */
 import type {
@@ -24,7 +25,7 @@ import type {
 import { AssetRegistry } from '../services/assets.js';
 import { dataArrayItems, dataObjectFields } from '../security/data-boundary.js';
 import { snapshotJsonWithObjectGuard } from '../security/json-snapshot.js';
-import { compareCodePoints, safeRelativePath, sourceCollisionKey } from '../security/path-policy.js';
+import { compareCodePoints } from '../security/path-policy.js';
 import { snapshotCompatibility, snapshotMetadata } from './compatibility.js';
 import { documentIsEmpty, encodePackageDocument } from './documents.js';
 import {
@@ -84,24 +85,9 @@ function stableId(value: unknown, label: string): string {
  * @param label 路径角色。
  * @returns 验证后的 package-relative POSIX 路径。
  */
-function reservePath(paths: Map<string, string>, value: unknown, label: string): string {
-  /** 首先规范化并验证 package-relative POSIX path。 */
-  const safe = safeRelativePath(value);
-  /** collision key 同时折叠大小写与 Unicode 规范化。 */
-  const key = sourceCollisionKey(safe);
-  /** 已占用的原始路径用于稳定冲突诊断。 */
-  const existing = paths.get(key);
-  if (existing !== undefined)
-    throw new TypeError(`${label} path "${safe}" collides with "${existing}".`);
-  /** 文件路径不能同时充当另一个文件的祖先目录。 */
-  for (const [reservedKey, reservedPath] of paths) {
-    if (key.startsWith(`${reservedKey}/`) || reservedKey.startsWith(`${key}/`))
-      throw new TypeError(`${label} path "${safe}" has a file/directory conflict with "${reservedPath}".`);
-  }
-  paths.set(key, safe);
-  return safe;
+function reservePath(paths: OutputPathRegistry, value: unknown, _label: string): string {
+  return paths.reserve(value);
 }
-
 /**
  * 复制并验证 Document extension points。
  *
@@ -141,7 +127,7 @@ function documentPoints(
  */
 function documentSnapshot(
   input: PackageDocumentInput,
-  paths: Map<string, string>,
+  paths: OutputPathRegistry,
   assets: AssetRegistry,
 ): PackageDocumentSnapshot {
   /** Document 顶层只允许规范字段。 */
@@ -196,7 +182,7 @@ function assetSnapshot(
   owner: string,
   input: PackageAssetInput,
   assets: AssetRegistry,
-  paths: Map<string, string>,
+  paths: OutputPathRegistry,
 ): PackageAssetSnapshot {
   /** Asset mapping 只允许 package path 和不透明 ref。 */
   const descriptor = fields(input, new Set(['path', 'asset']), 'Package Asset');
@@ -235,7 +221,7 @@ export function createBasePackage(
   /** Platform owner 由调用上下文绑定。 */
   const owner = `platform:${stableId(platform, 'Platform id')}`;
   /** Document 和 Asset 共享同一个 package path collision domain。 */
-  const paths = new Map<string, string>();
+  const paths = new OutputPathRegistry();
   /** Document map 顺序不进入最终 snapshot。 */
   const documents = documentInputs.map(document => documentSnapshot(document, paths, assets));
   if (new Set(documents.map(document => document.id)).size !== documents.length)
@@ -390,7 +376,7 @@ export function mergePackageContributions(
   if (new Set(ordered.map(item => item.owner)).size !== ordered.length)
     throw new TypeError('A Package can receive at most one Contribution from each owner.');
   /** base 路径与扩展点先投影到可变的 Core 私有合并状态。 */
-  const paths = new Map<string, string>();
+  const paths = new OutputPathRegistry();
   for (const document of base.documents)
     reservePath(paths, document.path, `Document "${document.id}"`);
   for (const asset of base.assets)
@@ -554,7 +540,7 @@ export async function finalizePrimaryPackage(
   const fieldsInput = dataArrayItems(descriptor.documentFields?.value ?? [], 'Primary Package documentFields') as readonly PlatformFinalizationFieldContribution[];
   const documents = finalizeDocuments(merged.documents, fieldsInput, merged.components, assets);
   /** primary 重新建立全量路径闭包。 */
-  const paths = new Map<string, string>();
+  const paths = new OutputPathRegistry();
   /** merged Assets 自动继承，Platform 没有可遗漏的选择入口。 */
   const result: PackageAssetSnapshot[] = [];
   for (const inherited of merged.assets) {

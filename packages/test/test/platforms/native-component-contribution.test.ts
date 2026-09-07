@@ -1,3 +1,4 @@
+import { linkRuntimeDependencies } from '../fixtures/runtime-dependencies.js';
 import { spawn } from 'node:child_process';
 import { promises as fs } from 'node:fs';
 import os from 'node:os';
@@ -71,7 +72,7 @@ try {
 interface BuiltDevEvent {
   readonly type: 'initial' | 'complete';
   readonly success: boolean;
-  readonly committed?: boolean;
+  readonly publication?: 'not-requested' | 'not-published' | 'published' | 'recovery-required';
 }
 
 /** 启动真实构建产物的 DevSession，并按行读取稳定的轮次摘要。 */
@@ -85,7 +86,7 @@ const session = await createProject({ cwd: ${JSON.stringify(cwd)} }).dev({ mode:
 process.stdout.write(JSON.stringify({ type: 'initial', success: session.current.success }) + '\\n');
 session.subscribe(event => {
   if (event.type === 'build-complete')
-    process.stdout.write(JSON.stringify({ type: 'complete', success: event.report.success, committed: event.report.committed }) + '\\n');
+    process.stdout.write(JSON.stringify({ type: 'complete', success: event.report.success, publication: event.report.publication }) + '\\n');
 });
 process.stdin.resume();
 process.stdin.on('end', async () => {
@@ -157,23 +158,7 @@ async function writePackageProxy(root: string, packageName: string, entry: strin
   for (const file of (await fs.readdir(sourceRoot)).filter(file => file.endsWith('.mjs')))
     await fs.copyFile(path.join(sourceRoot, file), path.join(packageRoot, file));
   await fs.copyFile(entry, path.join(packageRoot, 'index.mjs'));
-}
-
-/** Codex 的生产 bundle 仍通过正常 runtime dependencies 解析其官方 wire codec。 */
-async function linkCodexRuntimeDependencies(root: string): Promise<void> {
-  for (const dependency of ['image-size', 'saxes', 'yaml']) {
-    const source = await fs.realpath(path.join(repositoryRoot, 'packages/platforms/codex/node_modules', dependency));
-    await fs.symlink(source, path.join(root, 'node_modules', dependency), 'dir');
-  }
-}
-
-/** 主包 bundle external 的正常 runtime dependencies 必须同样出现在代理 consumer 中。 */
-async function linkFrameworkRuntimeDependencies(root: string): Promise<void> {
-  for (const dependency of ['@inquirer/prompts', 'commander', 'rolldown', 'semver', 'spdx-expression-parse']) {
-    const source = await fs.realpath(path.join(repositoryRoot, 'packages/aaplugin/node_modules', dependency));
-    await fs.mkdir(path.dirname(path.join(root, 'node_modules', dependency)), { recursive: true });
-    await fs.symlink(source, path.join(root, 'node_modules', dependency), 'dir');
-  }
+  await linkRuntimeDependencies(path.dirname(sourceRoot), packageRoot);
 }
 
 /** 建立一个只含私有 Platform Component contribution 的领域中立消费工程。 */
@@ -181,14 +166,12 @@ async function createProject(): Promise<string> {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'aaplugin-native-component-contribution-'));
   temporaryRoots.push(root);
   await writePackageProxy(root, '@aaplugin/kit', entries.framework);
-  await linkFrameworkRuntimeDependencies(root);
   await writePackageProxy(root, '@aaplugin/platform-claude-code', entries['claude-code']);
   await writePackageProxy(root, '@aaplugin/platform-cursor', entries.cursor);
   await writePackageProxy(root, '@aaplugin/platform-opencode', entries.opencode);
   await writePackageProxy(root, '@aaplugin/platform-codex', entries.codex);
   await writePackageProxy(root, '@aaplugin/platform-antigravity', entries.antigravity);
   await writePackageProxy(root, '@aaplugin/platform-pi', entries.pi);
-  await linkCodexRuntimeDependencies(root);
   await fs.mkdir(path.join(root, 'src/skills/base'), { recursive: true });
   await fs.writeFile(path.join(root, 'src/skills/base/SKILL.md'), '---\ndescription: Base fixture Skill.\n---\nBase.\n');
   await fs.writeFile(path.join(root, 'aaplugin.config.ts'), `
@@ -278,7 +261,7 @@ describe('Platform Component contributions through built public packages', () =>
     const unit = first.packages.find(candidate => candidate.id === packageId)!;
     const asset = unit.assets.find(candidate => candidate.path === assetPath)!;
 
-    expect(validated).toMatchObject({ success: true, committed: false });
+    expect(validated).toMatchObject({ success: true, publication: 'not-requested' as const });
     expect(first.success, JSON.stringify(first.diagnostics, null, 2)).toBe(true);
     expect(first.schemaVersion).toBe(1);
     expect(first.compatibility).toContainEqual(expect.objectContaining({
@@ -303,7 +286,7 @@ describe('Platform Component contributions through built public packages', () =>
     const inspected = await runBuiltProject({ cwd: root, command: 'inspect', mode: 'production', platforms: ['claude-code'] });
     expect(first.success).toBe(true);
     expect(inspected.success).toBe(true);
-    expect(inspected.committed).toBe(false);
+    expect(inspected.publication).toBe('not-requested');
     expect(await fs.readFile(generated)).toEqual(initial);
     expect(await fs.readFile(contributed)).toEqual(initialContribution);
 
@@ -328,7 +311,7 @@ describe('Platform Component contributions through built public packages', () =>
     const source = path.join(root, 'src/skills/base/SKILL.md');
     await fs.writeFile(source, '---\ndescription: Base fixture Skill.\n---\nDev rebuild.\n');
     const complete = await running.next();
-    expect(complete).toEqual({ type: 'complete', success: true, committed: true });
+    expect(complete).toEqual({ type: 'complete', success: true, publication: 'published' });
     await expect(fs.readFile(path.join(root, 'dist/claude-code/plugin/skills/base/SKILL.md'), 'utf8')).resolves.toContain('Dev rebuild.');
     await expect(fs.readFile(path.join(root, 'dist/claude-code/plugin/agents/observer.md'), 'utf8')).resolves.toContain('Observe.');
 
@@ -344,7 +327,7 @@ describe('Platform Component contributions through built public packages', () =>
     const report = await runBuiltProject({ cwd: root, command: 'build', mode: 'production', platforms: [platform] });
 
     expect(report.success).toBe(false);
-    expect(report.committed).toBe(false);
+    expect(report.publication).toBe('not-published');
     expect(report.packages).toEqual([]);
     expect(report.diagnostics).toContainEqual(expect.objectContaining({
       code: `${platform.toUpperCase()}_COMPONENT_CONTRIBUTION_UNSUPPORTED`, phase: 'finalize', platform,

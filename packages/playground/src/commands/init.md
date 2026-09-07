@@ -16,9 +16,6 @@ platforms:
     shortDescription: Plan a complete AAPlugin capability example.
     brandColor: '#FACC15'
     defaultPrompt: Initialize the AAPlugin capability template for the supplied target.
-    products:
-      - CHAT
-      - CODEX
 ---
 
 为 `{{arguments}}` 规划一个包含 Command、Skill、Agent、Hook、MCP 与 Public 文件的 AAPlugin capability template，并说明各资源的职责。

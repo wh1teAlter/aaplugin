@@ -4,10 +4,7 @@ import path from 'node:path';
 import type { JsonValue } from '@aaplugin/kit/sdk';
 import {
   isRecord,
-  isSafePluginReference,
-  referenceExists,
   report,
-  validateReference,
   type JsonRecord,
   type PlatformValidateContext,
 } from './shared.js';
@@ -79,7 +76,7 @@ function validateHookHandler(
   }
   for (const field of Object.keys(value)) {
     if (!HOOK_HANDLER_FIELDS.has(field))
-      report(context, 'CODEX_HOOK_HANDLER_FIELD_UNKNOWN', `Unknown Codex command Hook field "${field}".`, [...fieldPath, field]);
+      report(context, 'CODEX_HOOK_HANDLER_FIELD_UNKNOWN', 'Generated configuration contains an unsupported field or event.', fieldPath);
   }
   if (typeof value.command !== 'string' || value.command.trim().length === 0)
     report(context, 'CODEX_HOOK_COMMAND_INVALID', 'command Hook command must be a non-empty string.', [...fieldPath, 'command']);
@@ -132,7 +129,7 @@ function validateHookEvents(
     /** 当前事件在最终配置中的稳定字段路径。 */
     const eventPath = [...fieldPath, event];
     if (!HOOK_EVENTS.has(event)) {
-      report(context, 'CODEX_HOOK_EVENT_UNKNOWN', `Unknown Codex Hook event "${event}".`, eventPath);
+      report(context, 'CODEX_HOOK_EVENT_UNKNOWN', 'Generated configuration contains an unsupported field or event.', eventPath.slice(0, -1));
       continue;
     }
     if (!Array.isArray(groups) || groups.length === 0) {
@@ -149,7 +146,7 @@ function validateHookEvents(
       }
       for (const field of Object.keys(groupValue)) {
         if (!HOOK_GROUP_FIELDS.has(field))
-          report(context, 'CODEX_HOOK_GROUP_FIELD_UNKNOWN', `Unknown Codex Hook group field "${field}".`, [...groupPath, field]);
+          report(context, 'CODEX_HOOK_GROUP_FIELD_UNKNOWN', 'Generated configuration contains an unsupported field or event.', groupPath);
       }
       if (groupValue.matcher !== undefined)
         validateHookMatcher(context, groupValue.matcher, [...groupPath, 'matcher']);
@@ -184,7 +181,7 @@ function validateHookConfig(
   }
   for (const field of Object.keys(value)) {
     if (!HOOK_CONFIG_FIELDS.has(field))
-      report(context, 'CODEX_HOOK_CONFIG_FIELD_UNKNOWN', `Unknown Codex Hook config field "${field}".`, [...fieldPath, field]);
+      report(context, 'CODEX_HOOK_CONFIG_FIELD_UNKNOWN', 'Generated configuration contains an unsupported field or event.', fieldPath);
   }
   if (value.description !== undefined
     && (typeof value.description !== 'string' || value.description.trim().length === 0)) {
@@ -224,53 +221,4 @@ export async function validateHookFile(
   } catch {
     report(context, 'CODEX_HOOK_CONFIG_READ_FAILED', 'Hook config reference must contain valid JSON.', fieldPath);
   }
-}
-
-/**
- * 校验 Hooks 字段允许的引用或内联配置，并验证最终配置内容。
- *
- * @param context Platform validatePackage 生命周期上下文。
- * @param assets 当前 Package 的 Asset 路径集合。
- * @param pluginRoot Plugin 相对于候选 Distribution 根的安装目录。
- * @param value Hooks 字段候选。
- */
-export async function validateHooks(
-  context: PlatformValidateContext,
-  assets: ReadonlySet<string>,
-  pluginRoot: string,
-  value: JsonValue,
-): Promise<void> {
-  /** 校验并读取单个 Plugin 根路径引用。 */
-  const validatePath = async (reference: string, fieldPath: readonly (string | number)[]): Promise<void> => {
-    validateReference(context, assets, 'hooks', reference, fieldPath);
-    if (isSafePluginReference(reference) && referenceExists(assets, reference))
-      await validateHookFile(context, pluginRoot, reference, fieldPath);
-  };
-  if (typeof value === 'string') {
-    await validatePath(value, ['hooks']);
-    return;
-  }
-  if (isRecord(value)) {
-    validateHookConfig(context, value, ['hooks'], false);
-    return;
-  }
-  if (!Array.isArray(value) || value.length === 0) {
-    report(context, 'CODEX_HOOKS_INVALID', 'hooks must be a path, paths, an inline object, or inline objects.', ['hooks']);
-    return;
-  }
-  /** 全部为路径或全部为内联对象，避免依赖未声明的混合语义。 */
-  const allPaths = value.every(item => typeof item === 'string');
-  /** 内联 Hooks 数组是否全部为对象。 */
-  const allObjects = value.every(isRecord);
-  if (!allPaths && !allObjects) {
-    report(context, 'CODEX_HOOKS_INVALID', 'hooks arrays must contain only paths or only inline objects.', ['hooks']);
-    return;
-  }
-  if (allPaths) {
-    for (const [index, reference] of value.entries())
-      await validatePath(reference as string, ['hooks', index]);
-    return;
-  }
-  for (const [index, inline] of value.entries())
-    validateHookConfig(context, inline as JsonRecord, ['hooks', index], false);
 }

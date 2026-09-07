@@ -28,17 +28,14 @@ export const CODEX_MARKETPLACE_INSTALLATIONS = [
 /** Codex Marketplace 安装策略的封闭联合类型。 */
 export type CodexMarketplaceInstallation = typeof CODEX_MARKETPLACE_INSTALLATIONS[number];
 
-/** Codex Skill 元数据当前接受的产品范围。 */
-export const CODEX_SKILL_PRODUCTS = ['CHAT', 'CODEX'] as const;
-
 /** Plugin 与 Skill 品牌色共同使用的六位十六进制规则。 */
 export const CODEX_BRAND_COLOR_PATTERN: RegExp = /^#[\dA-Fa-f]{6}$/;
 
 /** Codex Plugin `interface` 当前允许的全部官方字段。 */
 export const CODEX_INTERFACE_FIELDS = [
   'displayName', 'shortDescription', 'longDescription', 'developerName', 'category', 'capabilities',
-  'websiteURL', 'privacyPolicyURL', 'termsOfServiceURL', 'supportURL', 'defaultPrompt', 'brandColor',
-  'brandColorDark', 'composerIcon', 'logo', 'screenshots',
+  'websiteURL', 'privacyPolicyURL', 'termsOfServiceURL', 'defaultPrompt', 'brandColor',
+  'composerIcon', 'logo', 'logoDark', 'screenshots',
 ] as const;
 
 /** Codex interface 字段名称的封闭联合类型。 */
@@ -170,13 +167,13 @@ export function codexInterfaceFieldIssue(
     return { code: 'CODEX_INTERFACE_DEVELOPER_NAME_INVALID', message: 'interface.developerName must contain at most 120 characters.' };
   if (field === 'category' && !(CODEX_CATEGORIES as readonly string[]).includes(value))
     return { code: 'CODEX_INTERFACE_CATEGORY_INVALID', message: 'interface.category must be an official Plugin category.' };
-  if (['websiteURL', 'privacyPolicyURL', 'termsOfServiceURL', 'supportURL'].includes(field)
+  if (['websiteURL', 'privacyPolicyURL', 'termsOfServiceURL'].includes(field)
     && (!isCodexHttpsUrl(value) || value.length > 2_048)) {
     return { code: 'CODEX_INTERFACE_URL_INVALID', message: `interface.${field} must be an HTTPS URL without credentials.` };
   }
-  if ((field === 'brandColor' || field === 'brandColorDark') && !CODEX_BRAND_COLOR_PATTERN.test(value))
+  if (field === 'brandColor' && !CODEX_BRAND_COLOR_PATTERN.test(value))
     return { code: 'CODEX_INTERFACE_COLOR_INVALID', message: `interface.${field} must be a six-digit hexadecimal color.` };
-  if ((field === 'composerIcon' || field === 'logo') && !isSafeCodexPluginPath(value))
+  if ((field === 'composerIcon' || field === 'logo' || field === 'logoDark') && !isSafeCodexPluginPath(value))
     return { code: 'CODEX_INTERFACE_ASSET_INVALID', message: `interface.${field} must be a safe Plugin-root path.` };
   return undefined;
 }

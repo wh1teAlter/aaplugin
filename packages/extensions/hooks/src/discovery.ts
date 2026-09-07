@@ -260,9 +260,8 @@ function validateHook(
   hook: DiscoveredHook,
   configuredPlatforms: ReadonlySet<string>,
 ): void {
-  for (const field of hook.definition.unknownFields) {
-    error(context, hook, 'HOOK_FIELD_UNKNOWN', `Hook "${hook.id}" field "${field}" is not part of the authoring contract.`, [field]);
-  }
+  if (hook.definition.unknownFields.length > 0)
+    error(context, hook, 'HOOK_FIELD_UNKNOWN', 'Hook descriptor contains an unsupported field.', []);
   if (!hook.definition.runValid)
     error(context, hook, 'HOOK_RUN_REQUIRED', `Hook "${hook.id}" must define run().`, ['run']);
   /** event 在 plain JSON State 中验证 canonical 或显式单平台形态。 */
@@ -278,7 +277,7 @@ function validateHook(
     || event.name.trim().length === 0) {
     error(context, hook, 'HOOK_PLATFORM_EVENT_INVALID', `Hook "${hook.id}" platform event must contain only platform and name.`, ['event']);
   } else if (!configuredPlatforms.has(event.platform)) {
-    error(context, hook, 'HOOK_PLATFORM_NOT_CONFIGURED', `Hook "${hook.id}" targets unconfigured Platform "${event.platform}".`, ['event', 'platform']);
+    error(context, hook, 'HOOK_PLATFORM_NOT_CONFIGURED', `Hook "${hook.id}" targets an unconfigured Platform.`, ['event', 'platform']);
   } else if (event.platform !== CLAUDE_CODE_PLATFORM_ID || !CLAUDE_EVENT_SET.has(event.name) || EVENT_SET.has(event.name)) {
     error(context, hook, 'HOOK_PLATFORM_EVENT_UNSUPPORTED', `Hook "${hook.id}" uses an unsupported platform-only event.`, ['event']);
   }
@@ -294,7 +293,7 @@ function validateHook(
   }
   for (const [platform, value] of Object.entries(hook.definition.platforms ?? {})) {
     if (!configuredPlatforms.has(platform)) {
-      error(context, hook, 'HOOK_PLATFORM_NOT_CONFIGURED', `Hook "${hook.id}" configures unconfigured Platform "${platform}".`, ['platforms', platform]);
+      error(context, hook, 'HOOK_PLATFORM_NOT_CONFIGURED', `Hook "${hook.id}" configures an unconfigured Platform.`, ['platforms']);
       continue;
     }
     if (!OFFICIAL_PLATFORMS.has(platform) || !isPlainObject(value)) {
@@ -305,7 +304,7 @@ function validateHook(
     const allowed = platform === CLAUDE_CODE_PLATFORM_ID ? CLAUDE_FIELDS : platform === CODEX_PLATFORM_ID ? CODEX_FIELDS : PORTABLE_FIELDS;
     for (const field of Object.keys(value)) {
       if (!allowed.has(field))
-        error(context, hook, 'HOOK_PLATFORM_FIELD_UNKNOWN', `Hook "${hook.id}" platforms.${platform}.${field} is unsupported.`, ['platforms', platform, field]);
+        error(context, hook, 'HOOK_PLATFORM_FIELD_UNKNOWN', 'Hook Platform options contain an unsupported field.', ['platforms', platform]);
     }
     if (value.matcher !== undefined)
       validateMatcher(context, hook, value.matcher as JsonValue, ['platforms', platform, 'matcher']);

@@ -15,7 +15,7 @@ const roots: string[] = [];
 
 /** @returns 一个工程根和当前 BuildSession Asset Registry。 */
 async function fixture() {
-  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'aaplugin-transaction-v2-'));
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'aaplugin-transaction-'));
   roots.push(root);
   const scope = new BuildSessionScope();
   const sources = new SourceRegistry(scope, root);
@@ -105,7 +105,7 @@ describe('Package Unit atomic transaction', () => {
           if (stage === phase)
             throw new Error(`fail at ${phase}`);
         },
-      })).rejects.toThrow(`fail at ${phase}`);
+      })).rejects.toThrow('Managed output transaction failed');
 
       expect(await fs.readFile(path.join(outDir, 'target', 'plugin', 'version.txt'), 'utf8')).toBe('old');
       expect(await helpers(current.root)).toEqual([]);
@@ -128,7 +128,7 @@ describe('Package Unit atomic transaction', () => {
     try {
       await expect(commitPackageUnits(outDir, [packageUnit], current.assets, {
         projectRoot: current.root,
-      })).rejects.toThrow('committed marker publication failed');
+      })).rejects.toThrow('Managed output transaction failed');
     } finally {
       link.mockRestore();
     }
@@ -321,7 +321,7 @@ describe('Package Unit atomic transaction', () => {
         const stage = (await fs.readdir(current.root)).find(name => name.startsWith('.dist.aaplugin-stage-'))!;
         await fs.chmod(path.join(current.root, stage, 'target'), 0o700);
       },
-    })).rejects.toThrow('mode 0755');
+    })).rejects.toThrow('Managed output transaction failed');
 
     expect(await fs.readFile(path.join(outDir, 'target', 'plugin', 'version.txt'), 'utf8')).toBe('old');
     expect(await helpers(current.root)).toEqual([]);
@@ -336,7 +336,7 @@ describe('Package Unit atomic transaction', () => {
 
     await expect(commitPackageUnits(outDir, [packageUnit], current.assets, {
       projectRoot: current.root, scope: { type: 'subset', platforms: ['target'] },
-    })).rejects.toThrow('symbolic link');
+    })).rejects.toThrow('Managed output transaction failed');
     await expect(commitPackageUnits(outDir, [packageUnit], current.assets, {
       projectRoot: current.root, scope: { type: 'subset', platforms: ['other'] },
     })).rejects.toThrow('exactly match');
@@ -366,7 +366,7 @@ describe('Package Unit atomic transaction', () => {
     });
     await fs.writeFile(path.join(sourceRoot, 'data.txt'), 'changed');
 
-    await expect(commitPackageUnits(outDir, [packageUnit], assets, { projectRoot: current.root })).rejects.toThrow('changed after');
+    await expect(commitPackageUnits(outDir, [packageUnit], assets, { projectRoot: current.root })).rejects.toThrow('Managed output transaction failed');
     expect(await fs.readFile(path.join(outDir, 'target', 'plugin', 'version.txt'), 'utf8')).toBe('old');
   });
 
@@ -480,7 +480,7 @@ describe('Package Unit atomic transaction', () => {
         if (phase === 'recovery-complete')
           throw new Error('stop after recovery');
       },
-    })).rejects.toThrow('stop after recovery');
+    })).rejects.toThrow('Managed output transaction failed');
 
     expect(await fs.readFile(path.join(outDir, 'old', 'plugin', 'version.txt'), 'utf8')).toBe('old');
     await expect(fs.access(staleStage)).rejects.toThrow();
@@ -503,7 +503,7 @@ describe('Package Unit atomic transaction', () => {
         if (phase === 'recovery-complete')
           throw new Error('stop after rollback recovery');
       },
-    })).rejects.toThrow('stop after rollback recovery');
+    })).rejects.toThrow('Managed output transaction failed');
 
     expect(await fs.readFile(path.join(outDir, 'target', 'plugin', 'version.txt'), 'utf8')).toBe('old');
     expect(await helpers(current.root)).toEqual([]);
@@ -522,7 +522,7 @@ describe('Package Unit atomic transaction', () => {
         if (phase === 'recovery-complete')
           throw new Error('stop after first-build recovery');
       },
-    })).rejects.toThrow('stop after first-build recovery');
+    })).rejects.toThrow('Managed output transaction failed');
 
     await expect(fs.access(outDir)).rejects.toThrow();
     expect(await helpers(current.root)).toEqual([]);
@@ -545,7 +545,7 @@ describe('Package Unit atomic transaction', () => {
         if (phase === 'recovery-complete')
           throw new Error('stop after committed recovery');
       },
-    })).rejects.toThrow('stop after committed recovery');
+    })).rejects.toThrow('Managed output transaction failed');
 
     expect(await fs.readFile(path.join(outDir, 'target', 'plugin', 'version.txt'), 'utf8')).toBe('committed-new');
     expect(await helpers(current.root)).toEqual([]);
@@ -565,7 +565,7 @@ describe('Package Unit atomic transaction', () => {
         if (phase === 'recovery-complete')
           throw new Error('stop after transaction draft recovery');
       },
-    })).rejects.toThrow('stop after transaction draft recovery');
+    })).rejects.toThrow('Managed output transaction failed');
 
     expect(await fs.readFile(path.join(outDir, 'target', 'plugin', 'version.txt'), 'utf8')).toBe('old');
     expect(await helpers(current.root)).toEqual([]);
@@ -589,7 +589,7 @@ describe('Package Unit atomic transaction', () => {
         if (phase === 'recovery-complete')
           throw new Error('stop after committed draft recovery');
       },
-    })).rejects.toThrow('stop after committed draft recovery');
+    })).rejects.toThrow('Managed output transaction failed');
 
     expect(await fs.readFile(path.join(outDir, 'target', 'plugin', 'version.txt'), 'utf8')).toBe('old');
     expect(await helpers(current.root)).toEqual([]);
@@ -700,7 +700,7 @@ describe('Package Unit atomic transaction', () => {
     expect(await helpers(current.root)).toEqual([]);
   });
 
-  it('rolls back the complete old set when afterSwap cleanup fails', async () => {
+  it('rolls back the complete old set when the swap fault seam fails', async () => {
     const current = await fixture();
     const outDir = path.join(current.root, 'dist');
     await fs.mkdir(path.join(outDir, 'target', 'plugin'), { recursive: true });
@@ -708,10 +708,10 @@ describe('Package Unit atomic transaction', () => {
 
     await expect(commitPackageUnits(outDir, [await unit(current.assets, 'target', 'new')], current.assets, {
       projectRoot: current.root,
-      afterSwap() {
-        throw new Error('close failed');
+      onPhase(phase) {
+        if (phase === 'output-swapped') throw new Error('swap failed');
       },
-    })).rejects.toThrow('close failed');
+    })).rejects.toThrow('Managed output transaction failed');
 
     expect(await fs.readFile(path.join(outDir, 'target', 'plugin', 'version.txt'), 'utf8')).toBe('old');
     expect(await helpers(current.root)).toEqual([]);

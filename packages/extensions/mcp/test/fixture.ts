@@ -2,7 +2,6 @@ import { spawn } from 'node:child_process';
 import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { afterEach } from 'vitest';
 import type { BuildReport, RunProjectOptions } from '@aaplugin/kit';
 
@@ -19,9 +18,6 @@ const aapluginEntry = path.join(repositoryRoot, 'packages/aaplugin/dist/index.mj
 const claudeCodeEntry = path.join(repositoryRoot, 'packages/platforms/claude-code/dist/index.mjs');
 /** MCP 生命周期测试显式配置的 Codex Platform 构建入口。 */
 const codexEntry = path.join(repositoryRoot, 'packages/platforms/codex/dist/index.mjs');
-
-/** 真实 MCP SDK package root，测试工程通过正常 package-manager symlink 使用。 */
-const mcpSdkRoot = path.resolve(path.dirname(fileURLToPath(import.meta.resolve('@modelcontextprotocol/sdk/server/index.js'))), '../../..');
 
 /** 当前测试创建并在 afterEach 中统一删除的临时工程。 */
 const temporaryRoots: string[] = [];
@@ -44,8 +40,6 @@ interface ProjectFixtureOptions {
   readonly remote?: string | false;
   /** 本地 Server 描述对象表达式；false 表示不创建。 */
   readonly local?: string | false;
-  /** 本地 Server 入口源码。 */
-  readonly serverSource?: string;
   /** 构建命令使用的顶层配置补充。 */
   readonly configFields?: string;
 }
@@ -100,7 +94,7 @@ try {
  * @param environment 追加到宿主环境的测试变量。
  * @returns 稳定退出码和标准输出、错误输出。
  */
-export async function executeNode(
+async function executeNode(
   arguments_: readonly string[],
   input: string,
   environment: Readonly<Record<string, string>> = {},
@@ -166,30 +160,6 @@ async function writeExtensionProxy(root: string): Promise<void> {
     await fs.writeFile(path.join(platformRoot, 'package.json'), JSON.stringify({ name, version: '1.0.0', type: 'module', exports: './index.mjs' }));
     await fs.writeFile(path.join(platformRoot, 'index.mjs'), `export * from ${JSON.stringify(entry)}; export { default } from ${JSON.stringify(entry)};\n`);
   }
-  /** pnpm 依赖 symlink 是合法 package 边界，不属于作者源码 symlink。 */
-  const sdkRoot = path.join(root, 'node_modules/@modelcontextprotocol/sdk');
-  await fs.mkdir(path.dirname(sdkRoot), { recursive: true });
-  await fs.symlink(mcpSdkRoot, sdkRoot, 'dir');
-}
-
-/**
- * 写入一个实际参与 Bundle 和第三方许可收集的本地 npm 依赖。
- *
- * @param root 临时工程根目录。
- */
-async function writeLicensedDependency(root: string): Promise<void> {
-  /** 临时 node_modules 中的第三方测试包目录。 */
-  const packageRoot = path.join(root, 'node_modules/mcp-fixture-dependency');
-  await fs.mkdir(packageRoot, { recursive: true });
-  await fs.writeFile(path.join(packageRoot, 'package.json'), JSON.stringify({
-    name: 'mcp-fixture-dependency',
-    version: '4.5.6',
-    type: 'module',
-    exports: './index.js',
-    license: 'MIT',
-  }));
-  await fs.writeFile(path.join(packageRoot, 'index.js'), 'export const serverName = "fixture";\n');
-  await fs.writeFile(path.join(packageRoot, 'LICENSE'), 'MCP fixture dependency license.\n');
 }
 
 /**
@@ -203,7 +173,6 @@ export async function createProject(options: ProjectFixtureOptions = {}): Promis
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'aaplugin-mcp-test-'));
   temporaryRoots.push(root);
   await writeExtensionProxy(root);
-  await writeLicensedDependency(root);
   await fs.mkdir(path.join(root, 'src/skills/hello'), { recursive: true });
   await fs.writeFile(
     path.join(root, 'src/skills/hello/SKILL.md'),
@@ -221,36 +190,11 @@ export default ${options.remote ?? `{
 }`} satisfies McpServer;
 `);
   }
-  if (options.local !== false) {
+  if (typeof options.local === 'string') {
     await fs.mkdir(path.join(root, 'src/mcp/local-tools'), { recursive: true });
     await fs.writeFile(path.join(root, 'src/mcp/local-tools/mcp.ts'), `
 import type { McpServer } from '@aaplugin/extension-mcp';
-export default ${options.local ?? `{
-  transport: 'stdio',
-  env: { LOG_LEVEL: { value: 'warn' }, API_TOKEN: { env: 'LOCAL_TOKEN' } },
-}`} satisfies McpServer;
-`);
-    await fs.writeFile(path.join(root, 'src/mcp/local-tools/server.ts'), options.serverSource ?? `
-import { serverName } from 'mcp-fixture-dependency';
-let buffer = '';
-process.stdin.setEncoding('utf8');
-process.stdin.on('data', (chunk) => {
-  buffer += chunk;
-  const lines = buffer.split('\\n');
-  buffer = lines.pop() ?? '';
-  for (const line of lines.filter(Boolean)) {
-    const message = JSON.parse(line);
-    if (message.method === 'initialize') {
-      process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id: message.id, result: {
-        protocolVersion: message.params.protocolVersion,
-        capabilities: { tools: {} },
-        serverInfo: { name: serverName, version: '1.0.0' },
-      } }) + '\\n');
-    } else if (message.method === 'tools/list') {
-      process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id: message.id, result: { tools: [] } }) + '\\n');
-    }
-  }
-});
+export default ${options.local} satisfies McpServer;
 `);
   }
   await fs.writeFile(path.join(root, 'aaplugin.config.ts'), `

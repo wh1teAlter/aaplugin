@@ -14,7 +14,7 @@ const roots: string[] = [];
 
 /** @returns Asset Registry 与带继承 Asset 的 primary Unit。 */
 async function fixture() {
-  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'aaplugin-distribution-v2-'));
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'aaplugin-distribution-'));
   roots.push(root);
   const scope = new BuildSessionScope();
   const sources = new SourceRegistry(scope, root);
@@ -121,4 +121,15 @@ describe('Distribution Package Registry', () => {
     })).rejects.toThrow('Platform failed');
     await expect(leaked!.fromBytes({ bytes: 'late', origin: { operation: 'late' } })).rejects.toThrow('no longer active');
   });
+});
+
+it('rejects conflicting parent spellings in inherited Distribution assets', async () => {
+  const current = await fixture();
+  expect(() => createDistributionPackage({
+    platform: 'target', primary: current.primary, assets: current.assets, issued: () => false,
+    input: { id: 'marketplace', type: 'marketplace', assets: [
+      { path: 'Plugins/a/main.mjs', asset: current.primary.assets[0]!.asset },
+      { path: 'plugins/b/main.mjs', asset: current.primary.assets[0]!.asset },
+    ] },
+  })).toThrow(/collid|conflict/);
 });

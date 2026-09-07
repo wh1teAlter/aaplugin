@@ -1,5 +1,7 @@
 {
-  "agents": "./agents/",
+  "agents": [
+    "./agents/reviewer.md"
+  ],
   "author": {
     "name": "wh1teAlter",
     "url": "https://github.com/wh1teAlter"

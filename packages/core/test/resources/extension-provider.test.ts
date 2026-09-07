@@ -5,7 +5,6 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type {
   CanonicalProject,
   CompilerService,
-  ExecutionService,
   ExtensionSession,
   ModuleService,
   PlatformBasePackageSnapshot,
@@ -43,11 +42,6 @@ const modules: ModuleService = Object.freeze({
 const compiler: CompilerService = Object.freeze({
   engine: Object.freeze({ name: 'rolldown', version: 'test' }),
   compile: async () => { throw new Error('Compiler should not be called by this fixture.'); },
-});
-
-/** 测试 Extension 不调用 Execution Host 的类型完备 service。 */
-const execution: ExecutionService = Object.freeze({
-  runNode: async () => { throw new Error('Execution should not be called by this fixture.'); },
 });
 
 /** 选中目标 Platform 的稳定公开 description。 */
@@ -208,7 +202,7 @@ describe('Extension Provider state boundaries', () => {
     });
     const plan = preflightExtensionConsumers({ validated, session, platforms: [targetPlatform] });
     const built = await buildExtension({
-      plan, session, project, command: 'build', mode: 'production', compiler, execution,
+      plan, session, project, command: 'build', mode: 'production', compiler,
       sources: current.sources, assets: current.assets, diagnostics: current.diagnostics,
     });
     const contributions = await collectExtensionContributions({
@@ -257,7 +251,7 @@ describe('Extension Provider state boundaries', () => {
     });
     const plan = preflightExtensionConsumers({ validated, session, platforms: [targetPlatform] });
     const built = await buildExtension({
-      plan, session, project, command: 'build', mode: 'production', compiler, execution,
+      plan, session, project, command: 'build', mode: 'production', compiler,
       sources: current.sources, assets: current.assets, diagnostics: current.diagnostics,
     });
     const contributions = await collectExtensionContributions({
@@ -286,7 +280,7 @@ describe('Extension Provider state boundaries', () => {
 
     expect(() => preflightExtensionConsumers({ validated, session: session([contributor, contributor]), platforms: [targetPlatform] })).toThrow('duplicate');
     expect(() => preflightExtensionConsumers({
-      validated, session: session([{ ...contributor, platformApiVersion: '2' }]), platforms: [targetPlatform],
+      validated, session: session([{ ...contributor, platformApiVersion: '999' }]), platforms: [targetPlatform],
     })).toThrow('API version 1');
     expect(() => preflightExtensionConsumers({
       validated,

@@ -59,8 +59,8 @@ export function validateClaudeComponent(context: PlatformComponentValidationCont
     if (!allowed.has(field)) {
       context.diagnostics.report({
         code: 'CLAUDE_COMPONENT_FIELD_UNKNOWN', severity: 'error',
-        message: `Unknown Claude Code ${context.component.kind} field "${field}".`,
-        fieldPath: ['platforms', 'claude-code', field],
+        message: 'Platform Component contains an unsupported field.',
+        fieldPath: ['platforms', 'claude-code'],
       });
     }
   }

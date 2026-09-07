@@ -9,12 +9,8 @@ import { MCP_ID_PATTERN, ENV_NAME_PATTERN } from './constants.js';
 import { compareCodeUnits } from './sorting.js';
 import type { McpServer } from './types.js';
 
-/** MCP descriptor 顶层字段由 transport 判别后验证。 */
-const FIELDS = new Set(['transport', 'url', 'auth', 'headers', 'entry', 'env']);
-/** HTTP 与 stdio 顶层字段集合。 */
+/** HTTP descriptor 的完整字段集合。 */
 const HTTP_FIELDS = new Set(['transport', 'url', 'auth', 'headers']);
-/** stdio 只接受本地入口与环境引用。 */
-const STDIO_FIELDS = new Set(['transport', 'entry', 'env']);
 /** 三种认证分支的精确字段集合。 */
 const NONE_AUTH_FIELDS = new Set(['type']);
 /** bearer 分支只允许一个环境变量引用。 */
@@ -22,22 +18,11 @@ const BEARER_AUTH_FIELDS = new Set(['type', 'env']);
 /** oauth 分支只允许静态 scope 声明。 */
 const OAUTH_AUTH_FIELDS = new Set(['type', 'scopes']);
 
-/** MCP stdio 入口沿用 Core 的 project-relative POSIX 路径语法。 */
-export function isSafeMcpEntryPath(value: unknown): value is string {
-  if (typeof value !== 'string' || value.length === 0 || value.includes('\\') || value.includes('\0') || value.startsWith('/'))
-    return false;
-  /** POSIX segment 必须全部显式且不能包含 dot traversal。 */
-  const segments = value.split('/');
-  return segments.every(segment => segment.length > 0 && segment !== '.' && segment !== '..');
-}
-
 /** MCP Extension 发现的单个 owner-bound Server。 */
 export interface DiscoveredMcpServer {
   readonly id: string;
   readonly directory: SourceDirectoryRef;
   readonly source: SourceFileRef;
-  /** stdio Server 的实际业务入口；HTTP Server 不包含此字段。 */
-  readonly entrySource?: SourceFileRef;
   readonly definition: McpServer;
 }
 
@@ -58,7 +43,8 @@ function normalizeDefinition(value: unknown): McpServer {
   /** 先建立无行为 JSON snapshot，再验证 MCP Schema。 */
   const snapshot = snapshotJson(value, 'MCP descriptor');
   if (!isPlainObject(snapshot) || typeof snapshot.transport !== 'string') throw new TypeError('MCP descriptor is invalid.');
-  if (Object.keys(snapshot).some(key => !FIELDS.has(key))) throw new TypeError('MCP descriptor contains unknown fields.');
+  if (snapshot.transport !== 'http') throw new TypeError('MCP transport is unsupported; only HTTP declarations are accepted.');
+  if (Object.keys(snapshot).some(key => !HTTP_FIELDS.has(key))) throw new TypeError('MCP descriptor contains unknown fields.');
   return snapshot as unknown as McpServer;
 }
 
@@ -87,25 +73,18 @@ export async function discoverMcpServers(context: ExtensionDiscoverContext, incl
       const raw = await context.modules.loadDefault({ id: `mcp-${entry.name}`, entry: source });
       /** descriptor 进入纯数据边界。 */
       const definition = normalizeDefinition(raw);
-      /** stdio 业务入口的受权 SourceRef。 */
-      let entrySource: SourceFileRef | undefined;
-      if (definition.transport === 'stdio' && isSafeMcpEntryPath(definition.entry ?? 'server.ts')) {
-        try {
-          entrySource = await context.sources.file(entry.directory, definition.entry ?? 'server.ts');
-        } catch {
-          /** validate 阶段报告稳定缺失入口。 */
-        }
-      }
-      servers.push(Object.freeze({ id: entry.name, directory: entry.directory, source, definition, ...(entrySource === undefined ? {} : { entrySource }) }));
+      servers.push(Object.freeze({ id: entry.name, directory: entry.directory, source, definition }));
     } catch (error) {
       /** 只读取底层错误的稳定类别，不把原始路径带入诊断。 */
       const message = error instanceof Error ? error.message : '';
       context.diagnostics.report({
-        code: /unknown fields/iu.test(message) ? 'MCP_FIELD_UNKNOWN' : 'MCP_DESCRIPTOR_LOAD_FAILED',
+        code: /transport is unsupported/u.test(message) ? 'MCP_TRANSPORT_UNSUPPORTED' : /unknown fields/iu.test(message) ? 'MCP_FIELD_UNKNOWN' : 'MCP_DESCRIPTOR_LOAD_FAILED',
         severity: 'error',
-        message: /unknown fields/iu.test(message)
-          ? `MCP Server "${entry.name}" descriptor contains unknown fields.`
-          : `MCP Server "${entry.name}" descriptor could not be loaded.`,
+        message: /transport is unsupported/u.test(message)
+          ? 'MCP only supports HTTP declarations; local stdio servers are not supported.'
+          : /unknown fields/iu.test(message)
+            ? `MCP Server "${entry.name}" descriptor contains unknown fields.`
+            : `MCP Server "${entry.name}" descriptor could not be loaded.`,
         location: { path: `${entry.path}/mcp.ts` },
       });
     }
@@ -121,9 +100,9 @@ function validateValues(context: ExtensionValidateContext, server: DiscoveredMcp
     context.diagnostics.report({ code: 'MCP_VALUE_MAP_INVALID', severity: 'error', message: 'MCP value mappings must be plain objects.', location: { path: server.source.path }, fieldPath: [field] });
     return;
   }
-  for (const [name, source] of Object.entries(values)) {
+  for (const source of Object.values(values)) {
     if (!isPlainObject(source) || Object.keys(source).length !== 1 || (!Object.hasOwn(source, 'value') && !Object.hasOwn(source, 'env')) || (Object.hasOwn(source, 'value') && typeof source.value !== 'string') || (Object.hasOwn(source, 'env') && (typeof source.env !== 'string' || !ENV_NAME_PATTERN.test(source.env))))
-      context.diagnostics.report({ code: 'MCP_VALUE_SOURCE_INVALID', severity: 'error', message: `MCP value "${name}" must contain one valid value or env reference.`, location: { path: server.source.path }, fieldPath: [field, name] });
+      context.diagnostics.report({ code: 'MCP_VALUE_SOURCE_INVALID', severity: 'error', message: 'MCP values must contain one valid value or env reference.', location: { path: server.source.path }, fieldPath: [field] });
   }
 }
 
@@ -141,12 +120,12 @@ function validateExactFields(
   }
   for (const key of Object.keys(value)) {
     if (!allowed.has(key))
-      context.diagnostics.report({ code: 'MCP_FIELD_UNKNOWN', severity: 'error', message: `MCP ${field} contains an invalid field for its selected variant.`, location: { path: server.source.path }, fieldPath: [field, key] });
+      context.diagnostics.report({ code: 'MCP_FIELD_UNKNOWN', severity: 'error', message: `MCP ${field} contains an invalid field for its selected variant.`, location: { path: server.source.path }, fieldPath: [field] });
   }
   return true;
 }
 
-/** 验证全部 HTTP/stdio MCP 安全约束。 */
+/** 验证 HTTP MCP 声明约束。 */
 export async function validateMcpServers(context: ExtensionValidateContext, discovered: Readonly<DiscoveredMcpServers>): Promise<{ readonly state: Readonly<DiscoveredMcpServers>; readonly subjects: readonly { readonly subject: string; readonly capabilities: readonly string[] }[] }> {
   for (const server of discovered.servers) {
     /** 已快照的联合定义转为只读字段映射。 */
@@ -190,14 +169,6 @@ export async function validateMcpServers(context: ExtensionValidateContext, disc
       validateValues(context, server, definition.headers, 'headers');
       /** HTTP 不接受 stdio 专属字段，即使 descriptor 通过了 TS 类型断言。 */
       validateExactFields(context, server, definition, HTTP_FIELDS, 'server');
-    } else if (definition.transport === 'stdio') {
-      /** stdio 入口默认固定为当前 Server 目录下的 server.ts。 */
-      const entry = definition.entry ?? 'server.ts';
-      if (!isSafeMcpEntryPath(entry)) context.diagnostics.report({ code: typeof entry === 'string' && (entry.startsWith('/') || entry.split('/').includes('..')) ? 'MCP_ENTRY_ESCAPE' : 'MCP_ENTRY_INVALID', severity: 'error', message: 'MCP stdio entry must be a safe relative POSIX path without dot, parent, backslash, or NUL segments.', location: { path: server.source.path }, fieldPath: ['entry'] });
-      if (isSafeMcpEntryPath(entry) && server.entrySource === undefined) context.diagnostics.report({ code: 'MCP_ENTRY_MISSING', severity: 'error', message: 'MCP stdio entry file does not exist.', location: { path: server.source.path }, fieldPath: ['entry'] });
-      validateValues(context, server, definition.env, 'env');
-      /** stdio 不接受 HTTP 专属字段。 */
-      validateExactFields(context, server, definition, STDIO_FIELDS, 'server');
     } else context.diagnostics.report({ code: 'MCP_TRANSPORT_UNSUPPORTED', severity: 'error', message: `MCP Server "${server.id}" transport is unsupported.`, location: { path: server.source.path } });
   }
   return Object.freeze({ state: discovered, subjects: Object.freeze(discovered.servers.map(server => Object.freeze({ subject: `mcp:${server.id}`, capabilities: Object.freeze([`transport.${server.definition.transport}`]) }))) });

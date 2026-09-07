@@ -19,11 +19,11 @@ import type {
 } from '../contracts/project.js';
 import {
   normalizeProjectRunOptions,
-  runKernelBuildSession,
+  executeKernelBuildSession,
 } from '../lifecycle/build-session.js';
 import {
   createKernelBuildEnvironment,
-  disposeKernelBuildEnvironment,
+  withKernelBuildEnvironment,
 } from '../lifecycle/build-environment.js';
 import { createDevSession } from '../lifecycle/dev-session.js';
 import { resolveKernelConfig } from '../config/resolver.js';
@@ -177,23 +177,17 @@ export function createKernelProject(options: CreateProjectOptions, frameworkVers
     async run(runOptions: ProjectRunOptions = {}): Promise<BuildReport> {
       /** normalized 固定 command/mode/selection/commit 语义。 */
       const normalized = normalizeProjectRunOptions(runOptions);
-      /** 每轮 run 使用独立 environment，支持同一 Project 并发调用。 */
-      const environment = await createKernelBuildEnvironment(identity.projectRoot);
-      try {
-        /** config 必须在当前 environment 的唯一 Module Host 中执行。 */
+      const result = await withKernelBuildEnvironment(identity.projectRoot, async (environment) => {
         const config = await loadConfig(identity, environment, normalized.command, normalized.mode);
-        /** result 来自唯一 Kernel BuildSession，不经过 facade 二次转换。 */
-        const result = await runKernelBuildSession({
+        return executeKernelBuildSession({
           config,
           frameworkVersion,
           ...(normalized.selection === undefined ? {} : { selection: normalized.selection }),
           commit: normalized.commit,
           environment,
         });
-        return result.report;
-      } finally {
-        await disposeKernelBuildEnvironment(environment);
-      }
+      });
+      return result.report;
     },
     /** DevSession watcher ownership与 one-shot BuildSession 共用同一 Core coordinator。 */
     async dev(devOptions: ProjectDevOptions = {}): Promise<DevSession> {

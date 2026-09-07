@@ -14,12 +14,13 @@ import type {
 import { createBuildReport } from '../package/report-builder.js';
 import { isManagedOutputAuxiliaryPath, outputPaths } from '../output/transaction-files.js';
 import {
-  runKernelBuildSession,
+  executeKernelBuildSession,
   type KernelBuildSessionResult,
 } from './build-session.js';
 import {
   createKernelBuildEnvironment,
   disposeKernelBuildEnvironment,
+  withKernelBuildEnvironment,
 } from './build-environment.js';
 
 /** Dev coordinator 向配置 loader 请求的固定命令。 */
@@ -48,7 +49,7 @@ async function failureReport(
     success: false,
     command: 'dev',
     mode: input.options.mode ?? 'development',
-    committed: false,
+    publication: 'not-requested',
     components: [],
     runtimes: [],
     extensions: [],
@@ -66,7 +67,7 @@ async function isolatedFailureReport(
   input: DevSessionRoundInput,
   diagnostic: Diagnostic,
 ): Promise<BuildReport> {
-  /** 失败报告仍使用独占环境取得完整且安全的 schema-v1 字段。 */
+  /** 失败报告仍使用独占环境取得完整且安全的 report schema 字段。 */
   const environment = await createKernelBuildEnvironment(input.projectRoot);
   try {
     return await failureReport(input, environment, Object.freeze([diagnostic]));
@@ -173,6 +174,8 @@ export async function createDevSession(input: DevSessionRoundInput): Promise<Dev
   let knownObservations = new Map<string, Readonly<{ identity: string; type: 'file' | 'directory'; pending: boolean }>>();
   /** 最近一次成功或首轮失败的可公开报告。 */
   let current: BuildReport;
+  /** Watch 健康状态独立于报告；新订阅者也能观察初始化期间的结果。 */
+  let watchHealth: Extract<DevSessionEvent, { readonly type: 'watch-health' }> | undefined;
   /** 配置入口轮询的 mtime/size 组合。 */
   let configStamp: string | undefined;
   /** 配置首次解析前不猜测输出根，每轮解析后立即更新。 */
@@ -207,6 +210,8 @@ export async function createDevSession(input: DevSessionRoundInput): Promise<Dev
 
   /** 向当前订阅者隔离发布事件。 */
   const emit = (event: DevSessionEvent): void => {
+    if (event.type === 'watch-health')
+      watchHealth = event;
     for (const listener of [...listeners]) {
       try {
         listener(event);
@@ -342,18 +347,16 @@ export async function createDevSession(input: DevSessionRoundInput): Promise<Dev
 
   /** 使用全新 Kernel environment 执行一个完整构建轮次。 */
   const runRound = async (_changes: readonly string[]): Promise<KernelBuildSessionResult> => {
-    /** 本轮独占的 capability 和中间目录环境。 */
-    const environment = await createKernelBuildEnvironment(input.projectRoot);
+    return withKernelBuildEnvironment(input.projectRoot, async (environment) => {
     /** 本轮最终的安全 BuildReport。 */
-    let result: BuildReport;
-    /** 配置成功进入 BuildSession 后产生的报告与 watch 快照。 */
-    let sessionResult: KernelBuildSessionResult | undefined;
-    try {
+      let result: BuildReport;
+      /** 配置成功进入 BuildSession 后产生的报告与 watch 快照。 */
+      let sessionResult: KernelBuildSessionResult | undefined;
       try {
         /** 每轮 fresh evaluate 后的完整 Kernel 配置。 */
         const config = await input.loadConfig(environment);
         outputDirectory = config.outDirectory;
-        sessionResult = await runKernelBuildSession({
+        sessionResult = await executeKernelBuildSession({
           config,
           frameworkVersion: input.frameworkVersion,
           ...(selection === undefined ? {} : { selection }),
@@ -375,9 +378,7 @@ export async function createDevSession(input: DevSessionRoundInput): Promise<Dev
       /** 失败轮也保留在失败前已登记的依赖快照。 */
       const watch = sessionResult?.watch ?? environment.watch.snapshot();
       return Object.freeze({ report: result, watch });
-    } finally {
-      await disposeKernelBuildEnvironment(environment);
-    }
+    });
   };
 
   /** 执行一轮；初始化补偿轮不发布调用方无法订阅的事件。 */
@@ -396,10 +397,9 @@ export async function createDevSession(input: DevSessionRoundInput): Promise<Dev
       if (!closing) {
         try {
           await updateWatcher(roundResult, result.success);
+          emit(Object.freeze({ type: 'watch-health', status: 'ready', sequence: number }));
         } catch {
-          result = await isolatedFailureReport(input, Object.freeze({
-            code: 'DEV_WATCH_FAILED', severity: 'error', phase: 'dev', message: 'Dev watcher reconciliation failed.',
-          }));
+          emit(Object.freeze({ type: 'watch-health', status: 'failed', code: 'DEV_WATCH_FAILED', sequence: number }));
         }
       }
     } catch {
@@ -463,7 +463,13 @@ export async function createDevSession(input: DevSessionRoundInput): Promise<Dev
       /** 首轮在 watcher ready 后开始，使建立期修改可补偿。 */
       const first = await runRound([]);
       current = first.report;
-      await updateWatcher(first, first.report.success);
+      try {
+        await updateWatcher(first, first.report.success);
+        emit(Object.freeze({ type: 'watch-health', status: 'ready', sequence: 0 }));
+      } catch {
+        /** 根 watcher 仍可触发恢复；对齐失败不能覆盖刚完成的发布。 */
+        emit(Object.freeze({ type: 'watch-health', status: 'failed', code: 'DEV_WATCH_FAILED', sequence: 0 }));
+      }
       /** 给 chokidar 一个稳定窗口交付首轮期间发生的写入。 */
       await new Promise(resolve => setTimeout(resolve, Math.max(0, 20 - (Date.now() - watcherReadyAt))));
     } catch (error) {
@@ -480,6 +486,7 @@ export async function createDevSession(input: DevSessionRoundInput): Promise<Dev
           code: 'DEV_WATCH_FAILED', severity: 'error', phase: 'dev', message: 'Dev watcher setup failed.',
         }]);
         await updateWatcher({ report: current, watch: environment.watch.snapshot() }, false);
+        emit(Object.freeze({ type: 'watch-health', status: 'ready', sequence: 0 }));
       } finally {
         await disposeKernelBuildEnvironment(environment);
       }
@@ -509,6 +516,13 @@ export async function createDevSession(input: DevSessionRoundInput): Promise<Dev
     /** 登记一个事件订阅者并返回取消函数。 */
     subscribe(listener) {
       listeners.add(listener);
+      if (watchHealth !== undefined) {
+        try {
+          listener(watchHealth);
+        } catch {
+          listeners.delete(listener);
+        }
+      }
       return () => listeners.delete(listener);
     },
     /** 排空在途轮次、发布 closed、关闭 watcher 并撤销订阅。 */

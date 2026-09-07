@@ -1,3 +1,5 @@
+import { isSafePluginReference, packageFileExists, packageDirectoryExists } from '@aaplugin/kit/sdk';
+export { isSafePluginReference } from '@aaplugin/kit/sdk';
 /** Codex candidate validator 共用的只读边界。 */
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
@@ -101,26 +103,6 @@ export function parseYamlObject(
 }
 
 /**
- * 判断清单路径引用是否严格位于当前 Plugin 安装根。
- *
- * @param reference Codex Manifest 中的相对路径。
- * @returns 路径使用 `./`、不逃逸且不指向根本身时返回 true。
- */
-export function isSafePluginReference(reference: string): boolean {
-  if (!reference.startsWith('./') || reference.includes('\\') || reference.includes('\0'))
-    return false;
-  /** 去掉协议前缀后执行 POSIX 规范化的路径片段。 */
-  const relative = reference.slice(2);
-  /** 规范化路径用于拒绝空引用和父目录逃逸。 */
-  const normalized = path.posix.normalize(relative);
-  return relative.length > 0
-    && normalized !== '.'
-    && normalized !== '..'
-    && !normalized.startsWith('../')
-    && !path.posix.isAbsolute(normalized);
-}
-
-/**
  * 判断 Asset 集合是否包含被引用文件或目录。
  *
  * @param assets 当前 Package 的规范路径集合。
@@ -128,15 +110,8 @@ export function isSafePluginReference(reference: string): boolean {
  * @returns 精确文件或目录前缀存在时返回 true。
  */
 export function referenceExists(assets: ReadonlySet<string>, reference: string): boolean {
-  /** 清单引用去掉 `./` 和结尾斜线后的 Asset 路径。 */
-  const target = reference.slice(2).replace(/\/+$/u, '');
-  if (assets.has(target))
-    return true;
-  for (const asset of assets) {
-    if (asset.startsWith(`${target}/`))
-      return true;
-  }
-  return false;
+  const target = reference.slice(2).replace(/\/$/u, '');
+  return packageFileExists(assets, target) || packageDirectoryExists(assets, target);
 }
 
 /**

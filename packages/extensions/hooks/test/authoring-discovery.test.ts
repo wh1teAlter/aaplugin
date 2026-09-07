@@ -5,6 +5,18 @@ import hooks from '../src/index.js';
 import { createProject, runProject } from './fixture.js';
 
 describe('Hooks Extension authoring and discovery', () => {
+  it.each([
+    { definition: `{ event: 'SessionStart', platforms: { 'sk-review-private-example': {} }, run() {} }`, fieldPath: ['platforms'] },
+    { definition: `{ event: { platform: 'sk-review-private-example', name: 'Probe' }, run() {} }`, fieldPath: ['event', 'platform'] },
+    { definition: `{ event: 'SessionStart', platforms: { codex: { 'sk-review-private-example': true } }, run() {} }`, fieldPath: ['platforms', 'codex'] },
+  ])('omits unknown author keys and unconfigured identities at $fieldPath from the full report', async ({ definition, fieldPath }) => {
+    const root = await createProject({ hooks: [{ id: 'probe', definition: `${definition} as never` }] });
+    const report = await runProject({ cwd: root, command: 'validate', mode: 'production' });
+    expect(report.success).toBe(false);
+    expect(report.diagnostics).toContainEqual(expect.objectContaining({ fieldPath }));
+    expect(JSON.stringify(report)).not.toContain('sk-review-private-example');
+  });
+
   it('filters discovered resources with include and rejects invalid factory options', async () => {
     /** 只选择 keep、忽略 skip 的真实作者工程。 */
     const root = await createProject({

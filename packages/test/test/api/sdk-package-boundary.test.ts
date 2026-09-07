@@ -290,8 +290,8 @@ process.stdout.write(JSON.stringify({
     const validate = JSON.parse((await execute('pnpm', ['exec', 'aaplugin', 'validate', '--json'], consumer)).stdout);
     /** build 报告用于验证真实事务和最终 Package。 */
     const build = JSON.parse((await execute('pnpm', ['exec', 'aaplugin', 'build', '--json'], consumer)).stdout);
-    expect(validate).toMatchObject({ success: true, committed: false });
-    expect(build).toMatchObject({ success: true, committed: true });
+    expect(validate).toMatchObject({ success: true, publication: 'not-requested' as const });
+    expect(build).toMatchObject({ success: true, publication: 'published' });
     expect(build.compatibility).toContainEqual(expect.objectContaining({
       platform: 'external-fixture',
       subject: 'external:state',
@@ -441,7 +441,7 @@ export default defineConfig({
     await execute('pnpm', ['exec', 'tsc', '-p', 'tsconfig.json'], consumer);
     const build = JSON.parse((await execute('pnpm', ['exec', 'aaplugin', 'build', '--json'], consumer)).stdout);
 
-    expect(build).toMatchObject({ success: true, committed: true, schemaVersion: 1 });
+    expect(build).toMatchObject({ success: true, publication: 'published', schemaVersion: 1 });
     expect(build.packages).toEqual(expect.arrayContaining([
       expect.objectContaining({
         platform: 'claude-code',

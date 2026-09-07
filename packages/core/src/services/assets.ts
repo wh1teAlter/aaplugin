@@ -571,7 +571,7 @@ export class AssetRegistry {
     const inputs = origin.inputs.map(safeOriginReference).sort(compareCodePoints);
     if (new Set(inputs).size !== inputs.length)
       throw new Error('Compile Asset inputs must not contain duplicates.');
-    /** profile/kind 是 Execution/Report 依赖的结构化 compile provenance。 */
+    /** profile/kind 是 Report 依赖的结构化 compile provenance。 */
     if (origin.profile !== 'portable-node' && origin.profile !== 'managed-rolldown')
       throw new Error('Compile Asset profile is invalid.');
     if (origin.kind !== 'chunk' && origin.kind !== 'asset' && origin.kind !== 'licenses')

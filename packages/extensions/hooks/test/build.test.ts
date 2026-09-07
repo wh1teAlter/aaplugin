@@ -43,7 +43,8 @@ describe('Hooks Extension build', () => {
       'utf8',
     )) as Record<string, unknown>;
     expect(claudeManifest.hooks).toBe('./hooks/hooks.json');
-    expect(codexManifest.hooks).toBe('./hooks/hooks.json');
+    /** Codex 从固定路径自动发现 Hook，Manifest 不接受 hooks 字段。 */
+    expect(codexManifest.hooks).toBeUndefined();
 
     /** Claude Code Contributor 生成的 Hook 配置。 */
     const claudeHooks = JSON.parse(await fs.readFile(

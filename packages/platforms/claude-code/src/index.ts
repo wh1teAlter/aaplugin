@@ -204,17 +204,22 @@ export function claudeCode(options: ClaudeCodePlatformOptions = {}): Platform<Js
             });
             return { id: 'plugin', type: 'plugin' as const };
           }
+          /** Claude Code 的 agents schema 只接受逐个 `.md` 文件路径；目录形式会被拒为 `Invalid input`。 */
+          const agentReferences = [
+            ...project.agents.map(agent => `agents/${agent.id}.md`),
+            ...contributed.assets.map(asset => asset.path),
+          ].sort().map(path => `./${path}`);
           return {
             id: 'plugin',
             type: 'plugin' as const,
             assets: contributed.assets,
-            ...(project.agents.length + contributed.assets.length === 0
+            ...(agentReferences.length === 0
               ? {}
               : {
                   documentFields: [{
                     document: 'plugin-manifest',
                     path: ['agents'],
-                    value: './agents/',
+                    value: agentReferences,
                     ...(contributed.origins.length === 0 ? {} : { componentOrigins: contributed.origins }),
                   }],
                 }),

@@ -18,9 +18,6 @@ platforms:
     iconLarge: ./assets/icon-large.svg
     brandColor: '#FACC15'
     defaultPrompt: Inspect the repository and propose a verified implementation plan.
-    products:
-      - CHAT
-      - CODEX
 ---
 
 # Project workflow capability template

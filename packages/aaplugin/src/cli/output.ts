@@ -21,7 +21,7 @@ interface CliFailureReport {
   readonly success: false;
 }
 
-/** 按机器或人类可读模式输出完整 Kernel v2 报告。 */
+/** 按机器或人类可读模式输出完整 Core 报告。 */
 export function writeReport(report: BuildReport, json: boolean | undefined): void {
   if (json) {
     process.stdout.write(serializeBuildReport(report));

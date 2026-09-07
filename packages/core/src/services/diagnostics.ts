@@ -1,3 +1,4 @@
+import { snapshotJson } from '../security/json-snapshot.js';
 import type {
   Diagnostic,
   DiagnosticPhase,
@@ -27,6 +28,7 @@ function compareOptional(left: string | undefined, right: string | undefined): n
  * @returns 不含绝对路径和未知字段的冻结快照。
  */
 function diagnosticInput(input: DiagnosticInput): DiagnosticInput {
+  input = snapshotJson(input, 'Diagnostic input') as unknown as DiagnosticInput;
   if (typeof input !== 'object' || input === null || Array.isArray(input))
     throw new TypeError('Diagnostic input must be an object.');
   /** SDK 诊断允许出现的完整字段集合。 */
@@ -43,24 +45,32 @@ function diagnosticInput(input: DiagnosticInput): DiagnosticInput {
   if (message.length === 0)
     throw new TypeError('Diagnostic message must not become empty after sanitization.');
   /** 可选来源位置只能使用安全工程相对路径。 */
-  const location = input.location === undefined
+  const checkedLocation = input.location === undefined
     ? undefined
     : Object.freeze({
         path: safeRelativePath(input.location.path),
         ...(input.location.line === undefined ? {} : { line: input.location.line }),
         ...(input.location.column === undefined ? {} : { column: input.location.column }),
       });
-  if (location !== undefined
-    && ((location.line !== undefined && (!Number.isSafeInteger(location.line) || location.line <= 0))
-      || (location.column !== undefined && (!Number.isSafeInteger(location.column) || location.column <= 0)))) {
+  if (checkedLocation !== undefined
+    && ((checkedLocation.line !== undefined && (!Number.isSafeInteger(checkedLocation.line) || checkedLocation.line <= 0))
+      || (checkedLocation.column !== undefined && (!Number.isSafeInteger(checkedLocation.column) || checkedLocation.column <= 0)))) {
     throw new TypeError('Diagnostic location coordinates are invalid.');
   }
-  /** 字段路径复制后不再受调用方 mutation 影响。 */
-  const fieldPath = input.fieldPath === undefined ? undefined : Object.freeze([...input.fieldPath]);
-  if (fieldPath?.some(field => (typeof field !== 'string' && typeof field !== 'number')
-    || (typeof field === 'number' && (!Number.isSafeInteger(field) || field < 0)))) {
+  /** 脱敏会改变文件身份时省略位置，不能伪造可点击的来源路径。 */
+  const location = checkedLocation !== undefined && sanitizeStableText(checkedLocation.path) === checkedLocation.path
+    ? checkedLocation
+    : undefined;
+  /** 先校验完整路径，再截取仍可安全定位的父路径。 */
+  if (input.fieldPath !== undefined && (!Array.isArray(input.fieldPath)
+    || input.fieldPath.some(field => (typeof field !== 'string' && typeof field !== 'number')
+      || (typeof field === 'number' && (!Number.isSafeInteger(field) || field < 0))))) {
     throw new TypeError('Diagnostic fieldPath is invalid.');
   }
+  const unsafeField = input.fieldPath?.findIndex(field => typeof field === 'string' && sanitizeStableText(field) !== field) ?? -1;
+  const fieldPath = input.fieldPath === undefined
+    ? undefined
+    : Object.freeze(input.fieldPath.slice(0, unsafeField < 0 ? input.fieldPath.length : unsafeField));
   if (input.hint !== undefined && (typeof input.hint !== 'string' || input.hint.length === 0))
     throw new TypeError('Diagnostic hint is invalid.');
   /** hint 使用与 message 相同的稳定脱敏边界。 */
@@ -96,7 +106,8 @@ export class DiagnosticRegistry {
       || compareOptional(left.location?.path, right.location?.path)
       || (left.location?.line ?? 0) - (right.location?.line ?? 0)
       || compareCodePoints(left.code, right.code)
-      || compareCodePoints(left.message, right.message)));
+      || compareCodePoints(left.message, right.message)
+      || compareCodePoints(JSON.stringify(snapshotJson(left, 'Diagnostic')), JSON.stringify(snapshotJson(right, 'Diagnostic')))));
   }
 
   /**
@@ -114,10 +125,10 @@ export class DiagnosticRegistry {
     /** 所有公开字段在进入可排序集合前建立数据边界。 */
     const normalized = diagnosticInput(input);
     /** related locations 也必须逐项通过 project-relative path 边界。 */
-    const related = identity.related?.map((location) => {
+    const related = identity.related?.flatMap((location) => {
       /** 重用公开 Diagnostic location 校验以保持坐标规则一致。 */
-      const validated = diagnosticInput({ code: 'RELATED_LOCATION', severity: 'error', message: 'Related location.', location }).location!;
-      return validated;
+      const validated = diagnosticInput({ code: 'RELATED_LOCATION', severity: 'error', message: 'Related location.', location }).location;
+      return validated === undefined ? [] : [validated];
     });
     /** Core identity 字段从调用者闭包传入而不是从 SDK input 读取。 */
     this.#items.push(Object.freeze({

@@ -1,3 +1,4 @@
+import { invokeIntegration } from '../services/managed-work.js';
 /** 单 Platform 的 Package、Contribution、Finalize 与 Candidate 流水线。 */
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
@@ -123,12 +124,12 @@ async function validatePlatformCandidate(options: {
           'PLATFORM_VALIDATE_PACKAGE_FAILED',
           `Platform "${id}" Package "${options.unit.id}" validation failed.`,
           id,
-          () => options.platform.session.validatePackage(Object.freeze({
+          () => invokeIntegration(Object.freeze({
             command: options.command,
             mode: options.mode,
             candidate,
             diagnostics: options.diagnostics.service('platform-validate', { owner: `platform:${id}`, platform: id }),
-          })),
+          }), context => options.platform.session.validatePackage(context)),
         );
         /** Platform 自己报告 error 而未 throw 时也必须阻止当前 Unit 成功。 */
         validatorSucceeded = validation.ok && !platformHasErrors(options.diagnostics, id);
@@ -191,14 +192,14 @@ export async function runPlatformPipeline(options: {
     id,
     async () => {
       grantProjectAssets(options.project, id, options.assets);
-      return createBasePackage(id, await options.platform.session.createPackage(Object.freeze({
+      return createBasePackage(id, await invokeIntegration(Object.freeze({
         command: options.command,
         mode: options.mode,
         project: options.project,
         compiler: await options.compiler.service(`platform:${id}`),
         assets: options.assets.service(`platform:${id}`),
         diagnostics: options.diagnostics.service('package', { owner: `platform:${id}`, platform: id }),
-      })), options.assets);
+      }), context => options.platform.session.createPackage(context)), options.assets);
     },
   );
   if (!created.ok || platformHasErrors(options.diagnostics, id))
@@ -245,7 +246,7 @@ export async function runPlatformPipeline(options: {
       const scope = options.assets.componentFinalizationScope(id, `platform:${id}`, contributed.value.components);
       let input;
       try {
-        input = await options.platform.session.finalizePackage(Object.freeze({
+        input = await invokeIntegration(Object.freeze({
           command: options.command,
           mode: options.mode,
           project: options.project,
@@ -253,7 +254,7 @@ export async function runPlatformPipeline(options: {
           compiler: await options.compiler.service(`platform:${id}`),
           assets: scope.service,
           diagnostics: options.diagnostics.service('finalize', { owner: `platform:${id}`, platform: id }),
-        }));
+        }), context => options.platform.session.finalizePackage(context));
       } finally {
         /** callback 返回/抛出后立即撤销 service，阻止延迟 provenance 签发。 */
         scope.close();
@@ -293,14 +294,14 @@ export async function runPlatformPipeline(options: {
           primary,
           assets: options.assets,
           /** create callback 不暴露 Registry，只委托当前 Platform Session。 */
-          create: scopedAssets => Promise.resolve(options.platform.session.createDistributions!(Object.freeze({
+          create: scopedAssets => Promise.resolve(invokeIntegration(Object.freeze({
             command: options.command,
             mode: options.mode,
             project: options.project,
             primary,
             assets: scopedAssets,
             diagnostics: options.diagnostics.service('finalize', { owner: `platform:${id}`, platform: id }),
-          }))),
+          }), context => options.platform.session.createDistributions!(context))),
         }),
   );
   if (!distributions.ok || platformHasErrors(options.diagnostics, id))

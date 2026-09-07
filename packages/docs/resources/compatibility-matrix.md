@@ -31,7 +31,6 @@
 | Transport | Claude Code | Codex | Cursor | Antigravity | OpenCode | Pi |
 | --- | --- | --- | --- | --- | --- | --- |
 | Remote HTTP | Native | Native | Native | Native | Native | Unsupported |
-| Local stdio | Native | Native | Unsupported | Unsupported | Native | Unsupported |
 
 ## Portable Hook events
 

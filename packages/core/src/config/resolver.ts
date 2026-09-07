@@ -106,10 +106,10 @@ function descriptors(
   }
   /** descriptor 读取不会执行 getter。 */
   const result = Object.getOwnPropertyDescriptors(value);
-  for (const [field, descriptor] of Object.entries(result)) {
+  for (const descriptor of Object.values(result)) {
     if (!('value' in descriptor)) {
       diagnostics.report('config', {
-        code: 'CONFIG_ACCESSOR_INVALID', severity: 'error', message: `${label}.${field} must be a data property.`, fieldPath: [...fieldPath, field],
+        code: 'CONFIG_ACCESSOR_INVALID', severity: 'error', message: 'Configuration fields must be data properties.', fieldPath,
       });
       return undefined;
     }
@@ -129,7 +129,7 @@ function unknownFields(values: Descriptors, allowed: ReadonlySet<string>, diagno
   for (const field of Object.keys(values).sort()) {
     if (!allowed.has(field)) {
       diagnostics.report('config', {
-        code: 'CONFIG_FIELD_UNKNOWN', severity: 'error', message: `Unknown configuration field "${[...fieldPath, field].join('.')}".`, fieldPath: [...fieldPath, field],
+        code: 'CONFIG_FIELD_UNKNOWN', severity: 'error', message: 'Configuration contains an unknown field.', fieldPath,
       });
     }
   }

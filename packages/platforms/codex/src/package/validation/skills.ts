@@ -1,7 +1,7 @@
 /** Codex Skill Markdown 与 agents/openai.yaml validator。 */
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
-import { CODEX_BRAND_COLOR_PATTERN, CODEX_SKILL_PRODUCTS } from '../protocol.js';
+import { CODEX_BRAND_COLOR_PATTERN } from '../protocol.js';
 import {
   isRecord,
   isSafePluginReference,
@@ -32,10 +32,7 @@ function compareCodeUnits(left: string, right: string): number {
 }
 
 /** Codex Skill 元数据 `policy` 允许出现的字段。 */
-const SKILL_POLICY_FIELDS = new Set(['products', 'allow_implicit_invocation']);
-
-/** Codex Skill 元数据支持的产品范围。 */
-const SKILL_PRODUCTS = new Set<string>(CODEX_SKILL_PRODUCTS);
+const SKILL_POLICY_FIELDS = new Set(['allow_implicit_invocation']);
 
 /** Canonical 与 fallback Skill 最终目录使用的小写 kebab-case 规则。 */
 const SKILL_ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -95,7 +92,7 @@ async function validateSkillMetadata(
       return;
     for (const field of Object.keys(metadata)) {
       if (!SKILL_METADATA_FIELDS.has(field))
-        report(context, 'CODEX_SKILL_METADATA_FIELD_UNKNOWN', `Unknown ${metadataPath} field "${field}".`);
+        report(context, 'CODEX_SKILL_METADATA_FIELD_UNKNOWN', 'Generated configuration contains an unsupported field or event.');
     }
     if (!isRecord(metadata.interface)) {
       report(context, 'CODEX_SKILL_INTERFACE_REQUIRED', `${metadataPath} must contain an interface mapping.`);
@@ -105,7 +102,7 @@ async function validateSkillMetadata(
     const skillInterface = metadata.interface;
     for (const field of Object.keys(skillInterface)) {
       if (!SKILL_INTERFACE_FIELDS.has(field))
-        report(context, 'CODEX_SKILL_INTERFACE_FIELD_UNKNOWN', `Unknown Skill interface field "${field}".`);
+        report(context, 'CODEX_SKILL_INTERFACE_FIELD_UNKNOWN', 'Generated configuration contains an unsupported field or event.');
     }
     /** Skill 元数据存在时必须同时提供的两个展示字段。 */
     for (const field of ['display_name', 'short_description'] as const) {
@@ -136,18 +133,11 @@ async function validateSkillMetadata(
       } else {
         for (const field of Object.keys(metadata.policy)) {
           if (!SKILL_POLICY_FIELDS.has(field))
-            report(context, 'CODEX_SKILL_POLICY_FIELD_UNKNOWN', `Unknown Skill policy field "${field}".`);
+            report(context, 'CODEX_SKILL_POLICY_FIELD_UNKNOWN', 'Generated configuration contains an unsupported field or event.');
         }
         if (metadata.policy.allow_implicit_invocation !== undefined
           && typeof metadata.policy.allow_implicit_invocation !== 'boolean') {
           report(context, 'CODEX_SKILL_POLICY_INVALID', 'Skill policy.allow_implicit_invocation must be a boolean.');
-        }
-        if (metadata.policy.products !== undefined
-          && (!Array.isArray(metadata.policy.products)
-            || metadata.policy.products.length === 0
-            || metadata.policy.products.some(product => typeof product !== 'string' || !SKILL_PRODUCTS.has(product))
-            || new Set(metadata.policy.products).size !== metadata.policy.products.length)) {
-          report(context, 'CODEX_SKILL_POLICY_INVALID', 'Skill policy.products must contain CHAT, CODEX, or both without duplicates.');
         }
       }
     }

@@ -4,6 +4,8 @@
 
 AAPlugin has nine independently versioned public npm packages: the main package, six Platform packages, and Hooks/MCP Extensions. Core, Test, Docs, and Playground are private and must never be published.
 
+During beta, breaking source changes do not automatically increment package, lifecycle API, or BuildReport schema versions. Do not add a major Changeset solely for such a change; use an empty Changeset when recording a change without a release. The maintainer chooses the next publication version separately; npm does not allow replacing an already published name/version. The Changesets workflow below applies when a versioned release is requested.
+
 Repository tooling requires Node.js `^22.18.0 || >=24.11.0`. Published packages separately support `^20.19.0 || ^22.13.0 || >=23.5.0`.
 
 ## Workflow

@@ -27,8 +27,8 @@ export function validateCursorComponent(context: PlatformComponentValidationCont
       context.diagnostics.report({
         code: 'CURSOR_COMPONENT_FIELD_UNKNOWN',
         severity: 'error',
-        message: `Unknown Cursor ${context.component.kind} field "${field}".`,
-        fieldPath: ['platforms', 'cursor', field],
+        message: 'Platform Component contains an unsupported field.',
+        fieldPath: ['platforms', 'cursor'],
       });
     }
   }

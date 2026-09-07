@@ -55,7 +55,7 @@ function validateHooks(context: PlatformValidateContext, value: unknown): void {
     /** 当前事件在根 Hook 配置中的字段路径。 */
     const eventPath = ['hooks', event];
     if (!HOOK_EVENTS.has(event)) {
-      report(context, 'ANTIGRAVITY_HOOK_EVENT_UNKNOWN', `Unknown Antigravity Hook event "${event}".`, eventPath);
+      report(context, 'ANTIGRAVITY_HOOK_EVENT_UNKNOWN', 'Generated configuration contains an unsupported field or event.', eventPath.slice(0, -1));
       continue;
     }
     if (!Array.isArray(groups) || groups.length === 0) {
@@ -71,7 +71,7 @@ function validateHooks(context: PlatformValidateContext, value: unknown): void {
       }
       for (const field of Object.keys(group)) {
         if (!HOOK_GROUP_FIELDS.has(field))
-          report(context, 'ANTIGRAVITY_HOOK_GROUP_FIELD_UNKNOWN', `Unknown Antigravity Hook group field "${field}".`, [...groupPath, field]);
+          report(context, 'ANTIGRAVITY_HOOK_GROUP_FIELD_UNKNOWN', 'Generated configuration contains an unsupported field or event.', groupPath);
       }
       if (group.matcher !== undefined && (typeof group.matcher !== 'string' || group.matcher.trim().length === 0))
         report(context, 'ANTIGRAVITY_HOOK_MATCHER_INVALID', 'Hook matcher must be a non-empty string.', [...groupPath, 'matcher']);
@@ -88,7 +88,7 @@ function validateHooks(context: PlatformValidateContext, value: unknown): void {
         }
         for (const field of Object.keys(handler)) {
           if (!HOOK_HANDLER_FIELDS.has(field))
-            report(context, 'ANTIGRAVITY_HOOK_HANDLER_FIELD_UNKNOWN', `Unknown Antigravity Hook handler field "${field}".`, [...handlerPath, field]);
+            report(context, 'ANTIGRAVITY_HOOK_HANDLER_FIELD_UNKNOWN', 'Generated configuration contains an unsupported field or event.', handlerPath);
         }
         if (handler.type !== 'command' || typeof handler.command !== 'string' || handler.command.trim().length === 0)
           report(context, 'ANTIGRAVITY_HOOK_COMMAND_INVALID', 'Hook handlers must declare a non-empty command.', handlerPath);
@@ -112,7 +112,7 @@ function validateMcp(context: PlatformValidateContext, value: unknown): void {
     }
     for (const field of Object.keys(candidate)) {
       if (!MCP_SERVER_FIELDS.has(field))
-        report(context, 'ANTIGRAVITY_MCP_FIELD_UNKNOWN', `Unknown Antigravity MCP field "${field}".`, [...serverPath, field]);
+        report(context, 'ANTIGRAVITY_MCP_FIELD_UNKNOWN', 'Generated configuration contains an unsupported field or event.', serverPath);
     }
     if (candidate.type !== 'http')
       report(context, 'ANTIGRAVITY_MCP_TRANSPORT_INVALID', 'Antigravity MCP Server type must be http.', [...serverPath, 'type']);

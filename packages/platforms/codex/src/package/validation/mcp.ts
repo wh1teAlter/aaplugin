@@ -62,7 +62,7 @@ function validateMcpServers(context: PlatformValidateContext, value: JsonValue, 
     const fields = remote ? MCP_HTTP_FIELDS : MCP_STDIO_FIELDS;
     for (const field of Object.keys(candidate)) {
       if (!fields.has(field))
-        report(context, 'CODEX_MCP_FIELD_UNKNOWN', `Unknown Codex MCP field "${field}".`, [...serverPath, field]);
+        report(context, 'CODEX_MCP_FIELD_UNKNOWN', 'Generated configuration contains an unsupported field or event.', serverPath);
     }
     if (local) {
       if (typeof candidate.command !== 'string' || candidate.command.trim().length === 0)
@@ -118,9 +118,20 @@ export async function validateMcpFile(
   try {
     /** MCP 配置引用相对于当前 Plugin 根解析。 */
     const mcpPath = path.join(context.candidate.root, pluginRoot, reference.slice(2));
-    /** Codex `.mcp.json` 顶层直接是 Server 映射。 */
+    /** 被引用文件必须使用 `{ mcpServers }` 包装。 */
     const value: unknown = JSON.parse(await fs.readFile(mcpPath, 'utf8'));
-    validateMcpServers(context, value as JsonValue, fieldPath);
+    if (!isRecord(value)) {
+      report(context, 'CODEX_MCP_CONFIG_INVALID', 'MCP config must contain a JSON object.', fieldPath);
+      return;
+    }
+    for (const field of Object.keys(value)) {
+      if (field !== 'mcpServers')
+        report(context, 'CODEX_MCP_CONFIG_FIELD_UNKNOWN', 'Generated configuration contains an unsupported field or event.', fieldPath);
+    }
+    if (value.mcpServers === undefined)
+      report(context, 'CODEX_MCP_SERVERS_REQUIRED', 'MCP config must contain mcpServers.', [...fieldPath, 'mcpServers']);
+    else
+      validateMcpServers(context, value.mcpServers, [...fieldPath, 'mcpServers']);
   } catch {
     report(context, 'CODEX_MCP_CONFIG_READ_FAILED', 'mcpServers reference must contain valid JSON.', fieldPath);
   }

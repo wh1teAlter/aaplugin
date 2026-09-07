@@ -63,7 +63,7 @@ export function validateMcpServers(
     }
     for (const field of Object.keys(candidate)) {
       if (!fields.has(field))
-        report(context, 'CLAUDE_MCP_FIELD_UNKNOWN', `Unknown Claude Code MCP field "${field}".`, [...serverPath, field]);
+        report(context, 'CLAUDE_MCP_FIELD_UNKNOWN', 'Generated configuration contains an unsupported field or event.', serverPath);
     }
     if (candidate.type === 'stdio') {
       if (typeof candidate.command !== 'string' || candidate.command.trim().length === 0)
@@ -94,7 +94,7 @@ export function validateMcpServers(
       } else {
         for (const field of Object.keys(candidate.oauth)) {
           if (field !== 'scopes')
-            report(context, 'CLAUDE_MCP_OAUTH_FIELD_UNKNOWN', `Unknown Claude Code MCP OAuth field "${field}".`, [...serverPath, 'oauth', field]);
+            report(context, 'CLAUDE_MCP_OAUTH_FIELD_UNKNOWN', 'Generated configuration contains an unsupported field or event.', [...serverPath, 'oauth']);
         }
         if (candidate.oauth.scopes !== undefined
           && (typeof candidate.oauth.scopes !== 'string' || candidate.oauth.scopes.trim().length === 0)) {
@@ -123,7 +123,7 @@ export async function validateMcpFile(
     }
     for (const field of Object.keys(value)) {
       if (!MCP_CONFIG_FIELDS.has(field))
-        report(context, 'CLAUDE_MCP_CONFIG_FIELD_UNKNOWN', `Unknown Claude Code MCP config field "${field}".`, [...fieldPath, field]);
+        report(context, 'CLAUDE_MCP_CONFIG_FIELD_UNKNOWN', 'Generated configuration contains an unsupported field or event.', fieldPath);
     }
     if (value.mcpServers === undefined)
       report(context, 'CLAUDE_MCP_SERVERS_REQUIRED', 'MCP config must contain mcpServers.', [...fieldPath, 'mcpServers']);

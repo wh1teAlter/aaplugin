@@ -4,7 +4,7 @@ Core 是一次 BuildSession 中唯一的 Rolldown owner。Platform、Extension �
 
 ## `portable-node`
 
-面向需要跨平台交付的 Node 20 ESM 可执行内容，也是内建 Runtime、Hooks 与本地 MCP 使用的 profile：
+面向需要跨平台交付的 Node 20 ESM 可执行内容，也是内建 Runtime 与 Hooks 使用的 profile：
 
 - 输出自包含 ESM bundle，只有 `node:` 内置模块保持 external；
 - 静态/动态 import 必须可解析，拒绝原生扩展和隐式运行时依赖；

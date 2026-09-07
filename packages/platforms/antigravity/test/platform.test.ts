@@ -60,7 +60,7 @@ Review code.
 `);
 }
 
-/** 执行只包含 Antigravity 的真实 Kernel v2 BuildSession。 */
+/** 执行只包含 Antigravity 的真实 Core BuildSession。 */
 async function run(input: {
   readonly root: string;
   readonly platform?: ReturnType<typeof antigravity>;
@@ -344,7 +344,7 @@ Do not build.
     const report = await run({ root, command: 'validate', commit: false });
     expect(report.diagnostics).toContainEqual(expect.objectContaining({
       code: 'ANTIGRAVITY_COMPONENT_FIELD_UNKNOWN',
-      fieldPath: ['platforms', 'antigravity', 'raw'],
+      fieldPath: ['platforms', 'antigravity'],
     }));
   });
 });

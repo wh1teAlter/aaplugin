@@ -2,13 +2,15 @@ import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { agentReferenceCases } from '../../../test/test/fixtures/plugin-references.js';
 import {
   resolveKernelConfig,
   runKernelBuildSession,
   type ConfigCommand,
   type PluginAuthor,
 } from '@aaplugin/core';
-import { defineExtension, type Extension, type PlatformContributor } from '@aaplugin/kit/sdk';
+import { defineExtension, type DiagnosticInput, type Extension, type PlatformContributor, type ValidatePackageContext } from '@aaplugin/kit/sdk';
+import { validatePluginManifest } from '../src/package/validation/manifest.js';
 import { claudeCode, type ClaudePackageComponent } from '../src/index.js';
 import { MARKETPLACE_MANIFEST_PATH, PLUGIN_MANIFEST_PATH } from '../src/package/manifest.js';
 
@@ -89,7 +91,7 @@ Review code and report findings.
   await fs.writeFile(path.join(root, 'public/shared/logo.bin'), Buffer.from([0, 1, 2, 255]));
 }
 
-/** 执行一次只包含 Claude Code 的真实 Kernel v2 BuildSession。 */
+/** 执行一次只包含 Claude Code 的真实 Core BuildSession。 */
 async function run(input: {
   readonly root: string;
   readonly command?: ConfigCommand;
@@ -232,6 +234,24 @@ afterEach(async () => {
 });
 
 describe('Claude Code Platform Package API', () => {
+  it('rejects unimplemented manifest fields and skill file references at the candidate boundary', async () => {
+    const diagnostics: DiagnosticInput[] = [];
+    const context = {
+      candidate: { unit: { assets: [{ path: 'skills/review/SKILL.md' }] } },
+      diagnostics: { report: (input: DiagnosticInput) => diagnostics.push(input) },
+    } as unknown as ValidatePackageContext;
+    const metadata = { name: 'fixture', version: '1.0.0', description: 'Fixture.' };
+    await validatePluginManifest(context, { ...metadata, skills: './skills/review' });
+    expect(diagnostics).toEqual([]);
+    await validatePluginManifest(context, { ...metadata, skills: './skills/review/SKILL.md' });
+    expect(diagnostics).toContainEqual(expect.objectContaining({ code: 'CLAUDE_MANIFEST_REFERENCE_MISSING', fieldPath: ['skills'] }));
+    for (const field of ['lspServers', 'outputStyles', 'experimental', 'dependencies', '$schema', 'metadata']) {
+      diagnostics.length = 0;
+      await validatePluginManifest(context, { ...metadata, [field]: {} });
+      expect(diagnostics).toContainEqual(expect.objectContaining({ code: 'CLAUDE_MANIFEST_FIELD_UNKNOWN', fieldPath: [] }));
+    }
+  });
+
   it('builds native Components, Public, Core Runtime, metadata, and deterministic Documents', async () => {
     /** root 承载当前完整能力测试的隔离工程。 */
     const root = await temporaryProject();
@@ -242,7 +262,7 @@ describe('Claude Code Platform Package API', () => {
     const output = path.join(root, 'dist/claude-code/plugin');
 
     expect(report.success, JSON.stringify(report.diagnostics, null, 2)).toBe(true);
-    expect(report.committed).toBe(true);
+    expect(report.publication).toBe('published');
     expect(report.packages).toHaveLength(1);
     expect(report.compatibility).toEqual(expect.arrayContaining([
       expect.objectContaining({ subject: 'command:release', capability: 'component', level: 'native' }),
@@ -312,7 +332,7 @@ describe('Claude Code Platform Package API', () => {
     const manifestAsset = report.packages[0]!.assets.find(asset => asset.path === PLUGIN_MANIFEST_PATH)!;
 
     expect(report.success, JSON.stringify(report.diagnostics, null, 2)).toBe(true);
-    expect(manifest.agents).toBe('./agents/');
+    expect(manifest.agents).toEqual(['./agents/observer.md']);
     expect(agent).toContain('name: observer');
     expect(agentAsset).toMatchObject({
       owner: 'platform:claude-code',
@@ -404,6 +424,21 @@ describe('Claude Code Platform Package API', () => {
     expect(second.packages.find(unit => unit.id === 'marketplace')?.assets).toEqual(firstDistribution.assets);
   });
 
+  it('registers every canonical and contributed Agent as an individual Manifest file reference', async () => {
+    const root = await temporaryProject();
+    await fs.mkdir(path.join(root, 'src/agents'), { recursive: true });
+    await fs.writeFile(path.join(root, 'src/agents/zeta.md'), '---\ndescription: Canonical zeta.\n---\nZeta.\n');
+    await fs.writeFile(path.join(root, 'src/agents/alpha.md'), '---\ndescription: Canonical alpha.\n---\nAlpha.\n');
+    const report = await run({ root, extensions: [nativeAgentExtension({ id: 'reference-fixture', agents: [{ id: 'middle' }] })] });
+    const manifest = JSON.parse(await fs.readFile(path.join(root, 'dist/claude-code/plugin', PLUGIN_MANIFEST_PATH), 'utf8'));
+
+    expect(report.success, JSON.stringify(report.diagnostics, null, 2)).toBe(true);
+    /** Claude Code 拒绝目录形式，因此每一项都必须是安装根内的单个 Agent 文件。 */
+    expect(manifest.agents).toEqual(['./agents/alpha.md', './agents/middle.md', './agents/zeta.md']);
+    for (const reference of manifest.agents)
+      expect(reference).toMatch(/^\.\/agents\/[^/]+\.md$/);
+  });
+
   it('maps WebSearch only when portable Agent capabilities include search and network', async () => {
     /** root 包含三种能力组合以验证组合授权规则。 */
     const root = await temporaryProject();
@@ -449,7 +484,7 @@ Do work.
     expect(report.packages).toEqual([]);
     expect(report.diagnostics).toContainEqual(expect.objectContaining({
       code: 'CLAUDE_COMPONENT_FIELD_UNKNOWN',
-      fieldPath: ['platforms', 'claude-code', 'rawFrontmatter'],
+      fieldPath: ['platforms', 'claude-code'],
     }));
   });
 
@@ -531,5 +566,32 @@ Do work.
     input.marketplace.tags.push('mutated');
     expect(platform.options).toEqual({ marketplace: { tags: ['tools'] } });
     expect(Object.isFrozen((platform.options as { marketplace: object }).marketplace)).toBe(true);
+  });
+});
+
+describe('Claude Agent reference contract', () => {
+  /** Claude agents 只接受逐个 .md 文件；目录与 glob 不是该字段的有效语义。 */
+  const expectedCodes = {
+    'file': undefined,
+    'directory': 'CLAUDE_MANIFEST_AGENTS_INVALID',
+    'glob': 'CLAUDE_MANIFEST_REFERENCE_MISSING',
+    'empty-glob': 'CLAUDE_MANIFEST_REFERENCE_MISSING',
+    'missing-file': 'CLAUDE_MANIFEST_REFERENCE_MISSING',
+    'parent-after-glob': 'CLAUDE_MANIFEST_REFERENCE_UNSAFE',
+    'absolute': 'CLAUDE_MANIFEST_REFERENCE_UNSAFE',
+    'drive': 'CLAUDE_MANIFEST_REFERENCE_UNSAFE',
+  } as const;
+
+  it.each(agentReferenceCases)('checks shared candidate $id against exact-file semantics', async ({ id, reference, paths }) => {
+    const diagnostics: DiagnosticInput[] = [];
+    await validatePluginManifest({
+      candidate: { unit: { assets: paths.map(path => ({ path })) } },
+      diagnostics: { report: (input: DiagnosticInput) => diagnostics.push(input) },
+    } as unknown as ValidatePackageContext, {
+      name: 'fixture', version: '1.0.0', description: 'Fixture.', agents: [reference],
+    });
+    const code = expectedCodes[id];
+    if (code === undefined) expect(diagnostics).toEqual([]);
+    else expect(diagnostics).toContainEqual(expect.objectContaining({ code }));
   });
 });

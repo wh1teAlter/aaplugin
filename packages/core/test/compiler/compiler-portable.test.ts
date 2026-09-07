@@ -258,3 +258,14 @@ describe('portable-node Compiler Profile', () => {
     await expect(missingLegal.service.compile(portableJob({ main: missingLegal.main }))).rejects.toThrow('license or notice evidence');
   });
 });
+
+it('shares first owner work directory across simultaneous public compile jobs', async () => {
+  const current = await fixture(false);
+  const results = await Promise.all(['first', 'second'].map(id => current.service.compile({
+    ...portableJob({ plain: current.plain }), id,
+  })));
+  for (const result of results) {
+    const entry = result.outputs.find(output => output.type === 'chunk' && output.isEntry)!;
+    expect(new TextDecoder().decode(await current.assets.service(current.owner).read(entry.asset))).toContain('plain');
+  }
+});

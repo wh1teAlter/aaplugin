@@ -1,3 +1,4 @@
+import { joinAll } from '../services/managed-work.js';
 /** Public Resource Provider 发现并签发静态公开文件。 */
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
@@ -166,7 +167,7 @@ export async function discoverPublicResources(options: {
   if (observations.length > 0)
     await options.watch.replace('framework:public', 'resource/public', observations);
   /** 独立 copy rule 可并行展开；碰撞在集中阶段确定性处理。 */
-  const discovered = (await Promise.all(rules.map(rule => collect(rule, options.config, options.sources, options.assets, options.diagnostics)))).flat();
+  const discovered = (await joinAll(rules.map(rule => collect(rule, options.config, options.sources, options.assets, options.diagnostics)))).flat();
   /** 折叠目标到首次来源的索引用于稳定报告冲突。 */
   const targets = new Map<string, PublicSource>();
   /** 最终暴露给 Project Graph 的精简资源列表。 */

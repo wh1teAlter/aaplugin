@@ -63,7 +63,7 @@ export interface ClaudeCodePluginManifest {
   readonly defaultEnabled?: boolean;
   readonly commands?: string;
   readonly skills?: string;
-  readonly agents?: string;
+  readonly agents?: readonly string[];
   readonly hooks?: string | Readonly<Record<string, unknown>>;
   readonly mcpServers?: string | Readonly<Record<string, unknown>>;
 }

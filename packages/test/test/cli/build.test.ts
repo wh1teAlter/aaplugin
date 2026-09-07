@@ -90,13 +90,13 @@ describe('unified pipeline', () => {
     const validate = await runProject({ cwd: root, command: 'validate', mode: 'production', commit: false });
 
     expect(validate.success).toBe(true);
-    expect(validate.committed).toBe(false);
+    expect(validate.publication).toBe('not-requested');
     await expect(fs.access(path.join(root, 'dist'))).rejects.toThrow();
 
     /** 原子提交 Claude Code 与 Codex 输出的 build 结果。 */
     const build = await runProject({ cwd: root, command: 'build', mode: 'production', commit: true });
     expect(build.success).toBe(true);
-    expect(build.committed).toBe(true);
+    expect(build.publication).toBe('published');
     expect(JSON.parse(await fs.readFile(path.join(root, 'dist/claude-code/plugin/.claude-plugin/plugin.json'), 'utf8'))).toMatchObject({ name: 'hello-plugin' });
     expect(JSON.parse(await fs.readFile(path.join(root, 'dist/codex/plugin/.codex-plugin/plugin.json'), 'utf8'))).toMatchObject({ skills: './skills/' });
 
@@ -104,7 +104,7 @@ describe('unified pipeline', () => {
     await fs.rm(path.join(root, 'dist'), { recursive: true, force: true });
     /** 关闭提交后的完整 build 报告。 */
     const dryBuild = await runProject({ cwd: root, command: 'build', mode: 'production', commit: false });
-    expect(dryBuild).toMatchObject({ success: true, committed: false, command: 'build' });
+    expect(dryBuild).toMatchObject({ success: true, publication: 'not-requested' as const, command: 'build' });
     await expect(fs.access(path.join(root, 'dist'))).rejects.toThrow();
   });
 
@@ -139,7 +139,7 @@ describe('unified pipeline', () => {
     const root = await project();
     /** 产生回滚基线的首次双 Platform 构建。 */
     const first = await runProject({ cwd: root, command: 'build', mode: 'production' });
-    expect(first).toMatchObject({ success: true, committed: true });
+    expect(first).toMatchObject({ success: true, publication: 'published' });
     /** Claude Code 原生但 Codex 会降级的 Agent，使默认严格构建整体失败。 */
     await fs.mkdir(path.join(root, 'src/agents'), { recursive: true });
     await fs.writeFile(path.join(root, 'src/agents/reviewer.md'), '---\ndescription: Review changes.\n---\nReview changes carefully.\n');
@@ -151,7 +151,7 @@ describe('unified pipeline', () => {
     /** 新增不兼容 Agent 后的预期失败构建。 */
     const failed = await runProject({ cwd: root, command: 'build', mode: 'production' });
 
-    expect(failed).toMatchObject({ success: false, committed: false });
+    expect(failed).toMatchObject({ success: false, publication: 'not-published' as const });
     expect(failed.diagnostics).toContainEqual(expect.objectContaining({ code: 'COMPATIBILITY_STRICT_FAILURE', platform: codex().id }));
     expect(await fs.readFile(manifest, 'utf8')).toBe(previous);
   });

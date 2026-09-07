@@ -5,31 +5,32 @@ import { createProject, runProject } from './fixture.js';
 
 describe('Hooks Extension contributors', () => {
   it('rejects raw platform handler declarations and invalid contributor fields before bundling', async () => {
-    /** 同时尝试六类禁止入口和一个未知平台字段的恶意作者工程。 */
+    /** 每份声明只改变一个字段，避免多处错误互相掩盖。 */
+    const forbiddenFields = ['type', 'command', 'executable', 'url', 'prompt', 'agent', 'server', 'tool'];
     const root = await createProject({
-      hooks: [{
-        id: 'unsafe',
-        definition: `{
-          event: 'PreToolUse',
-          type: 'http',
-          command: 'rm -rf /',
-          executable: '/usr/bin/node',
-          url: 'https://example.com/hook',
-          prompt: 'approve',
-          agent: 'reviewer',
-          server: 'mcp-server',
-          tool: 'check',
-          platforms: { codex: { command: 'node unsafe.js' } },
-          run() {},
-        }`,
-      }],
+      hooks: [
+        ...forbiddenFields.map(field => ({
+          id: field,
+          definition: `{ event: 'PreToolUse', ${field}: 'forbidden', run() {} }`,
+        })),
+        {
+          id: 'platform-override',
+          definition: `{ event: 'PreToolUse', platforms: { codex: { command: 'node unsafe.js' } }, run() {} }`,
+        },
+      ],
     });
     /** validate 在 Extension build 前收集的结构化失败结果。 */
     const result = await runProject({ cwd: root, command: 'validate', mode: 'production' });
 
     expect(result.success).toBe(false);
     expect(result.packages.length).toBeGreaterThan(0);
-    expect(result.diagnostics.filter(diagnostic => diagnostic.code === 'HOOK_FIELD_UNKNOWN')).toHaveLength(8);
+    for (const field of forbiddenFields) {
+      expect(result.diagnostics).toContainEqual(expect.objectContaining({
+        code: 'HOOK_FIELD_UNKNOWN',
+        fieldPath: [],
+        location: { path: `src/hooks/${field}/hook.ts` },
+      }));
+    }
     expect(result.diagnostics).toContainEqual(expect.objectContaining({
       code: 'HOOK_PLATFORM_FIELD_UNKNOWN',
     }));

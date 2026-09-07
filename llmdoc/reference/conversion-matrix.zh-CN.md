@@ -37,7 +37,7 @@ Extension 可以把私有资源映射为目标 Platform 拥有的不透明 JSON 
 | Antigravity | 不支持；非空 contribution 失败，不生成 Skill fallback。 |
 | Pi | 不支持；非空 contribution 失败，不生成指导型 Skill。 |
 
-首期支持的 payload 是各 Platform package 的原生 Agent type。schema、identity、大小写/NFC 冲突策略、输出路径和 candidate validation 始终属于 Platform。由 contribution 决定的 Asset 与 finalization Document 只在 schema-v3 report 中公开稳定的 Extension owner/subject provenance。
+首期支持的 payload 是各 Platform package 的原生 Agent type。schema、identity、大小写/NFC 冲突策略、输出路径和 candidate validation 始终属于 Platform。由 contribution 决定的 Asset 与 finalization Document 只在 BuildReport 中公开稳定的 Extension owner/subject provenance。
 
 ## Hooks Extension
 
@@ -62,9 +62,8 @@ Platform-only 事件保持显式平台限定，不会扩充可移植事件联合
 | 传输 | Claude Code | Codex | Cursor | Antigravity | OpenCode | Pi |
 | --- | --- | --- | --- | --- | --- | --- |
 | 远程 Streamable HTTP | 原生 | 原生 | 原生 | 原生 | 原生 | 不支持 |
-| Bundle 后的本地 stdio | 原生 | 原生 | 不支持 | 不支持 | 原生本地进程 | 不支持 |
 
-远程 MCP 是声明式内容：作者提供 Endpoint 和 Secret 引用。本地 stdio MCP 是可执行内容：作者提供完整 `server.ts`，Extension 通过 Core `portable-node` Compiler profile 只 Bundle 一次 Node 20 ESM，并只复用到具有已验证安装根契约的 Platform。有边界的 initialize/tools-list smoke 会在 development 与 production 中都执行；任何 Contributor 都不会在构建时读取环境变量 Secret 值。
+MCP 仅支持 HTTP 声明：作者提供 Endpoint 和 Secret 引用；AAPlugin 验证声明并生成平台配置，不连接、编译或启动服务。本地 stdio 和 Execution SDK 已删除，Hooks 与 Node Runtime 保留共享 Compiler。
 
 ## 源码与输出所有权
 

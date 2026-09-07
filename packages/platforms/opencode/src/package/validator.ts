@@ -1,6 +1,6 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
-import type { JsonValue, ValidatePackageContext } from '@aaplugin/kit/sdk';
+import { isSafePluginReference, packageFileExists, type JsonValue, type ValidatePackageContext } from '@aaplugin/kit/sdk';
 import { WORKSPACE_CONFIG_PATH } from './config-document.js';
 
 /** OpenCode validator 只消费 SDK 的最终 Package candidate Context。 */
@@ -44,15 +44,7 @@ function report(context: PlatformValidateContext, code: string, message: string)
 
 /** @returns 安全 workspace-relative POSIX 引用对应的 Asset key。 */
 function workspaceAssetPath(value: string): string | undefined {
-  if (!value.startsWith('./') || value.includes('\\') || value.includes('\0'))
-    return undefined;
-  /** relative 必须是非空且不含空、dot 或 parent segment 的路径。 */
-  const relative = value.slice(2);
-  /** 分段校验避免任一 segment 逃逸 workspace。 */
-  const segments = relative.split('/');
-  if (relative.length === 0 || segments.some(segment => segment === '' || segment === '.' || segment === '..'))
-    return undefined;
-  return relative;
+  return isSafePluginReference(value) && !value.endsWith('/') ? value.slice(2) : undefined;
 }
 
 /** 校验 Platform 将要运行或连接的 OpenCode MCP wire data。 */
@@ -75,7 +67,7 @@ async function validateMcp(
     if (fields !== undefined) {
       for (const field of Object.keys(candidate)) {
         if (!fields.has(field))
-          report(context, 'OPENCODE_MCP_FIELD_UNKNOWN', `Unknown OpenCode MCP field "${field}" on Server "${id}".`);
+          report(context, 'OPENCODE_MCP_FIELD_UNKNOWN', 'Generated configuration contains an unsupported field or event.');
       }
     }
     if (candidate.enabled !== undefined && typeof candidate.enabled !== 'boolean')
@@ -93,7 +85,7 @@ async function validateMcp(
       const entry = workspaceAssetPath(command[1] as string);
       /** 只有当前 ID 的固定路径才可作为本地 Server。 */
       let executable = false;
-      if (entry === expected && assets.has(expected)) {
+      if (entry === expected && packageFileExists(assets, expected)) {
         try {
           /** candidate 是 Core 临时物化且已闭包校验的只读树。 */
           const stat = await fs.lstat(path.join(context.candidate.root, expected));
@@ -132,7 +124,7 @@ async function validateMcp(
         } else {
           for (const field of Object.keys(candidate.oauth)) {
             if (field !== 'scope')
-              report(context, 'OPENCODE_MCP_OAUTH_FIELD_UNKNOWN', `Unknown OpenCode MCP OAuth field "${field}" on Server "${id}".`);
+              report(context, 'OPENCODE_MCP_OAUTH_FIELD_UNKNOWN', 'Generated configuration contains an unsupported field or event.');
           }
           if (candidate.oauth.scope !== undefined
             && (typeof candidate.oauth.scope !== 'string' || candidate.oauth.scope.trim().length === 0)) {
@@ -169,7 +161,7 @@ export async function validateOpenCodePackage(context: PlatformValidateContext):
     /** field 表示当前配置根字段，用于阻止任意消费工程配置注入。 */
     for (const field of Object.keys(value)) {
       if (!CONFIG_FIELDS.has(field))
-        report(context, 'OPENCODE_CONFIG_FIELD_UNKNOWN', `Unknown generated OpenCode config field "${field}".`);
+        report(context, 'OPENCODE_CONFIG_FIELD_UNKNOWN', 'Generated configuration contains an unsupported field or event.');
     }
     if (value.mcp !== undefined) {
       if (!isRecord(value.mcp))

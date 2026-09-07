@@ -63,7 +63,7 @@ export async function exists(candidate: string): Promise<boolean> {
  * @param file 同一受管输出专属的 marker 路径。
  * @param record 当前事务的稳定恢复信息。
  */
-export async function writeTransactionMarker(file: string, record: TransactionRecord): Promise<void> {
+export async function writeTransactionMarker(file: string, record: TransactionRecord): Promise<{ readonly cleanupFailed: boolean }> {
   /** 临时普通文件先完整落盘，最终 marker 永远不会暴露部分 JSON。 */
   const writing = `${file}${MARKER_WRITING_SUFFIX}`;
   /** `wx` 防止遗留或并发状态被当前事务静默覆盖。 */
@@ -78,9 +78,17 @@ export async function writeTransactionMarker(file: string, record: TransactionRe
   try {
     /** 同目录 hard link 原子发布且拒绝覆盖任何既有最终 marker。 */
     await fs.link(writing, file);
-  } finally {
-    /** 发布前失败或发布后崩溃遗留的临时链接都不参与恢复判断。 */
+  } catch (error) {
+    /** 发布失败保留原始错误；残留草稿由下一轮恢复清理。 */
+    await fs.rm(writing, { force: true }).catch(() => undefined);
+    throw error;
+  }
+  try {
     await fs.rm(writing, { force: true });
+    return { cleanupFailed: false };
+  } catch {
+    /** 最终 marker 已经发布，删除临时 hard link 仅属于回收。 */
+    return { cleanupFailed: true };
   }
 }
 

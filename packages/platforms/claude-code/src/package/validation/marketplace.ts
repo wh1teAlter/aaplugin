@@ -33,7 +33,7 @@ export async function validateMarketplace(
 ): Promise<void> {
   for (const field of Object.keys(marketplace)) {
     if (!MARKETPLACE_FIELDS.has(field))
-      report(context, 'CLAUDE_MARKETPLACE_FIELD_UNKNOWN', `Unknown Claude Code Marketplace field "${field}".`, [field]);
+      report(context, 'CLAUDE_MARKETPLACE_FIELD_UNKNOWN', 'Generated configuration contains an unsupported field or event.', []);
   }
   if (typeof marketplace.name !== 'string' || marketplace.name.trim().length === 0)
     report(context, 'CLAUDE_MARKETPLACE_NAME_REQUIRED', 'Marketplace name must be a non-empty string.', ['name']);
@@ -71,7 +71,7 @@ export async function validateMarketplace(
     const entry = entryValue as JsonRecord;
     for (const field of Object.keys(entry)) {
       if (!MARKETPLACE_PLUGIN_FIELDS.has(field))
-        report(context, 'CLAUDE_MARKETPLACE_PLUGIN_FIELD_UNKNOWN', `Unknown Marketplace Plugin field "${field}".`, ['plugins', index, field]);
+        report(context, 'CLAUDE_MARKETPLACE_PLUGIN_FIELD_UNKNOWN', 'Generated configuration contains an unsupported field or event.', ['plugins', index]);
     }
     /** 当前条目声明的本地 Plugin 来源。 */
     const source = entry.source;

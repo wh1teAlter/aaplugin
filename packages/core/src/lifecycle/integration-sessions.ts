@@ -153,7 +153,7 @@ export function platformSession(value: unknown, id: string): PlatformSession<Jso
 
 /** 验证 Extension Session 精确方法面。 */
 export function extensionSession(value: unknown, id: string): ExtensionSession<unknown, unknown, unknown> {
-  /** fields 固定 Extension v2 Session 的完整方法面。 */
+  /** fields 固定 Extension Session 的完整方法面。 */
   const fields = dataObjectFields(value, new Set(['discover', 'validate', 'build', 'contributors', 'close']), `Extension "${id}" Session`);
   for (const required of ['discover', 'validate', 'build']) {
     if (typeof fields[required]?.value !== 'function')
@@ -222,14 +222,12 @@ export async function runPlatformStage<T>(
 export async function closeIntegrations(
   initialized: InitializedIntegration[],
   diagnostics: DiagnosticRegistry,
-  committed: boolean,
 ): Promise<void> {
   /** close 上下文在 cleanup 前固定，cleanup failure 不递归传给后续 close。 */
   const failure = firstFailure(diagnostics);
   /** context 不暴露原始异常或物理路径。 */
   const context: IntegrationCloseContext = Object.freeze({
-    outcome: failure === undefined ? 'success' : 'failed',
-    committed,
+    reason: failure === undefined ? 'completed' : 'failed',
     ...(failure === undefined ? {} : { failure }),
   });
   /** 全部已初始化 Integration 即使前一个 close 失败也必须继续关闭。 */

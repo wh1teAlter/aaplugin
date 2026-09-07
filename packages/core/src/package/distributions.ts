@@ -1,3 +1,4 @@
+import { OutputPathRegistry } from '../security/output-paths.js';
 /** Core 集中验证并冻结 Platform Distribution。 */
 import type {
   AssetRef,
@@ -11,7 +12,7 @@ import type {
 } from '../contracts/packages.js';
 import { AssetRegistry } from '../services/assets.js';
 import { dataArrayItems, dataObjectFields } from '../security/data-boundary.js';
-import { compareCodePoints, safeRelativePath, sourceCollisionKey } from '../security/path-policy.js';
+import { compareCodePoints } from '../security/path-policy.js';
 
 /** Distribution 和 Platform ID 共用的 lowercase-kebab 规则。 */
 const STABLE_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
@@ -30,19 +31,9 @@ function stableId(value: unknown, label: string): string {
  * @param value 新路径候选。
  * @returns 安全 package-relative 路径。
  */
-function reservePath(paths: Map<string, string>, value: unknown): string {
-  /** 路径语法验证不会静默 normalize Integration 输入。 */
-  const safe = safeRelativePath(value);
-  /** 最严格目标文件系统使用的 collision key。 */
-  const key = sourceCollisionKey(safe);
-  for (const [reservedKey, reservedPath] of paths) {
-    if (key === reservedKey || key.startsWith(`${reservedKey}/`) || reservedKey.startsWith(`${key}/`))
-      throw new TypeError(`Distribution path "${safe}" collides with "${reservedPath}".`);
-  }
-  paths.set(key, safe);
-  return safe;
+function reservePath(paths: OutputPathRegistry, value: unknown): string {
+  return paths.reserve(value);
 }
-
 /**
  * 从已验证 primary 和当前 callback 新签发 ref 建立 Distribution Unit。
  *
@@ -76,7 +67,7 @@ export function createDistributionPackage(options: {
   for (const asset of options.primary.assets)
     inherited.set(asset.asset, asset);
   /** 所有输出 path 在 Distribution 内共享完整冲突域。 */
-  const paths = new Map<string, string>();
+  const paths = new OutputPathRegistry();
   /** snapshots 保留 inherited issuer owner。 */
   const snapshots: PackageAssetSnapshot[] = [];
   /** 新签发 ref 必须属于当前 Platform owner。 */

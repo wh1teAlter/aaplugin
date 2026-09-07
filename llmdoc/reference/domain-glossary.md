@@ -22,5 +22,5 @@
 | Distribution | An optional Package derived only after the primary Package candidate has passed Platform validation. |
 | Package candidate | A Core-owned temporary materialization of the exact Package tree passed to `validatePackage()`. |
 | Compatibility | A Platform/resource/capability tuple reported as `native`, `transform`, `degraded`, or `unsupported`. |
-| BuildReport | The stable schema-v3 result containing Project, Package, Asset provenance, compatibility, metadata, Platform status, and diagnostics. |
+| BuildReport | The stable build result containing Project, Package, Asset provenance, compatibility, metadata, Platform status, and diagnostics. |
 | Managed output | The complete configured output root replaced transactionally for the selected Platform set. |

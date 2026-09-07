@@ -14,7 +14,7 @@ const roots: string[] = [];
 
 /** @returns 当前测试独占的 Registry 与临时根。 */
 async function fixture() {
-  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'aaplugin-candidate-v2-'));
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'aaplugin-candidate-'));
   roots.push(root);
   const scope = new BuildSessionScope();
   const sources = new SourceRegistry(scope, root);

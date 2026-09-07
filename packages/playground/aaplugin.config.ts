@@ -40,15 +40,14 @@ export default defineConfig({
         category: 'Developer Tools',
         capabilities: ['Command workflows', 'Lifecycle hooks', 'MCP tools'],
         websiteURL: 'https://github.com/wh1teAlter/aaplugin',
-        supportURL: 'https://github.com/wh1teAlter/aaplugin/issues',
         defaultPrompt: [
           'Initialize the AAPlugin capability template for this repository.',
           'Review the generated Platform outputs for this template.',
         ],
         brandColor: '#FACC15',
-        brandColorDark: '#EAB308',
         composerIcon: './assets/aaplugin.svg',
         logo: './assets/aaplugin.svg',
+        logoDark: './assets/aaplugin.svg',
       },
       marketplace: {
         name: 'aaplugin-capability-playground-marketplace',

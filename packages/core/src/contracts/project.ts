@@ -27,6 +27,11 @@ export interface RunProjectOptions extends CreateProjectOptions, ProjectRunOptio
 
 /** DevSession 发布的稳定事件。 */
 export type DevSessionEvent = {
+  readonly type: 'watch-health';
+  readonly sequence: number;
+  readonly status: 'ready' | 'failed';
+  readonly code?: 'DEV_WATCH_FAILED';
+} | {
   readonly type: 'build-start';
   readonly sequence: number;
   readonly changes: readonly string[];
@@ -45,7 +50,7 @@ export type DevSessionEvent = {
 export interface DevSession {
   /** 最近一次成功报告；首次构建失败时由该初始失败报告暂时播种。 */
   readonly current: BuildReport;
-  /** 订阅稳定 DevSession 事件并返回取消函数。 */
+  /** 订阅时同步重放最新 watch-health，随后接收稳定事件；返回取消函数。 */
   subscribe(listener: (event: DevSessionEvent) => void): () => void;
   /** 幂等关闭 Watch 与当前 BuildSession；cleanup 失败也会先完成 closed 终态。 */
   close(): Promise<void>;

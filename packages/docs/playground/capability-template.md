@@ -30,14 +30,14 @@ export default defineConfig({
 - `project-workflow` Skill、四个工作流 references 与两个 Skill-local icon。
 - investigator、reflector、recorder Agents。
 - 全部 11 个 portable Hook 事件及其无副作用语义结果。
-- public、OAuth、Bearer 三类 remote HTTP MCP，以及完整 local stdio MCP。
+- public、OAuth、Bearer 三类 remote HTTP MCP 声明。
 - 一个可真实执行、向 Claude Code/Codex 交付相同字节的 Node 20 ESM Runtime。
 - runtime/schema 静态资源示例、品牌资源和四个 Public 模板。
 - 六个平台主 Package 与 Claude Code/Codex Marketplace Distribution。
 
 ## 输出验证
 
-验证器消费真实 `validate --json` 和 `build --json`，逐项检查六平台兼容性矩阵、schema-v3 Package/Asset report 与文件树闭包、Component 转换内容、Manifest/Config 引用、Hook runtime、MCP JSON-RPC、Node Runtime 真实执行、Secret 不泄漏和双构建字节确定性。平台明确 unsupported 的事件、transport 或 runtime 必须出现在兼容性报告中，同时不得生成伪配置或伪运行文件。
+验证器消费真实 `validate --json` 和 `build --json`，逐项检查六平台兼容性矩阵、Package/Asset report 与文件树闭包、Component 转换内容、Manifest/Config 引用、Hook runtime、MCP JSON-RPC、Node Runtime 真实执行、Secret 不泄漏和双构建字节确定性。平台明确 unsupported 的事件、transport 或 runtime 必须出现在兼容性报告中，同时不得生成伪配置或伪运行文件。
 
 ## 模板边界
 

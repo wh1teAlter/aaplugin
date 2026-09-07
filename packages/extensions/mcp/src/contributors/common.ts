@@ -6,7 +6,7 @@ import {
   type PackageAssetInput,
   type PackageContribution,
 } from '@aaplugin/kit/sdk';
-import type { BuiltMcpServer } from '../build.js';
+import type { McpDeclaration } from '../types.js';
 import { compareCodeUnits } from '../sorting.js';
 
 /** MCP Contributor 构建结果时使用的 mutable 收集器。 */
@@ -48,7 +48,7 @@ export function collector(): ContributionCollector {
 /** 记录当前平台对一个 MCP transport 的真实支持级别。 */
 export function reportTransport(
   output: ContributionCollector,
-  server: BuiltMcpServer,
+  server: McpDeclaration,
   level: 'native' | 'unsupported',
   reason: string,
 ): void {
@@ -63,11 +63,11 @@ export function reportTransport(
 /** 记录可交付 HTTP Server 的认证语义支持级别。 */
 export function reportAuth(
   output: ContributionCollector,
-  server: BuiltMcpServer,
+  server: McpDeclaration,
   level: 'native' | 'degraded',
   reason: string,
 ): void {
-  if (server.definition.transport !== 'http' || server.definition.auth === undefined)
+  if (server.definition.auth === undefined)
     return;
   output.compatibility.push(Object.freeze({
     subject: `mcp:${server.id}`,
@@ -75,23 +75,6 @@ export function reportAuth(
     level,
     reason,
   }));
-}
-
-/** 把同一个 Core Bundle 映射到当前 Platform 固定的本地 MCP 根。 */
-export function addLocalRuntime(
-  output: ContributionCollector,
-  server: BuiltMcpServer,
-  root: string,
-): void {
-  if (server.handler === undefined)
-    throw new Error(`MCP Server "${server.id}" has no compiled handler.`);
-  output.assets.push(Object.freeze({ path: `${root}/${server.id}/server.mjs`, asset: server.handler }));
-  if (server.licenses !== undefined) {
-    output.assets.push(Object.freeze({
-      path: `${root}/${server.id}/THIRD_PARTY_LICENSES.txt`,
-      asset: server.licenses,
-    }));
-  }
 }
 
 /** 通过 Core Asset Service 创建稳定 JSON Package Asset。 */
@@ -123,6 +106,6 @@ export function finishContribution(
 }
 
 /** @returns 当前实际交付 Server 的稳定 compatibility subject 列表。 */
-export function serverSubjects(servers: readonly BuiltMcpServer[]): readonly string[] {
+export function serverSubjects(servers: readonly McpDeclaration[]): readonly string[] {
   return Object.freeze(servers.map(server => `mcp:${server.id}`));
 }

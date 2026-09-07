@@ -2,7 +2,7 @@ import { EventEmitter } from 'node:events';
 import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { DevSession, SourceFileRef } from '../../src/contracts/index.js';
 import { defineExtension, definePlatform } from '../../src/api/definitions.js';
 import { resolveKernelConfig } from '../../src/config/resolver.js';
@@ -151,7 +151,7 @@ async function fixture(initialExternal = false): Promise<{
     projectRoot: root,
     configFile: path.join(root, 'aaplugin.config.ts'),
     frameworkVersion: 'test',
-    options: { mode: 'development', commit: false },
+    options: { mode: 'development', commit: true },
     watchFactory,
     watchReadyTimeoutMs: 20,
     loadConfig: async () => {
@@ -191,10 +191,66 @@ function nextComplete(session: DevSession): Promise<Extract<import('../../src/co
 }
 
 afterEach(async () => {
+  vi.restoreAllMocks();
   await Promise.all(roots.splice(0).map(root => fs.rm(root, { recursive: true, force: true })));
 });
 
 describe('DevSession watcher fault boundaries', () => {
+  it('keeps configuration diagnostics when failed-round work cleanup also fails', async () => {
+    const current = await fixture();
+    const remove = fs.rm.bind(fs);
+    const leakedRoots: string[] = [];
+    vi.spyOn(fs, 'rm').mockImplementation(async (file, options) => {
+      if (path.basename(String(file)).startsWith('.aaplugin-work-')) {
+        leakedRoots.push(String(file));
+        throw new Error('cleanup fault');
+      }
+      return remove(file, options);
+    });
+    const session = await createDevSession({
+      projectRoot: current.root, frameworkVersion: 'test', options: current.input.options,
+      watchFactory: current.input.watchFactory!,
+      loadConfig: async () => {
+        throw { diagnostics: [{ code: 'CONFIG_PROBE', severity: 'error', phase: 'dev', message: 'Invalid configuration.' }] };
+      },
+    });
+    try {
+      expect(session.current.diagnostics).toContainEqual(expect.objectContaining({ code: 'CONFIG_PROBE', severity: 'error' }));
+      expect(session.current.diagnostics).toContainEqual(expect.objectContaining({ code: 'WORK_CLEANUP_FAILED', severity: 'warning' }));
+    } finally {
+      await session.close();
+      vi.restoreAllMocks();
+      for (const root of leakedRoots) await remove(root, { recursive: true, force: true });
+    }
+  });
+
+  it.each([false, true])('keeps the first publication after initial reconciliation fails (failed compensation: %s)', async (compensate) => {
+    const current = await fixture();
+    let loads = 0;
+    const session = await createDevSession({
+      ...current.input,
+      async loadConfig(environment) {
+        if (++loads > 1) throw new Error('config failure during compensation');
+        const config = await current.input.loadConfig(environment);
+        current.watcher().failAdd = true;
+        if (compensate) current.watcher().change(current.command);
+        return config;
+      },
+    });
+    try {
+      expect(session.current).toMatchObject({ success: true, publication: 'published' });
+      expect((await fs.stat(path.join(current.root, 'dist/dev-fault/plugin'))).isDirectory()).toBe(true);
+      const events: import('../../src/contracts/index.js').DevSessionEvent[] = [];
+      session.subscribe(event => events.push(event));
+      if (!compensate)
+        expect(events).toContainEqual({ type: 'watch-health', status: 'failed', code: 'DEV_WATCH_FAILED', sequence: 0 });
+      else
+        expect(loads).toBeGreaterThan(1);
+    } finally {
+      await session.close();
+    }
+  });
+
   it.each(['add', 'getWatched', 'readiness'] as const)('pairs start/complete and reports an injected %s failure', async (failure) => {
     const current = await fixture(false);
     const session = await createDevSession(current.input);
@@ -210,27 +266,34 @@ describe('DevSession watcher fault boundaries', () => {
     watcher.change(current.command);
     const result = await complete;
 
-    expect(result.report.success).toBe(false);
-    expect(result.report.diagnostics).toContainEqual(expect.objectContaining({ code: 'DEV_WATCH_FAILED', phase: 'dev' }));
+    expect(result.report.success).toBe(true);
+    expect(result.report.publication).toBe('published');
+    expect(session.current).toBe(result.report);
+    expect(events).toContainEqual(expect.objectContaining({ type: 'watch-health', status: 'failed', code: 'DEV_WATCH_FAILED' }));
     expect(events.filter(event => event.type === 'build-start')).toHaveLength(1);
     expect(events.filter(event => event.type === 'build-complete')).toHaveLength(1);
-    expect(events[0]?.sequence).toBe(events[1]?.sequence);
+    expect(events.find(event => event.type === 'build-start')?.sequence)
+      .toBe(events.find(event => event.type === 'build-complete')?.sequence);
     await session.close();
     await session.closed;
   });
 
-  it('keeps logical state uncommitted when unwatch rejects', async () => {
+  it('preserves the published report when unwatch rejects', async () => {
     const current = await fixture(true);
     const session = await createDevSession(current.input);
     const watcher = current.watcher();
     current.control.compileExternal = false;
     watcher.failUnwatch = true;
+    const events: import('../../src/contracts/index.js').DevSessionEvent[] = [];
+    session.subscribe(event => events.push(event));
     const complete = nextComplete(session);
     watcher.change(current.command);
 
     const result = await complete;
-    expect(result.report.success).toBe(false);
-    expect(result.report.diagnostics).toContainEqual(expect.objectContaining({ code: 'DEV_WATCH_FAILED' }));
+    expect(result.report.success).toBe(true);
+    expect(result.report.publication).toBe('published');
+    expect(session.current).toBe(result.report);
+    expect(events).toContainEqual(expect.objectContaining({ type: 'watch-health', status: 'failed', code: 'DEV_WATCH_FAILED' }));
     await session.close();
   });
 

@@ -284,22 +284,7 @@ export default {
 } satisfies McpServer;
 ```
 
-本地 stdio：
-
-```ts
-// src/mcp/local-tools/mcp.ts
-import type { McpServer } from '@aaplugin/extension-mcp';
-
-export default {
-  transport: 'stdio',
-  entry: 'server.ts',
-  env: { API_TOKEN: { env: 'LOCAL_API_TOKEN' } },
-} satisfies McpServer;
-```
-
-本地 MCP 需要由作者提供完整的 stdio MCP 实现，AAPlugin 将其 bundle 为 Node 20 ESM。development 与 production 构建都会拒绝无法静态解析的运行时 dynamic import，只把声明的公开字面量环境值传给探测进程，并要求在超时和输出上限内完成 `initialize → initialized → tools/list` 协议 smoke；不会通过 mode 分支或缓存跳过该检查，任何 Secret 引用值也不会被读取。HTTP MCP 只需要声明远程 endpoint、认证和 Header 引用。生产 HTTP 必须使用 HTTPS，开发模式仅允许 loopback HTTP。
-
-Claude Code、Codex 和 OpenCode 同时支持远程 HTTP 与 Bundle 后的本地 stdio；Cursor 与 Antigravity 只支持远程 HTTP；Pi 会报告 MCP 不支持。详见[完整兼容矩阵](./llmdoc/reference/conversion-matrix.zh-CN.md)。
+MCP 仅支持 HTTP 声明：AAPlugin 校验 URL、认证、Header 和环境变量引用，并生成目标配置。构建不连接服务、不读取 Secret、不编译或启动服务。旧 stdio 声明和 MCP compile 选项会明确失败；不支持外部 command/args stdio。生产环境要求 HTTPS，开发环境允许 loopback HTTP。Claude Code、Codex、Cursor、Antigravity、OpenCode 支持 HTTP，Pi 报告 unsupported。
 
 ## 内建 Node Runtime
 
@@ -364,7 +349,7 @@ aaplugin build
 除公开包外，仓库还包含两个仅供仓库使用的私有 workspace：
 
 - `packages/docs` 是 VitePress 文档站，按 Guide、Config、Platform、Extension、Ecosystem、Playground 和 Resources 组织内容。每次启动或构建文档前，TypeDoc 都会为九个公开 package 根入口重新生成 API 页面和 sidebar。
-- `packages/playground` 是一个领域中立的六平台/Hooks/MCP/Node Runtime 全能力模板。它验证规范 Commands、带辅助资源的 Skill、Agents、全部 portable Hook 事件、HTTP 与本地 MCP、Node Runtime、Public 文件和 Claude Code/Codex Marketplace，不实现特定产品业务。
+- `packages/playground` 是一个领域中立的六平台/Hooks/MCP/Node Runtime 全能力模板。它验证规范 Commands、带辅助资源的 Skill、Agents、全部 portable Hook 事件、HTTP MCP 声明、Node Runtime、Public 文件和 Claude Code/Codex Marketplace，不实现特定产品业务。
 
 ```bash
 pnpm run docs:dev       # 生成 API 页面并启动 VitePress

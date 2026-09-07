@@ -1,10 +1,10 @@
+import type { KernelBuildSessionResult } from './build-session.js';
 import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { CompilerHost } from '../compiler/compiler-service.js';
 import { AssetRegistry } from '../services/assets.js';
 import { DiagnosticRegistry } from '../services/diagnostics.js';
-import { ExecutionHost } from '../services/execution.js';
 import { ModuleHost } from '../compiler/module-host.js';
 import { SourceRegistry } from '../services/sources.js';
 import { WatchRegistry } from '../services/watch.js';
@@ -21,7 +21,6 @@ export interface KernelBuildEnvironment {
   readonly assets: AssetRegistry;
   readonly modules: ModuleHost;
   readonly compiler: CompilerHost;
-  readonly execution: ExecutionHost;
   readonly diagnostics: DiagnosticRegistry;
 }
 
@@ -43,8 +42,6 @@ export async function createKernelBuildEnvironment(projectRoot: string): Promise
   const modules = new ModuleHost({ projectRoot, sources, workDirectories, watch });
   /** Compiler Host 是当前 BuildSession 唯一 Rolldown compile owner。 */
   const compiler = new CompilerHost({ projectRoot, sources, workDirectories, assets, watch });
-  /** Execution Host 只运行本 Session 的 portable generated refs。 */
-  const execution = new ExecutionHost({ assets, workDirectories });
   return Object.freeze({
     scope,
     workRoot,
@@ -54,13 +51,53 @@ export async function createKernelBuildEnvironment(projectRoot: string): Promise
     assets,
     modules,
     compiler,
-    execution,
     diagnostics: new DiagnosticRegistry(),
   });
 }
 
 /** 撤销全部 capability 并删除当前 Session 中间文件。 */
-export async function disposeKernelBuildEnvironment(environment: KernelBuildEnvironment): Promise<void> {
+export async function disposeKernelBuildEnvironment(environment: KernelBuildEnvironment): Promise<boolean> {
   environment.scope.close();
-  await fs.rm(environment.workRoot, { recursive: true, force: true });
+  try {
+    await fs.rm(environment.workRoot, { recursive: true, force: true });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** 配置加载、执行和临时资源释放的唯一所有者，Project/Dev 共用。 */
+export async function withKernelBuildEnvironment(
+  projectRoot: string,
+  action: (environment: KernelBuildEnvironment) => Promise<KernelBuildSessionResult>,
+): Promise<KernelBuildSessionResult> {
+  const environment = await createKernelBuildEnvironment(projectRoot);
+  let result: KernelBuildSessionResult;
+  try {
+    result = await action(environment);
+  } catch (error) {
+    await disposeKernelBuildEnvironment(environment);
+    throw error;
+  }
+  if (await disposeKernelBuildEnvironment(environment))
+    return result;
+  /** 回收失败只能追加固定警告，不能覆盖发布事实或泄漏物理路径。 */
+  const diagnostics = new DiagnosticRegistry();
+  for (const item of result.report.diagnostics) {
+    const { phase, owner, platform, extension, component, related, ...input } = item;
+    diagnostics.report(phase, input, {
+      ...(owner === undefined ? {} : { owner }),
+      ...(platform === undefined ? {} : { platform }),
+      ...(extension === undefined ? {} : { extension }),
+      ...(component === undefined ? {} : { component }),
+      ...(related === undefined ? {} : { related }),
+    });
+  }
+  diagnostics.report('cleanup', {
+    code: 'WORK_CLEANUP_FAILED', severity: 'warning', message: 'Temporary build resource cleanup failed.',
+  });
+  return Object.freeze({
+    ...result,
+    report: Object.freeze({ ...result.report, diagnostics: diagnostics.diagnostics }),
+  });
 }

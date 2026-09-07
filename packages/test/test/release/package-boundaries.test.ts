@@ -90,10 +90,11 @@ describe('published package boundaries', () => {
     expect(runtimeSource).toContain('import("rolldown")');
   });
 
-  it('uses the Core Build Service from the single published MCP entry', async () => {
-    /** MCP 发布入口包含协议 smoke 与 Core Build Service 调用，但不包含私有 Rolldown driver。 */
+  it('keeps the published MCP entry declarative with no compiler or execution dependency', async () => {
+    /** HTTP-only 入口不能重新引入 MCP 编译或运行服务。 */
     const index = await fs.readFile(path.join(root, 'packages/extensions/mcp/dist/index.mjs'), 'utf8');
-    expect(index).toContain('context.compiler.compile');
+    expect(index).not.toContain('context.compiler.compile');
+    expect(index).not.toContain('runNode');
     expect(index).not.toMatch(/^\s*import\s.*from\s+["'](?:rolldown|@rolldown\/)/m);
     await expect(fs.access(path.join(root, 'packages/extensions/mcp/dist/bundler.mjs'))).rejects.toThrow();
   });

@@ -37,7 +37,7 @@ An Extension may map a private resource into an opaque JSON payload owned by a t
 | Antigravity | Unsupported; a non-empty contribution fails, with no generated Skill fallback. |
 | Pi | Unsupported; a non-empty contribution fails, with no generated guidance Skill. |
 
-The first supported payloads are the respective Platform package's native Agent types. Schema, identity, case/NFC collision policy, output paths, and candidate validation remain Platform-owned. Component-driven Assets and finalization Documents expose only stable Extension owner/subject provenance in schema-v3 reports.
+The first supported payloads are the respective Platform package's native Agent types. Schema, identity, case/NFC collision policy, output paths, and candidate validation remain Platform-owned. Component-driven Assets and finalization Documents expose only stable Extension owner/subject provenance in BuildReports.
 
 ## Hooks Extension
 
@@ -62,9 +62,8 @@ Platform-only events remain explicitly scoped and do not expand the portable uni
 | Transport | Claude Code | Codex | Cursor | Antigravity | OpenCode | Pi |
 | --- | --- | --- | --- | --- | --- | --- |
 | Remote Streamable HTTP | Native | Native | Native | Native | Native | Unsupported |
-| Bundled local stdio | Native | Native | Unsupported | Unsupported | Native local process | Unsupported |
 
-Remote MCP authoring is declarative: the author supplies an endpoint and secret references. Local stdio MCP is executable content: the author supplies a complete `server.ts`, which the Extension bundles once as Node 20 ESM through Core's `portable-node` Compiler profile and reuses only on Platforms with a verified install-root contract. The bounded initialize/tools-list smoke runs in both development and production; no Contributor reads secret environment values during build.
+MCP authoring is HTTP-only: authors provide endpoints and secret references. AAPlugin validates declarations and emits platform configuration without connecting, compiling or starting a Server. Local stdio and the Execution SDK have been removed; Hooks and Node Runtime retain the shared Compiler.
 
 ## Source and output ownership
 

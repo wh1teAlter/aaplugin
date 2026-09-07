@@ -14,7 +14,7 @@ const roots: string[] = [];
 
 /** @returns 带一个 structured-origin Asset 的 Package fixture。 */
 async function fixture() {
-  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'aaplugin-report-v1-'));
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'aaplugin-report-'));
   roots.push(root);
   const scope = new BuildSessionScope();
   const sources = new SourceRegistry(scope, root);
@@ -37,12 +37,12 @@ afterEach(async () => {
   await Promise.all(roots.splice(0).map(root => fs.rm(root, { recursive: true, force: true })));
 });
 
-describe('BuildReport schema v1', () => {
+describe('BuildReport', () => {
   it('sorts deterministically and includes structured Asset provenance without bytes', async () => {
     const current = await fixture();
     const input = {
       frameworkVersion: '1.0.0-beta.1', compilerVersion: '1.2.2', success: true,
-      command: 'inspect' as const, mode: 'production' as const, committed: false,
+      command: 'inspect' as const, mode: 'production' as const, publication: 'not-requested' as const,
       components: [
         { kind: 'skill' as const, id: 'z', location: { path: 'src/skills/z/SKILL.md' } },
         { kind: 'command' as const, id: 'a', location: { path: 'src/commands/a.md' } },
@@ -81,7 +81,7 @@ describe('BuildReport schema v1', () => {
     const current = await fixture();
     const report = createBuildReport({
       frameworkVersion: '1.0.0-beta.1', compilerVersion: '1.2.2', success: true,
-      command: 'inspect', mode: 'production', committed: false, components: [], runtimes: [], extensions: [], platforms: [],
+      command: 'inspect', mode: 'production', publication: 'not-requested' as const, components: [], runtimes: [], extensions: [], platforms: [],
       packages: [current.unit], compatibility: [], metadata: [], diagnostics: [], assets: current.assets,
     });
     expect(() => serializeBuildReport({ ...report, unsafe: () => 'secret' } as never)).toThrow('JSON values');
@@ -96,7 +96,7 @@ describe('BuildReport schema v1', () => {
     };
     const report = createBuildReport({
       frameworkVersion: '1.0.0-beta.1', compilerVersion: '1.2.2', success: true,
-      command: 'inspect', mode: 'production', committed: false,
+      command: 'inspect', mode: 'production', publication: 'not-requested' as const,
       components: [component], runtimes: [], extensions: [], platforms: [], packages: [current.unit],
       compatibility: [], metadata: [], diagnostics: [diagnostic], assets: current.assets,
     });

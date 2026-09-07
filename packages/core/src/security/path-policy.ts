@@ -43,7 +43,7 @@ export function safeRelativePath(value: unknown, options: { readonly allowEmpty?
     throw new Error('Relative path must use POSIX separators.');
   if (value.includes('\0'))
     throw new Error('Relative path must not contain NUL bytes.');
-  if (path.posix.isAbsolute(value))
+  if (path.posix.isAbsolute(value) || /^[A-Za-z]:/u.test(value))
     throw new Error('Relative path must not be absolute.');
   /** 原始 segment 逐项拒绝，避免 normalize 静默接受模糊输入。 */
   const segments = value.split('/');

@@ -1,3 +1,4 @@
+import { invokeIntegration, joinAll } from '../services/managed-work.js';
 /** Core 固定生命周期的唯一 BuildSession orchestrator。 */
 import type {
   IntegrationDescription,
@@ -15,7 +16,7 @@ import type {
 import type { CanonicalProject } from '../contracts/components.js';
 import type { PackageUnitSnapshot } from '../contracts/packages.js';
 import type { ProjectRunOptions } from '../contracts/project.js';
-import { commitPackageUnits } from '../output/transaction.js';
+import { commitPackageUnits, ManagedOutputTransactionError } from '../output/transaction.js';
 import { CompatibilityRegistry } from '../package/compatibility.js';
 import { createBuildReport } from '../package/report-builder.js';
 import { discoverCanonicalProject } from '../resources/canonical/provider.js';
@@ -40,8 +41,7 @@ import type { ResolvedKernelConfig, ResolvedPlatform } from '../config/resolver.
 import { compareCodePoints } from '../security/path-policy.js';
 import type { WatchSnapshot } from '../services/watch.js';
 import {
-  createKernelBuildEnvironment,
-  disposeKernelBuildEnvironment,
+  withKernelBuildEnvironment,
   type KernelBuildEnvironment,
 } from './build-environment.js';
 
@@ -51,8 +51,8 @@ export interface KernelBuildSessionInput {
   readonly frameworkVersion: string;
   readonly selection?: readonly string[];
   readonly commit: boolean;
-  /** 配置加载阶段已经创建的 Session 服务；省略时由本函数完整拥有。 */
-  readonly environment?: KernelBuildEnvironment;
+  /** 当前轮次协调器唯一拥有的服务环境。 */
+  readonly environment: KernelBuildEnvironment;
 }
 
 /** 内部执行结果为 DevSession 保留安全 Watch snapshot。 */
@@ -89,18 +89,15 @@ function componentReports(project: CanonicalProject): BuildReport['components'] 
 }
 
 /**
- * 执行 Kernel v2 唯一 one-shot BuildSession state machine。
+ * 执行 Core 唯一 one-shot BuildSession state machine。
  *
  * @param input 已解析配置、选择和事务控制。
  * @returns immutable BuildReport 及 Dev 使用的 Watch snapshot。
  */
-export async function runKernelBuildSession(input: KernelBuildSessionInput): Promise<KernelBuildSessionResult> {
-  /** environment 是否由本次 direct Core 调用创建并负责释放。 */
-  const ownEnvironment = input.environment === undefined;
-  /** 配置 loader 传入的 environment 保证 Config 与 Build 共用一组 Host。 */
-  const environment = input.environment ?? await createKernelBuildEnvironment(input.config.projectRoot);
+export async function executeKernelBuildSession(input: KernelBuildSessionInput): Promise<KernelBuildSessionResult> {
+  const environment = input.environment;
   /** 所有 Host/Registry 只从当前唯一 environment 取得。 */
-  const { assets, compiler, diagnostics, execution, modules, sources, watch, workDirectories } = environment;
+  const { assets, compiler, diagnostics, modules, sources, watch, workDirectories } = environment;
   /** 所有报告集合先以空状态存在，确保任一 Kernel 阶段失败仍可形成报告。 */
   let project: CanonicalProject = Object.freeze({
     metadata: input.config.metadata,
@@ -134,10 +131,7 @@ export async function runKernelBuildSession(input: KernelBuildSessionInput): Pro
   const platformSucceeded = new Set<string>();
   /** Compatibility Registry 必须等 Project Graph 固定后再创建。 */
   let compatibility: ReturnType<CompatibilityRegistry['finalize']> = Object.freeze({ compatibility: Object.freeze([]), metadata: Object.freeze([]) });
-  /** committed 只在 transaction afterSwap close 全部成功后变为 true。 */
-  let committed = false;
-  /** 防止 commit afterSwap 和 finally cleanup 重复关闭。 */
-  let integrationsClosed = false;
+  let publication: BuildReport['publication'] = input.commit ? 'not-published' : 'not-requested';
 
   try {
     try {
@@ -254,8 +248,8 @@ export async function runKernelBuildSession(input: KernelBuildSessionInput): Pro
         }
       });
       /** 聚合只按 Promise 输入槽位读取，不观察完成顺序。 */
-      const [canonical, publicFiles, runtime, discovered] = await Promise.all([
-        canonicalPromise, publicPromise, runtimePromise, Promise.all(discoveredExtensions),
+      const [canonical, publicFiles, runtime, discovered] = await joinAll([
+        canonicalPromise, publicPromise, runtimePromise, joinAll(discoveredExtensions),
       ]);
       /** 唯一 Project Graph 在全部 Resource discover 后一次性冻结。 */
       project = assembleProjectGraph(canonical, publicFiles, runtime);
@@ -263,9 +257,9 @@ export async function runKernelBuildSession(input: KernelBuildSessionInput): Pro
       /** Stage 5 对每个 canonical Component/selected Platform 恰好调用一次 hook。 */
       const components = [...project.commands, ...project.skills, ...project.agents];
       /** 独立验证并行运行，诊断由 Registry 稳定排序。 */
-      await Promise.all(platforms.flatMap(platform => components.map(async (component) => {
+      await joinAll(platforms.flatMap(platform => components.map(async (component) => {
         try {
-          await platform.session.validateComponent?.(Object.freeze({
+          await invokeIntegration(Object.freeze({
             project,
             component,
             diagnostics: diagnostics.service('validate', {
@@ -273,7 +267,7 @@ export async function runKernelBuildSession(input: KernelBuildSessionInput): Pro
               platform: platform.description.id,
               component: { kind: component.kind, id: component.id },
             }),
-          }));
+          }), context => platform.session.validateComponent?.(context));
         } catch {
           reportFailure(diagnostics, 'validate', 'PLATFORM_COMPONENT_VALIDATION_FAILED',
             `Platform "${platform.description.id}" could not validate ${component.kind} "${component.id}".`, {
@@ -285,7 +279,7 @@ export async function runKernelBuildSession(input: KernelBuildSessionInput): Pro
       })));
 
       /** Extension validate 只运行实际发现了作者资源的 State。 */
-      const validated = await Promise.all(discovered.map(async ({ runtime: extension, discovered: state }) => {
+      const validated = await joinAll(discovered.map(async ({ runtime: extension, discovered: state }) => {
         if (state === undefined)
           return undefined;
         try {
@@ -334,7 +328,7 @@ export async function runKernelBuildSession(input: KernelBuildSessionInput): Pro
       }
 
       /** Stage 6 只构建拥有至少一个 consumer 的 Extension。 */
-      const buildResults = await Promise.all(plans.map(async (plan) => {
+      const buildResults = await joinAll(plans.map(async (plan) => {
         if (!plan.requiresBuild)
           return Object.freeze({ plan, status: 'skipped' as const });
         /** runtime 仅用于取得当前 plan 自己的 Session。 */
@@ -348,7 +342,6 @@ export async function runKernelBuildSession(input: KernelBuildSessionInput): Pro
             command: input.config.command,
             mode: input.config.mode,
             compiler: await compiler.service(`extension:${plan.extension.id}`),
-            execution: execution.service(`extension:${plan.extension.id}`),
             assets,
             sources,
             diagnostics,
@@ -384,7 +377,7 @@ export async function runKernelBuildSession(input: KernelBuildSessionInput): Pro
       /** packageResults 保留 Platform 配置槽位，与并发完成顺序无关。 */
       const packageResults = projectFailed
         ? Object.freeze([])
-        : await Promise.all(platforms.map(platform => runPlatformPipeline({
+        : await joinAll(platforms.map(platform => runPlatformPipeline({
             platform,
             project,
             runtime: builtRuntime,
@@ -440,40 +433,13 @@ export async function runKernelBuildSession(input: KernelBuildSessionInput): Pro
         }
       }
     }
-
-    /** validate/inspect 已由 Project 层强制 commit=false；错误报告也绝不进入事务。 */
-    if (input.commit && !diagnostics.hasErrors) {
-      try {
-        await commitPackageUnits(input.config.outDirectory, units, assets, {
-          projectRoot: input.config.projectRoot,
-          scope: input.selection === undefined
-            ? Object.freeze({ type: 'full' as const })
-            : Object.freeze({ type: 'subset' as const, platforms: Object.freeze(selected.map(item => item.definition.id)) }),
-          /** close 属于 swap 后仍可 rollback 的 commit 必要条件。 */
-          afterSwap: async () => {
-            try {
-              await closeIntegrations(initialized, diagnostics, true);
-            } finally {
-              /** stack 已消费，即使 close 失败也不能在 rollback 后重复调用。 */
-              integrationsClosed = true;
-            }
-          },
-        });
-        committed = true;
-      } catch {
-        if (!diagnostics.diagnostics.some(item => item.phase === 'cleanup'))
-          reportFailure(diagnostics, 'transaction', 'TRANSACTION_FAILED', 'Managed output transaction failed.');
-      }
-    }
   } catch {
     reportFailure(diagnostics, 'internal', 'INTERNAL_ERROR', 'The Kernel could not complete the BuildSession.');
   } finally {
-    if (!integrationsClosed) {
-      try {
-        await closeIntegrations(initialized, diagnostics, false);
-      } catch {
-        /** closeIntegrations 已记录每个 cleanup failure。 */
-      }
+    try {
+      await closeIntegrations(initialized, diagnostics);
+    } catch {
+      /** 已逐个记录 close 失败；所有 Session 仍然逆序关闭。 */
     }
   }
 
@@ -494,15 +460,15 @@ export async function runKernelBuildSession(input: KernelBuildSessionInput): Pro
   /** BuildSession 成功同时要求无诊断、全部选中 Platform 成功和必要提交完成。 */
   const success = !diagnostics.hasErrors
     && selected.every(platform => platformSucceeded.has(platform.definition.id))
-    && (!input.commit || committed);
+    && !input.commit;
   /** Report 必须在 capability scope 撤销和 workDir 删除前读取 Asset provenance。 */
-  const report = createBuildReport({
+  const prepared = createBuildReport({
     frameworkVersion: input.frameworkVersion,
     compilerVersion: (await compiler.service('framework:report')).engine.version,
     success,
     command: input.config.command,
     mode: input.config.mode,
-    committed,
+    publication,
     components: componentReports(project),
     runtimes: Object.freeze((project.runtime?.entries ?? []).map(entry => Object.freeze({
       id: entry.id, kind: entry.kind, location: Object.freeze({ path: entry.source.path }),
@@ -519,8 +485,29 @@ export async function runKernelBuildSession(input: KernelBuildSessionInput): Pro
   });
   /** Watch snapshot 在关闭 capability scope 前完成不可变复制。 */
   const watchSnapshot = watch.snapshot();
-  if (ownEnvironment)
-    await disposeKernelBuildEnvironment(environment);
+  if (input.commit && !diagnostics.hasErrors && selected.every(platform => platformSucceeded.has(platform.definition.id))) {
+    try {
+      const transaction = await commitPackageUnits(input.config.outDirectory, units, assets, {
+        projectRoot: input.config.projectRoot,
+        scope: input.selection === undefined
+          ? Object.freeze({ type: 'full' as const })
+          : Object.freeze({ type: 'subset' as const, platforms: Object.freeze(selected.map(item => item.definition.id)) }),
+      });
+      publication = 'published';
+      if (transaction.cleanupFailed)
+        diagnostics.report('cleanup', { code: 'OUTPUT_CLEANUP_FAILED', severity: 'warning', message: 'Published output cleanup will be retried during recovery.' });
+    } catch (error) {
+      publication = error instanceof ManagedOutputTransactionError && error.recoveryRequired ? 'recovery-required' : 'not-published';
+      reportFailure(diagnostics, 'transaction', 'TRANSACTION_FAILED', 'Managed output transaction failed.');
+    }
+  }
+  /** 发布后只装配 Core 已准备的纯数据与事务事实。 */
+  const report = Object.freeze({
+    ...prepared,
+    publication,
+    success: !diagnostics.hasErrors && selected.every(platform => platformSucceeded.has(platform.definition.id)) && (!input.commit || publication === 'published'),
+    diagnostics: diagnostics.diagnostics,
+  });
   return Object.freeze({ report, watch: watchSnapshot });
 }
 
@@ -547,4 +534,9 @@ export function normalizeProjectRunOptions(options: ProjectRunOptions = {}): {
     ...(options.platforms === undefined ? {} : { selection: Object.freeze([...options.platforms]) }),
     commit: command === 'build' && (options.commit ?? true),
   });
+}
+
+/** 已解析配置的内部便利入口，与 Project/Dev 复用同一环境协调器和生命周期。 */
+export function runKernelBuildSession(input: Omit<KernelBuildSessionInput, 'environment'>): Promise<KernelBuildSessionResult> {
+  return withKernelBuildEnvironment(input.config.projectRoot, environment => executeKernelBuildSession({ ...input, environment }));
 }

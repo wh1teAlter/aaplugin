@@ -27,7 +27,7 @@ import type { Project } from '@aaplugin/kit/sdk';
 /**
  * 验证普通作者根入口和可信集成 SDK 使用不同且明确的类型表面。
  */
-export function verifyKernelV2SdkTypes(): void {
+export function verifyKernelSdkTypes(): void {
   type CommunityComponent = { readonly kind: 'community'; readonly body: string };
   /** 第三方 Platform 只从 sdk subpath 创建。 */
   const platform: Platform<Record<string, never>, CommunityComponent> = definePlatform({
@@ -129,7 +129,7 @@ export function verifyKernelV2SdkTypes(): void {
   // @ts-expect-error write lifecycle 不在 generate-only managed Profile 中假装可用。
   const managedWritePlugin: ManagedRolldownPlugin = { name: 'write', writeBundle: () => undefined };
 
-  // @ts-expect-error v1 Platform prepare 已从 v2 contract 删除。
+  // @ts-expect-error Platform contract 不接受已删除的 prepare 字段。
   const oldPlatform: PlatformDefinition = { id: 'old', apiVersion: '1', deliveryType: 'plugin', prepare: () => ({}) };
   // @ts-expect-error Extension identity 已统一为 id，不再使用 name。
   const oldExtension: ExtensionDefinition = { name: 'old', apiVersion: '1', resourceRoots: [], createSession: () => ({}) };
@@ -173,3 +173,9 @@ function declareOrdinaryAssetBoundary(assets: AssetService): void {
     },
   });
 }
+
+// @ts-expect-error Execution SDK was removed in lifecycle API 2.
+import type { ExecutionService as _ExecutionService } from '@aaplugin/kit/sdk';
+// @ts-expect-error HTTP-only MCP cannot describe a local Server.
+const removedMcp: import('@aaplugin/extension-mcp').McpServer = { transport: 'stdio' };
+void removedMcp;

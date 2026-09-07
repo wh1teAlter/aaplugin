@@ -1,8 +1,13 @@
+import { validateCursorPackage } from '../src/package/validator.js';
+import type { DiagnosticInput, ValidatePackageContext } from '@aaplugin/kit/sdk';
+import { Ajv } from 'ajv';
+import addFormats from 'ajv-formats';
 import { createHash } from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { agentReferenceCases } from '../../../test/test/fixtures/plugin-references.js';
 import {
   defineExtension,
   type Extension,
@@ -56,7 +61,7 @@ async function createProject(): Promise<string> {
   return root;
 }
 
-/** 执行只包含 Cursor 的真实 Kernel v2 BuildSession。 */
+/** 执行只包含 Cursor 的真实 Core BuildSession。 */
 async function run(input: {
   readonly root: string;
   readonly platform?: ReturnType<typeof cursor>;
@@ -101,13 +106,11 @@ async function run(input: {
 
 /** 用冻结 Schema 的根字段约束校验生成 Manifest。 */
 function expectSchemaCompatible(manifest: Record<string, unknown>, schema: CursorSchemaFixture): void {
-  expect(schema.additionalProperties).toBe(false);
-  expect(Object.keys(manifest).every(field => Object.hasOwn(schema.properties, field))).toBe(true);
-  expect(schema.required.every(field => Object.hasOwn(manifest, field))).toBe(true);
-  /** namePattern 来自固定官方 Schema，而不是复制生产实现的规则。 */
-  const namePattern = schema.properties.name?.pattern;
-  expect(namePattern).toBeTypeOf('string');
-  expect(String(manifest.name)).toMatch(new RegExp(namePattern!));
+  /** 离线 Draft 7；formats 由固定插件提供，所有 ref 必须在本地 schema 中解析。 */
+  const ajv = new Ajv({ allErrors: true, strict: true, strictTypes: false, validateSchema: true });
+  addFormats.default(ajv);
+  const validate = ajv.compile(schema);
+  expect(validate(manifest), JSON.stringify(validate.errors)).toBe(true);
 }
 
 /** 创建向 Cursor 声明点 add-only 贡献配置和 Asset 的测试 Extension。 */
@@ -209,7 +212,7 @@ describe('Cursor Platform Package API', () => {
     /** report 来自真实 Package lifecycle、候选校验和事务。 */
     const report = await run({ root });
     /** Cursor 官方 Schema 的冻结原始字节。 */
-    const schemaBytes = await fs.readFile(path.join(goldenRoot, 'plugin.schema.json'));
+    const schemaBytes = await fs.readFile(path.join(import.meta.dirname, '../src/package/plugin.schema.json'));
     /** 从冻结 Fixture 解析出的官方 Schema。 */
     const schema = JSON.parse(schemaBytes.toString('utf8')) as CursorSchemaFixture;
     /** output 是 Cursor 主 Plugin 根。 */
@@ -218,7 +221,7 @@ describe('Cursor Platform Package API', () => {
     const manifest = JSON.parse(await fs.readFile(path.join(output, PLUGIN_MANIFEST_PATH), 'utf8')) as Record<string, unknown>;
 
     expect(report.success, JSON.stringify(report.diagnostics, null, 2)).toBe(true);
-    expect(report.committed).toBe(true);
+    expect(report.publication).toBe('published');
     expect(report.compatibility).toEqual(expect.arrayContaining([
       expect.objectContaining({ subject: 'command:release', capability: 'component', level: 'native' }),
       expect.objectContaining({ subject: 'skill:review', capability: 'component', level: 'native' }),
@@ -387,7 +390,7 @@ describe('Cursor Platform Package API', () => {
 
     expect(report.success).toBe(false);
     expect(report.diagnostics).toContainEqual(expect.objectContaining({
-      code: 'CURSOR_EXTENSION_REFERENCE_INVALID', platform: 'cursor', phase: 'platform-validate',
+      code: 'CURSOR_MANIFEST_SCHEMA_INVALID', platform: 'cursor', phase: 'platform-validate',
     }));
 
     /** mcpRoot 验证合法 sidecar 容器中的嵌套 Server 字段。 */
@@ -423,7 +426,7 @@ Do not build.
     /** componentReport 保留 canonical field path。 */
     const componentReport = await run({ root: componentRoot, command: 'validate', commit: false });
     expect(componentReport.diagnostics).toContainEqual(expect.objectContaining({
-      code: 'CURSOR_COMPONENT_FIELD_UNKNOWN', fieldPath: ['platforms', 'cursor', 'raw'],
+      code: 'CURSOR_COMPONENT_FIELD_UNKNOWN', fieldPath: ['platforms', 'cursor'],
     }));
 
     /** httpsRoot 的无凭据 HTTPS logo 不要求候选中存在同名 Asset。 */
@@ -451,5 +454,57 @@ Do not build.
       const report = await run({ root, command: 'validate', platform: cursor({ logo }), commit: false });
       expect(report.diagnostics).toContainEqual(expect.objectContaining({ code, platform: 'cursor', fieldPath: ['logo'] }));
     }
+  });
+});
+
+describe('fixed upstream Cursor schema negatives', () => {
+  it.each([
+    { name: 'valid', keywords: [17] },
+    { name: 'valid', homepage: 'not-a-uri' },
+    { name: 'valid', author: { name: 'Author', email: 'invalid-email' } },
+    { name: 'valid', commands: [42] },
+  ])('rejects upstream-invalid fields: %j', async (manifest) => {
+    const schema = JSON.parse(await fs.readFile(path.join(import.meta.dirname, '../src/package/plugin.schema.json'), 'utf8'));
+    const ajv = new Ajv({ allErrors: true, strict: true, strictTypes: false, validateSchema: true });
+    addFormats.default(ajv);
+    expect(ajv.compile(schema)(manifest)).toBe(false);
+  });
+});
+
+describe('Cursor consumer reference semantics', () => {
+  /** Cursor 官方 schema 接受路径与 glob，存在性仍须命中合格组件。 */
+  const expectedCodes = {
+    'file': undefined,
+    'directory': undefined,
+    'glob': undefined,
+    'empty-glob': 'CURSOR_MANIFEST_REFERENCE_MISSING',
+    'missing-file': 'CURSOR_MANIFEST_REFERENCE_MISSING',
+    'parent-after-glob': 'CURSOR_MANIFEST_REFERENCE_INVALID',
+    'absolute': 'CURSOR_MANIFEST_REFERENCE_INVALID',
+    'drive': 'CURSOR_MANIFEST_REFERENCE_INVALID',
+  } as const;
+
+  it.each(agentReferenceCases)('checks shared candidate $id against Cursor glob semantics', async ({ id, reference, paths }) => {
+    const code = expectedCodes[id];
+    const root = await createProject();
+    await fs.mkdir(path.join(root, '.cursor-plugin'));
+    await fs.writeFile(path.join(root, PLUGIN_MANIFEST_PATH), JSON.stringify({ name: 'fixture', version: '1.0.0', description: 'Fixture.', agents: reference }));
+    const diagnostics: DiagnosticInput[] = [];
+    await validateCursorPackage({
+      command: 'validate', mode: 'production',
+      candidate: { root, unit: { role: 'primary', assets: paths.map(path => ({ path })) } },
+      diagnostics: { report: (input: DiagnosticInput) => diagnostics.push(input) },
+    } as unknown as ValidatePackageContext);
+    if (code === undefined) expect(diagnostics).toEqual([]);
+    else expect(diagnostics).toContainEqual(expect.objectContaining({ code }));
+  });
+
+  it('rejects an upstream-invalid keyword through the production candidate validator', async () => {
+    const root = await createProject();
+    await fs.mkdir(path.join(root, '.cursor-plugin'));
+    await fs.writeFile(path.join(root, PLUGIN_MANIFEST_PATH), JSON.stringify({ name: 'fixture', version: '1.0.0', description: 'Fixture.', keywords: [17] }));
+    const diagnostics: DiagnosticInput[] = [];
+    await validateCursorPackage({ command: 'validate', mode: 'production', candidate: { root, unit: { role: 'primary', assets: [] } }, diagnostics: { report: (input: DiagnosticInput) => diagnostics.push(input) } } as unknown as ValidatePackageContext);
+    expect(diagnostics).toContainEqual(expect.objectContaining({ code: 'CURSOR_MANIFEST_SCHEMA_INVALID' }));
   });
 });

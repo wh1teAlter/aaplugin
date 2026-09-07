@@ -125,25 +125,3 @@ export interface AssetService {
   /** 在 owner grant 和读取上限内复制 Asset 字节。 */
   read(asset: AssetRef, options?: { readonly maxBytes?: number }): Promise<Uint8Array>;
 }
-
-/** Execution Host 的稳定进程结果。 */
-export interface ExecutionResult {
-  readonly status: 'exited' | 'signaled' | 'timed-out' | 'output-limit';
-  readonly exitCode: number | null;
-  readonly signal: string | null;
-  readonly stdout: Uint8Array;
-  readonly stderr: Uint8Array;
-}
-
-/** owner-scoped Node Execution Host 能力。 */
-export interface ExecutionService {
-  /** 在隔离 cwd、最小环境和固定资源上限内执行 Node entry。 */
-  runNode(request: {
-    readonly entry: GeneratedAssetRef;
-    readonly args?: readonly string[];
-    readonly stdin?: Uint8Array | string;
-    readonly timeoutMs: number;
-    readonly maxOutputBytes: number;
-    readonly environment?: Readonly<Record<string, string>>;
-  }): Promise<ExecutionResult>;
-}

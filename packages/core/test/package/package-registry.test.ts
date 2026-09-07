@@ -522,3 +522,17 @@ describe('Package Registry', () => {
     }, current.assets)).rejects.toThrow('not authorized');
   });
 });
+
+it.each([
+  ['A/x.txt', 'a/y.txt'],
+  ['Café/x.txt', 'Café/y.txt'],
+  ['folder/file', 'folder'],
+])('rejects parent spelling and file/directory conflicts in either insertion order: %j', async (left, right) => {
+  const current = await fixture();
+  const asset = await current.assets.service('platform:target').fromBytes({ bytes: 'data', origin: { operation: 'fixture' } });
+  for (const paths of [[left, right], [right, left]]) {
+    expect(() => createBasePackage('target', {
+      documents: [], assets: paths.map(path => ({ path, asset })), compatibility: [], metadata: [],
+    }, current.assets)).toThrow(/collid|conflict/);
+  }
+});

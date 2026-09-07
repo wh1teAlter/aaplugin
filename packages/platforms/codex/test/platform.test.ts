@@ -54,8 +54,6 @@ platforms:
     displayName: Review change
     shortDescription: Review a change
     brandColor: "#10A37F"
-    products:
-      - CODEX
 ---
 Review the implementation.
 `);
@@ -65,7 +63,7 @@ Review the implementation.
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect width="48" height="48" fill="#10A37F"/></svg>\n');
 }
 
-/** 执行一次只包含 Codex 的真实 Kernel v2 BuildSession。 */
+/** 执行一次只包含 Codex 的真实 Core BuildSession。 */
 async function run(input: {
   readonly root: string;
   readonly command?: ConfigCommand;
@@ -212,7 +210,7 @@ describe('Codex Platform Package API', () => {
     const output = path.join(root, 'dist/codex/plugin');
 
     expect(report.success, JSON.stringify(report.diagnostics, null, 2)).toBe(true);
-    expect(report.committed).toBe(true);
+    expect(report.publication).toBe('published');
     expect(report.compatibility).toEqual(expect.arrayContaining([
       expect.objectContaining({ subject: 'skill:review', capability: 'component', level: 'native' }),
       expect.objectContaining({
@@ -329,22 +327,23 @@ Review.
     const root = await temporaryProject();
     await fs.mkdir(path.join(root, 'src/skills/host'), { recursive: true });
     await fs.writeFile(path.join(root, 'src/skills/host/SKILL.md'), '---\ndescription: Host.\n---\nHost.\n');
-    /** hooks 提供最终平台 validator 可接受的 wire schema。 */
+    /** hooks 只贡献 Asset：Codex 从固定路径发现 Hook，Manifest 不接受 hooks 字段。 */
     const hooks = contributionExtension({
-      id: 'hooks-fixture', field: 'hooks', value: './hooks/hooks.json', path: 'hooks/hooks.json',
+      id: 'hooks-fixture', path: 'hooks/hooks.json',
       bytes: '{"hooks":{"SessionStart":[{"hooks":[{"type":"command","command":"node hook.mjs"}]}]}}\n',
     });
     /** mcp 提供固定 manifest 引用目标。 */
     const mcp = contributionExtension({
       id: 'mcp-fixture', field: 'mcpServers', value: './.mcp.json', path: '.mcp.json',
-      bytes: '{"docs":{"url":"https://developers.openai.com/mcp"}}\n',
+      bytes: '{"mcpServers":{"docs":{"url":"https://developers.openai.com/mcp"}}}\n',
     });
     /** valid 验证集中合并和最终引用检查。 */
     const valid = await run({ root, extensions: [hooks, mcp] });
     /** manifest 是 Core codec 序列化后的最终 Document。 */
     const manifest = JSON.parse(await fs.readFile(path.join(root, 'dist/codex/plugin', PLUGIN_MANIFEST_PATH), 'utf8'));
     expect(valid.success, JSON.stringify(valid.diagnostics, null, 2)).toBe(true);
-    expect(manifest).toMatchObject({ hooks: './hooks/hooks.json', mcpServers: './.mcp.json' });
+    expect(manifest.hooks).toBeUndefined();
+    expect(manifest).toMatchObject({ mcpServers: './.mcp.json' });
 
     /** invalidRoot 隔离最终 Hook timeout protocol 错误。 */
     const invalidRoot = await temporaryProject();
@@ -352,7 +351,7 @@ Review.
     await fs.writeFile(path.join(invalidRoot, 'src/skills/host/SKILL.md'), '---\ndescription: Host.\n---\nHost.\n');
     /** invalidHook 的 SessionEnd timeout 超出 Codex 三秒上限。 */
     const invalidHook = contributionExtension({
-      id: 'invalid-hook', field: 'hooks', value: './hooks/hooks.json', path: 'hooks/hooks.json',
+      id: 'invalid-hook', path: 'hooks/hooks.json',
       bytes: '{"hooks":{"SessionEnd":[{"hooks":[{"type":"command","command":"node hook.mjs","timeout":4}]}]}}\n',
     });
     /** invalid 必须在 candidate validator 阶段失败。 */
@@ -475,7 +474,7 @@ Validate.
     /** malformed 的 HTTP headers 不是字符串映射，并包含未确认字段。 */
     const malformed = contributionExtension({
       id: 'invalid-mcp', field: 'mcpServers', value: './.mcp.json', path: '.mcp.json',
-      bytes: '{"docs":{"url":"https://example.com/mcp","http_headers":42,"extra":true}}\n',
+      bytes: '{"mcpServers":{"docs":{"url":"https://example.com/mcp","http_headers":42,"extra":true}}}\n',
     });
     /** report 必须保留 Codex 最终候选 validator 的细粒度诊断。 */
     const report = await run({ root, command: 'validate', extensions: [malformed], commit: false });

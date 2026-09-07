@@ -109,7 +109,7 @@ export function fields(data: Readonly<Record<string, unknown>>, allowed: readonl
     if (field === 'extensions') {
       error(diagnostics, 'COMPONENT_LEGACY_EXTENSIONS', 'Frontmatter extensions is not supported; use platforms.', location, [field]);
     } else if (!accepted.has(field)) {
-      error(diagnostics, 'FRONTMATTER_FIELD_UNKNOWN', `Unknown Frontmatter field "${field}".`, location, [field]);
+      error(diagnostics, 'FRONTMATTER_FIELD_UNKNOWN', 'Frontmatter contains an unknown field.', location, []);
     }
   }
 }
@@ -189,7 +189,7 @@ export function requires(value: unknown, location: string, diagnostics: Diagnost
   const object = value as Record<string, unknown>;
   for (const field of Object.keys(object)) {
     if (field !== 'skills' && field !== 'agents')
-      error(diagnostics, 'COMPONENT_REQUIRES_KIND', `requires.${field} is not supported.`, location, ['requires', field]);
+      error(diagnostics, 'COMPONENT_REQUIRES_KIND', 'requires contains an unsupported dependency kind.', location, ['requires']);
   }
   /** 两种可引用 Component 类型分别解析并保留声明顺序。 */
   const skills = strings(object.skills, ['requires', 'skills'], location, diagnostics);
@@ -208,7 +208,7 @@ export function requires(value: unknown, location: string, diagnostics: Diagnost
  * 递归复制 YAML value 为严格 JSON。
  *
  * @param value 当前值。
- * @param path 字段路径。
+ * @param path 已验证的安全父字段路径；opaque 字段名不进入诊断。
  * @param location 文件路径。
  * @param diagnostics 当前诊断集合。
  * @param ancestors 当前递归祖先。
@@ -242,9 +242,9 @@ function jsonValue(
     if (Array.isArray(value)) {
       /** JSON array 使用新容器逐项规范化。 */
       const result: JsonValue[] = [];
-      for (const [index, item] of value.entries()) {
-        /** index 加入字段路径以生成精确诊断。 */
-        const normalized = jsonValue(item, [...path, String(index)], location, diagnostics, ancestors);
+      for (const item of value) {
+        /** payload 未经 Platform schema 验证，只定位安全父节点。 */
+        const normalized = jsonValue(item, path, location, diagnostics, ancestors);
         if (normalized === undefined)
           return undefined;
         result.push(normalized);
@@ -259,7 +259,7 @@ function jsonValue(
     const result: Record<string, JsonValue> = {};
     for (const field of Object.keys(value).sort()) {
       /** 字段按稳定键序递归复制。 */
-      const normalized = jsonValue((value as Record<string, unknown>)[field], [...path, field], location, diagnostics, ancestors);
+      const normalized = jsonValue((value as Record<string, unknown>)[field], path, location, diagnostics, ancestors);
       if (normalized === undefined)
         return undefined;
       Object.defineProperty(result, field, { value: normalized, enumerable: true, configurable: false, writable: false });
@@ -295,7 +295,7 @@ export function platforms(
   const result: Record<string, Readonly<JsonObject>> = {};
   for (const id of Object.keys(value).sort()) {
     if (!configured.has(id)) {
-      error(diagnostics, 'COMPONENT_PLATFORM_NOT_CONFIGURED', `Component declares unconfigured Platform "${id}".`, location, ['platforms', id]);
+      error(diagnostics, 'COMPONENT_PLATFORM_NOT_CONFIGURED', 'Component declares an unconfigured Platform.', location, ['platforms']);
       continue;
     }
     /** Platform fields 只能是严格 JSON mapping。 */
@@ -321,6 +321,6 @@ export async function rootEntries(
 export function componentId(id: string, location: string, diagnostics: DiagnosticRegistry): boolean {
   if (COMPONENT_ID.test(id))
     return true;
-  error(diagnostics, 'COMPONENT_ID_INVALID', `Component ID "${id}" must use lowercase kebab-case.`, location);
+  error(diagnostics, 'COMPONENT_ID_INVALID', 'Component ID must use lowercase kebab-case.', location);
   return false;
 }

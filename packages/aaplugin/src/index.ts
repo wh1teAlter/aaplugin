@@ -26,7 +26,7 @@ export function defineConfig<const T extends UserConfigExport>(config: T): T {
 /**
  * 把已经规范化的 BuildReport 序列化为稳定 JSON 文档。
  *
- * @param report Kernel v2 构建报告。
+ * @param report Core 构建报告。
  * @returns 两空格缩进且以单个换行结尾的 JSON。
  */
 export function serializeBuildReport(report: BuildReport): string {

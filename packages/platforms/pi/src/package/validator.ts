@@ -1,6 +1,6 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
-import type { JsonValue, ValidatePackageContext } from '@aaplugin/kit/sdk';
+import { isSafePluginReference, packageDirectoryExists, packageFileExists, type JsonValue, type ValidatePackageContext } from '@aaplugin/kit/sdk';
 import { PACKAGE_MANIFEST_PATH } from './manifest.js';
 
 /** Pi validator 只消费 SDK 的最终 Package candidate Context。 */
@@ -29,15 +29,9 @@ function report(context: PlatformValidateContext, code: string, message: string)
 
 /** @returns 安全 package-root POSIX 引用对应的 Asset path。 */
 function packageAssetPath(value: string): string | undefined {
-  if (!value.startsWith('./') || value.includes('\\') || value.includes('\0'))
+  if (!isSafePluginReference(value) || /[*?[\]{}!]/u.test(value))
     return undefined;
-  /** relative 不允许空、dot、parent 或 glob segment。 */
-  const relative = value.slice(2).replace(/\/+$/u, '');
-  /** segments 用于精确拒绝目录逃逸和 AAPlugin 未生成的 glob 语义。 */
-  const segments = relative.split('/');
-  if (relative.length === 0 || segments.some(segment => segment === '' || segment === '.' || segment === '..' || /[*?[\]{}!]/u.test(segment)))
-    return undefined;
-  return relative;
+  return value.slice(2).replace(/\/$/u, '');
 }
 
 /** 校验一个 Pi discovery 数组安全且能在最终 Package 中找到资源。 */
@@ -58,7 +52,7 @@ function validateDiscoveryPaths(
       report(context, 'PI_DISCOVERY_PATH_INVALID', `pi.${field} contains an unsafe package-root path.`);
       continue;
     }
-    if (![...assets].some(asset => asset === target || asset.startsWith(`${target}/`)))
+    if (!packageFileExists(assets, target) && !packageDirectoryExists(assets, target))
       report(context, 'PI_DISCOVERY_PATH_MISSING', `pi.${field} references a missing package resource.`);
   }
 }
@@ -77,7 +71,7 @@ function validateGalleryReference(
   /** local 是 image 可使用的 package 内静态资源引用。 */
   const local = packageAssetPath(value);
   if (local !== undefined) {
-    if (field === 'video' || !assets.has(local))
+    if (field === 'video' || !packageFileExists(assets, local))
       report(context, 'PI_GALLERY_REFERENCE_INVALID', `pi.${field} does not reference a supported package resource.`);
     return;
   }
@@ -114,7 +108,7 @@ export async function validatePiPackage(context: PlatformValidateContext): Promi
   /** field 遍历用于拒绝 workspace/private/dependency 字段泄漏。 */
   for (const field of Object.keys(manifest)) {
     if (!PACKAGE_FIELDS.has(field))
-      report(context, 'PI_PACKAGE_FIELD_UNKNOWN', `Unknown generated Pi package field "${field}".`);
+      report(context, 'PI_PACKAGE_FIELD_UNKNOWN', 'Generated configuration contains an unsupported field or event.');
   }
   if (Object.hasOwn(manifest, 'private') || Object.hasOwn(manifest, 'workspaces'))
     report(context, 'PI_PACKAGE_WORKSPACE_LEAK', 'Pi delivery package must not contain private or workspaces.');
@@ -134,7 +128,7 @@ export async function validatePiPackage(context: PlatformValidateContext): Promi
   /** field 遍历拒绝任意 package loader 配置或未知执行入口。 */
   for (const field of Object.keys(manifest.pi)) {
     if (!PI_FIELDS.has(field))
-      report(context, 'PI_DISCOVERY_FIELD_UNKNOWN', `Unknown generated Pi discovery field "${field}".`);
+      report(context, 'PI_DISCOVERY_FIELD_UNKNOWN', 'Generated configuration contains an unsupported field or event.');
   }
   for (const field of ['skills', 'prompts', 'extensions', 'themes'] as const) {
     if (manifest.pi[field] !== undefined)

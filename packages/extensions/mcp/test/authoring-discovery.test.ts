@@ -17,6 +17,7 @@ describe('MCP Extension authoring and discovery', () => {
     expect(() => mcp({ include: ['Not-Kebab'] })).toThrow('lowercase kebab-case');
     expect(() => mcp({ include: ['mcp-é'] })).toThrow('lowercase kebab-case');
     expect(() => mcp({ unknown: true } as never)).toThrow('Unknown MCP option');
+    expect(() => mcp({ compile: {} } as never)).toThrow('Unknown MCP option');
 
     /** include 只选择远程 Server 的真实工程。 */
     const root = await createProject({ mcpOptions: `{ include: ['docs'] }` });
@@ -25,7 +26,7 @@ describe('MCP Extension authoring and discovery', () => {
     expect(result.success).toBe(true);
     await expect(fs.access(path.join(root, 'dist/codex/plugin/mcp/local-tools/server.mjs'))).rejects.toThrow();
     expect(JSON.parse(await fs.readFile(path.join(root, 'dist/codex/plugin/.mcp.json'), 'utf8')))
-      .toHaveProperty('docs.url', 'https://mcp.example.com/mcp');
+      .toHaveProperty('mcpServers.docs.url', 'https://mcp.example.com/mcp');
   });
 
   it('uses locale-independent code-unit ordering for deterministic internal maps', () => {

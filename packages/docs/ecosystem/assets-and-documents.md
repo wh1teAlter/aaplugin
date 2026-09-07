@@ -21,4 +21,4 @@ add-only merge 不提供 replace、remove、数组 append 或深度覆盖。两�
 
 Platform `finalizePackage()` 为集中合并后的 snapshot 决定主 Package 身份并可追加自己的 Asset。Core 自动保留所有继承 Asset 的 owner、mode、size、hash 和 origin。主 Package 物化并通过 `validatePackage()` 后，Platform 才能派生可选 Distribution；Distribution 也要单独物化和校验。
 
-所有所选 Package Unit 都通过后，Core 才按锁 → 恢复 → stage → 校验 → transaction/backup → swap → cleanup 提交托管 `dist`。任何失败保留上一份完整输出。
+所有所选 Package Unit 都通过后，Core 才按锁 → 恢复 → stage → 校验 → transaction/backup → swap → cleanup 提交托管 `dist`。发布前失败或成功回滚保留旧输出；回滚失败报告 recovery-required。发布后清理失败只追加 warning，不能把已发布报告改成失败。

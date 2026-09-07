@@ -22,5 +22,5 @@
 | Distribution | 只有 primary Package candidate 通过 Platform 校验后才能派生的可选 Package。 |
 | Package candidate | Core 在临时根物化并传给 `validatePackage()` 的精确 Package 文件树。 |
 | Compatibility | Platform/resource/capability tuple，等级为 `native`、`transform`、`degraded` 或 `unsupported`。 |
-| BuildReport | 稳定 schema-v3 结果，包含 Project、Package、Asset provenance、兼容性、metadata、Platform 状态和诊断。 |
+| BuildReport | 稳定构建结果，包含 Project、Package、Asset provenance、兼容性、metadata、Platform 状态和诊断。 |
 | 托管输出 | 针对选中 Platform 集合进行事务整体替换的配置输出根。 |

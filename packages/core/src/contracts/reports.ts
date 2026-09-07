@@ -119,7 +119,7 @@ export interface Diagnostic extends DiagnosticInput {
   readonly related?: readonly SourceLocation[];
 }
 
-/** AAPlugin 唯一公开构建报告。 */
+/** AAPlugin 唯一公开构建报告；beta 期间允许调整字段而不提升 schemaVersion。 */
 export interface BuildReport {
   readonly schemaVersion: 1;
   readonly framework: { readonly name: 'aaplugin'; readonly version: string };
@@ -127,7 +127,7 @@ export interface BuildReport {
   readonly success: boolean;
   readonly command: ConfigCommand;
   readonly mode: BuildMode;
-  readonly committed: boolean;
+  readonly publication: 'not-requested' | 'not-published' | 'published' | 'recovery-required';
   readonly components: readonly ComponentReport[];
   readonly runtimes: readonly RuntimeReport[];
   readonly extensions: readonly ExtensionReport[];

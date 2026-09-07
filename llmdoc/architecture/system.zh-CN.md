@@ -34,20 +34,20 @@ config load/resolve
 → optional Distribution create/validate
 → compatibility 与 metadata finalize
 → aggregate materialization validate
-→ managed output transaction
 → reverse Session close
+→ report/watch preparation
+→ managed output transaction
 ```
 
-Core 是唯一调度者。各 Platform 的 Package pipeline 相互隔离；稳定 Registry 使诊断和报告不依赖并发完成顺序。所有已初始化 Session 在成功或失败后都恰好逆序关闭一次，`close` 只收到脱敏结果摘要。
+Core 是唯一调度者。各 Platform 的 Package pipeline 相互隔离；稳定 Registry 使诊断和报告不依赖并发完成顺序。所有已初始化 Session 在成功或失败后都恰好逆序关闭一次，`close` 在发布前执行，只收到冻结的 reason 与可选脱敏失败摘要。每个回调结束后撤销 SDK 授权并排空已启动操作，再交回 Core。
 
 ## Core Service 所有权
 
-Core 独占物理文件系统和进程能力：
+Core 独占受管文件系统和编译能力：
 
 - `SourceRegistry` 在路径、类型、symlink、大小写和 Unicode 校验后签发 owner-scoped `SourceFileRef`/`SourceDirectoryRef`；
 - `ModuleHost` 执行可信 TypeScript/JavaScript 配置与 descriptor，并把模块图登记到 dev；
-- `CompilerHost` 是唯一 Rolldown owner。`portable-node` 为 Hooks、本地 MCP 和内建 Runtime 提供框架契约，`managed-rolldown` 向集成暴露受限 Rolldown 能力；
-- `ExecutionHost` 只运行当前 Session 生成的 Node Asset，并限制输入、输出、超时、cwd 和环境；
+- `CompilerHost` 是唯一 Rolldown owner。`portable-node` 为 Hooks 和内建 Runtime 提供框架契约，`managed-rolldown` 向集成暴露受限 Rolldown 能力；
 - `AssetRegistry` 签发 Source、Generated、Bytes Asset，执行授权，并记录 mode、hash、size、owner 和结构化 origin；
 - `WatchRegistry`、Package candidate materializer、compatibility registry 和输出事务保持 Core-only。
 
@@ -85,7 +85,7 @@ Core 先验证全部 Contribution，再执行一次确定性 add-only merge。Do
 
 Package candidate 只在 Core 临时根中物化，因此 Platform 校验看到的就是最终将安装的文件树。Distribution 继承已验证 primary Asset 的身份；只有 Platform 显式签发新 Asset 时才能增加内容。
 
-Schema version 3 `BuildReport` 包含 Component、Runtime、Extension、Platform 状态、Package、Asset provenance、兼容性、metadata disposition 和精确阶段诊断。由 Component contribution 决定的生成 Asset 和 finalization Document 可以记录稳定的 contributor owner/subject provenance；报告不包含字节、时间戳、环境值、工程绝对路径或临时根。
+`BuildReport` 包含 Component、Runtime、Extension、Platform 状态、Package、Asset provenance、兼容性、metadata disposition 和精确阶段诊断。由 Component contribution 决定的生成 Asset 和 finalization Document 可以记录稳定的 contributor owner/subject provenance；报告不包含字节、时间戳、环境值、工程绝对路径或临时根。
 
 托管输出事务把选中 Platform 集合作为一次整体替换：
 
@@ -93,6 +93,6 @@ Schema version 3 `BuildReport` 包含 Component、Runtime、Extension、Platform
 lock → recover → stage → validate → backup → swap → cleanup
 ```
 
-任一失败都保留上一份完整输出。`DevSession` 由 Core 独占：同时只有一个 active round，快速变化合并为 pending，最新模块/来源图会被重新协调；失败保留最后成功输出，关闭或进程信号会安全 drain。
+发布前失败保留旧输出；回滚失败报告 recovery-required。BuildReport publication 区分 not-requested、not-published、published 和 recovery-required；发布后清理失败只追加 warning，Dev Watch 健康事件独立报告。`DevSession` 由 Core 独占：同时只有一个 active round，快速变化合并为 pending，最新模块/来源图会被重新协调；失败保留最后成功输出，关闭或进程信号会安全 drain。
 
 固定 transaction lock record 通过 no-replace hard link 完整发布。短生命周期的 lock metadata 操作由唯一 PID/token guard intent 串行化，因此 stale recovery 不会 rename 首次读取后出现的活跃 replacement；dead guard 使用永不复用的精确 identity 回收。stale recovery 还会同时比较 inode/content metadata 与字节。本 schema-3 协议不承诺和 pre-schema-3 beta 进程并发构建时的 lock 互操作。

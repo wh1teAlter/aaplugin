@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createProject, runProject } from './fixture.js';
 
 describe('MCP Extension discovery validation', () => {
-  it('enforces production URL, value-source, entry, and include safety', async () => {
+  it('enforces production URL, value-source, retired transport, and include safety', async () => {
     /** 使用 HTTP、非法认证和值来源的远程定义。 */
     const remoteRoot = await createProject({
       local: false,
@@ -36,10 +36,10 @@ describe('MCP Extension discovery validation', () => {
     /** 入口边界验证必须在 Bundle 之前失败。 */
     const local = await runProject({ cwd: localRoot, command: 'validate', mode: 'production' });
     expect(local.success).toBe(false);
-    expect(local.diagnostics).toContainEqual(expect.objectContaining({ code: 'MCP_ENTRY_ESCAPE' }));
+    expect(local.diagnostics).toContainEqual(expect.objectContaining({ code: 'MCP_TRANSPORT_UNSUPPORTED' }));
   });
 
-  it('enforces exact transport, auth, URL, and stdio entry variants', async () => {
+  it('enforces exact HTTP fields, auth and URL variants', async () => {
     /** HTTP 不能携带 stdio 字段，none auth 不能携带 bearer 字段。 */
     const httpRoot = await createProject({
       local: false,
@@ -48,12 +48,13 @@ describe('MCP Extension discovery validation', () => {
     /** 跨判别分支字段必须在 Extension validate 阶段失败。 */
     const http = await runProject({ cwd: httpRoot, command: 'validate', mode: 'production' });
     expect(http.success).toBe(false);
-    expect(http.diagnostics.filter(diagnostic => diagnostic.code === 'MCP_FIELD_UNKNOWN').length).toBeGreaterThanOrEqual(3);
+    expect(http.diagnostics.filter(diagnostic => diagnostic.code === 'MCP_FIELD_UNKNOWN').length).toBeGreaterThanOrEqual(1);
 
     /** bearer 与 oauth 认证分支各自拒绝另一分支的字段。 */
     for (const auth of [
       `{ type: 'bearer', env: 'TOKEN', scopes: ['docs:read'] }`,
       `{ type: 'oauth', scopes: ['docs:read'], env: 'TOKEN' }`,
+      `{ type: 'none', 'sk-review-private-example': true }`,
     ]) {
       /** 当前认证分支交叉字段的独立 HTTP fixture。 */
       const authRoot = await createProject({
@@ -64,6 +65,8 @@ describe('MCP Extension discovery validation', () => {
       const authResult = await runProject({ cwd: authRoot, command: 'validate', mode: 'production' });
       expect(authResult.success).toBe(false);
       expect(authResult.diagnostics).toContainEqual(expect.objectContaining({ code: 'MCP_FIELD_UNKNOWN' }));
+      expect(authResult.diagnostics).toContainEqual(expect.objectContaining({ code: 'MCP_FIELD_UNKNOWN', fieldPath: ['auth'] }));
+      expect(JSON.stringify(authResult)).not.toContain('sk-review-private-example');
     }
 
     /** stdio 不能携带 HTTP 字段或任何 HTTP auth。 */
@@ -74,7 +77,7 @@ describe('MCP Extension discovery validation', () => {
     /** 顶层 transport exact union 不依赖 TypeScript 静态检查。 */
     const stdio = await runProject({ cwd: stdioRoot, command: 'validate', mode: 'production' });
     expect(stdio.success).toBe(false);
-    expect(stdio.diagnostics.filter(diagnostic => diagnostic.code === 'MCP_FIELD_UNKNOWN').length).toBeGreaterThanOrEqual(3);
+    expect(stdio.diagnostics).toContainEqual(expect.objectContaining({ code: 'MCP_TRANSPORT_UNSUPPORTED' }));
 
     /** development 也只允许 HTTPS 或 loopback HTTP，不能放行其他 scheme。 */
     const schemeRoot = await createProject({ local: false, remote: `{ transport: 'http', url: 'ftp://localhost/mcp' }` });
@@ -82,23 +85,10 @@ describe('MCP Extension discovery validation', () => {
     const scheme = await runProject({ cwd: schemeRoot, command: 'validate', mode: 'development' });
     expect(scheme.diagnostics).toContainEqual(expect.objectContaining({ code: 'MCP_URL_INVALID' }));
 
-    /** 文档化的 canonical entry 和 development loopback URL 都合法。 */
-    const validRoot = await createProject({ remote: `{ transport: 'http', url: 'http://127.0.0.1:3000/mcp' }`, local: `{ transport: 'stdio', entry: 'server.ts' }` });
-    /** validate 不执行 stdio smoke，但应完整通过作者 schema。 */
+    /** development loopback URL 合法。 */
+    const validRoot = await createProject({ remote: `{ transport: 'http', url: 'http://127.0.0.1:3000/mcp' }` });
+    /** validate 只验证声明，不连接 loopback 服务。 */
     const valid = await runProject({ cwd: validRoot, command: 'validate', mode: 'development' });
     expect(valid.success).toBe(true);
-
-    /** dot、空 segment、反斜线和父目录 spelling 都不能被静默 normalize。 */
-    for (const entry of ['./server.ts', '.', 'nested//server.ts', 'nested\\server.ts', '../server.ts', '/server.ts']) {
-      /** 每个非法 spelling 使用独立工程，避免诊断相互掩盖。 */
-      const root = await createProject({ remote: false, local: `{ transport: 'stdio', entry: ${JSON.stringify(entry)} }` });
-      /** 路径语法错误必须与真实缺失文件区分。 */
-      const result = await runProject({ cwd: root, command: 'validate', mode: 'production' });
-      expect(result.success).toBe(false);
-      expect(result.diagnostics).toContainEqual(expect.objectContaining({
-        code: entry.startsWith('/') || entry.includes('../') ? 'MCP_ENTRY_ESCAPE' : 'MCP_ENTRY_INVALID',
-      }));
-      expect(result.diagnostics).not.toContainEqual(expect.objectContaining({ code: 'MCP_ENTRY_MISSING' }));
-    }
   });
 });

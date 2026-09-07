@@ -286,22 +286,7 @@ export default {
 } satisfies McpServer;
 ```
 
-Local stdio server:
-
-```ts
-// src/mcp/local-tools/mcp.ts
-import type { McpServer } from '@aaplugin/extension-mcp';
-
-export default {
-  transport: 'stdio',
-  entry: 'server.ts',
-  env: { API_TOKEN: { env: 'LOCAL_API_TOKEN' } },
-} satisfies McpServer;
-```
-
-For local MCP, you provide a complete stdio MCP implementation in `server.ts`; AAPlugin bundles it for Node 20 ESM. Both development and production builds reject unresolved runtime dynamic imports, start the bundle with only declared literal environment values, and require a bounded `initialize → initialized → tools/list` smoke test to pass. No mode branch or cache bypasses this protocol check. Referenced secret values are never read. For HTTP MCP, you declare the remote endpoint and auth/header references—there is no local server implementation to provide. Production HTTP endpoints require HTTPS; development permits loopback HTTP.
-
-Claude Code, Codex, and OpenCode support both remote HTTP and bundled local stdio. Cursor and Antigravity support remote HTTP only; Pi reports MCP unsupported. See the [complete compatibility matrix](./llmdoc/reference/conversion-matrix.md).
+MCP supports HTTP declarations only. AAPlugin validates URLs, authentication, headers and environment references, then emits target configuration. Builds never connect to the endpoint, resolve secret values, compile a Server or run it. Legacy stdio descriptors and MCP compile options are rejected; external command/args stdio is also unsupported. Production requires HTTPS; development permits loopback HTTP. Claude Code, Codex, Cursor, Antigravity and OpenCode support HTTP; Pi reports unsupported.
 
 ## Built-in Node Runtime
 
@@ -368,7 +353,7 @@ Exit codes are `0` success, `1` project/build failure, `2` CLI usage or internal
 The repository includes two private, repository-only workspaces beside the publishable packages:
 
 - `packages/docs` is a VitePress site with task-oriented Guide, Config, Platform, Extension, Ecosystem, Playground, and Resource sections. TypeDoc regenerates API pages and the sidebar for all nine public package root entries before every docs dev/build.
-- `packages/playground` is a domain-neutral six-Platform/Hooks/MCP/Node Runtime capability template. It validates canonical Commands, Skill auxiliary files, Agents, all portable Hook events, HTTP and local MCP, portable Node runtime delivery, Public files, and Claude Code/Codex Marketplaces without implementing product-specific behavior.
+- `packages/playground` is a domain-neutral six-Platform/Hooks/MCP/Node Runtime capability template. It validates canonical Commands, Skill auxiliary files, Agents, all portable Hook events, HTTP MCP declarations, portable Node runtime delivery, Public files, and Claude Code/Codex Marketplaces without implementing product-specific behavior.
 
 ```bash
 pnpm run docs:dev       # generate API pages, then start VitePress

@@ -57,7 +57,7 @@ function extensionDefinition(overrides: Record<string, unknown> = {}) {
 }
 
 describe('Integration definition contract', () => {
-  it('keeps API version one while branding and freezing complete Platform definitions', () => {
+  it('keeps the beta API version while branding and freezing complete Platform definitions', () => {
     /** 调用方仍持有并将在工厂返回后修改的 options。 */
     const options = { marketplace: { states: ['AVAILABLE'] } };
     /** 共享工厂生成的最终 Platform。 */
@@ -104,7 +104,7 @@ describe('Integration definition contract', () => {
     const forged = Object.freeze(platformDefinition());
 
     expect(isPlatform(forged)).toBe(false);
-    expect(() => definePlatform(platformDefinition({ apiVersion: '2' }) as never)).toThrow('Unsupported Platform API version');
+    expect(() => definePlatform(platformDefinition({ apiVersion: '999' }) as never)).toThrow('Unsupported Platform API version');
     expect(() => definePlatform(platformDefinition({ id: 'Third Party' }) as never)).toThrow('lowercase kebab-case');
     expect(() => definePlatform(platformDefinition({ capabilities: { nodeRuntime: { target: 'node18' } } }) as never)).toThrow('Node 20 ESM');
   });
@@ -161,7 +161,7 @@ describe('Integration definition contract', () => {
     const forged = Object.freeze(extensionDefinition());
 
     expect(isExtension(forged)).toBe(false);
-    expect(() => defineExtension(extensionDefinition({ apiVersion: '2' }) as never)).toThrow('Unsupported Extension API version');
+    expect(() => defineExtension(extensionDefinition({ apiVersion: '999' }) as never)).toThrow('Unsupported Extension API version');
     expect(() => defineExtension(extensionDefinition({ resourceRoots: ['hooks', 'hooks'] }) as never)).toThrow('duplicates');
     expect(() => defineExtension(extensionDefinition({ resourceRoots: ['nested/root'] }) as never)).toThrow('lowercase kebab-case');
     expect(() => defineExtension(extensionDefinition({ dependsOn: ['other'] }) as never)).toThrow('Unknown Extension definition field');

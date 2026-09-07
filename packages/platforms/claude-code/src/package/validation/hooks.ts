@@ -134,7 +134,7 @@ function validateHookHandler(
   const fields = HOOK_HANDLER_FIELDS[type]!;
   for (const field of Object.keys(value)) {
     if (!fields.has(field))
-      report(context, 'CLAUDE_HOOK_HANDLER_FIELD_UNKNOWN', `Unknown Claude Code ${type} Hook field "${field}".`, [...fieldPath, field]);
+      report(context, 'CLAUDE_HOOK_HANDLER_FIELD_UNKNOWN', 'Generated configuration contains an unsupported field or event.', fieldPath);
   }
   /** 当前 Handler 类型要求提供的全部非空字符串目标字段。 */
   const requiredFields = type === 'command'
@@ -220,7 +220,7 @@ function validateHookEvents(
     /** 当前事件在最终配置中的稳定字段路径。 */
     const eventPath = [...fieldPath, event];
     if (!HOOK_EVENTS.has(event)) {
-      report(context, 'CLAUDE_HOOK_EVENT_UNKNOWN', `Unknown Claude Code Hook event "${event}".`, eventPath);
+      report(context, 'CLAUDE_HOOK_EVENT_UNKNOWN', 'Generated configuration contains an unsupported field or event.', eventPath.slice(0, -1));
       continue;
     }
     if (!Array.isArray(groups) || groups.length === 0) {
@@ -237,7 +237,7 @@ function validateHookEvents(
       }
       for (const field of Object.keys(groupValue)) {
         if (!HOOK_GROUP_FIELDS.has(field))
-          report(context, 'CLAUDE_HOOK_GROUP_FIELD_UNKNOWN', `Unknown Claude Code Hook group field "${field}".`, [...groupPath, field]);
+          report(context, 'CLAUDE_HOOK_GROUP_FIELD_UNKNOWN', 'Generated configuration contains an unsupported field or event.', groupPath);
       }
       if (groupValue.matcher !== undefined)
         validateHookMatcher(context, groupValue.matcher, [...groupPath, 'matcher']);
@@ -272,7 +272,7 @@ export function validateHookConfig(
   }
   for (const field of Object.keys(value)) {
     if (!HOOK_CONFIG_FIELDS.has(field))
-      report(context, 'CLAUDE_HOOK_CONFIG_FIELD_UNKNOWN', `Unknown Claude Code Hook config field "${field}".`, [...fieldPath, field]);
+      report(context, 'CLAUDE_HOOK_CONFIG_FIELD_UNKNOWN', 'Generated configuration contains an unsupported field or event.', fieldPath);
   }
   if (value.description !== undefined
     && (typeof value.description !== 'string' || value.description.trim().length === 0)) {

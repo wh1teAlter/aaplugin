@@ -11,15 +11,12 @@ import {
   type PlatformComponentValidationContext,
   type SkillComponent,
 } from '@aaplugin/kit/sdk';
-import { CODEX_BRAND_COLOR_PATTERN, CODEX_SKILL_PRODUCTS } from './protocol.js';
+import { CODEX_BRAND_COLOR_PATTERN } from './protocol.js';
 
 /** Codex Skill `agents/openai.yaml` 允许配置的 Component 专属字段。 */
 const COMPONENT_FIELDS = new Set([
-  'displayName', 'shortDescription', 'iconSmall', 'iconLarge', 'brandColor', 'defaultPrompt', 'products',
+  'displayName', 'shortDescription', 'iconSmall', 'iconLarge', 'brandColor', 'defaultPrompt',
 ]);
-
-/** Codex Skill 元数据允许声明的产品范围。 */
-const PRODUCTS = new Set<string>(CODEX_SKILL_PRODUCTS);
 
 /** 三类 canonical Component 的联合视图。 */
 type Component = CommandComponent | SkillComponent | AgentComponent;
@@ -44,7 +41,6 @@ interface OpenAiSkillMetadata {
     readonly default_prompt?: string;
   };
   readonly policy?: {
-    readonly products?: readonly ('CHAT' | 'CODEX')[];
     readonly allow_implicit_invocation?: false;
   };
 }
@@ -58,11 +54,6 @@ export interface CodexComponentPackage {
 /** @returns 值是否为非空字符串。 */
 function isNonEmptyString(value: unknown): value is string {
   return typeof value === 'string' && value.trim().length > 0;
-}
-
-/** @returns 值是否为不含重复项的非空字符串数组。 */
-function isUniqueStringArray(value: unknown): value is readonly string[] {
-  return Array.isArray(value) && value.every(isNonEmptyString) && new Set(value).size === value.length;
 }
 
 /** @returns Skill 内部资源路径是否安全。 */
@@ -90,8 +81,8 @@ export function validateCodexComponent(context: PlatformComponentValidationConte
     if (!COMPONENT_FIELDS.has(field)) {
       context.diagnostics.report({
         code: 'CODEX_COMPONENT_FIELD_UNKNOWN', severity: 'error',
-        message: `Unknown Codex ${context.component.kind} field "${field}".`,
-        fieldPath: ['platforms', 'codex', field],
+        message: 'Platform Component contains an unsupported field.',
+        fieldPath: ['platforms', 'codex'],
       });
     }
   }
@@ -106,10 +97,6 @@ export function validateCodexComponent(context: PlatformComponentValidationConte
   if (fields.brandColor !== undefined
     && (!isNonEmptyString(fields.brandColor) || !CODEX_BRAND_COLOR_PATTERN.test(fields.brandColor))) {
     fieldError(context, 'brandColor', 'brandColor must be a six-digit hexadecimal color.');
-  }
-  if (fields.products !== undefined
-    && (!isUniqueStringArray(fields.products) || fields.products.some(product => !PRODUCTS.has(product)))) {
-    fieldError(context, 'products', 'products must contain CHAT, CODEX, or both without duplicates.');
   }
 }
 
@@ -169,13 +156,8 @@ function skillMetadata(
   const fields = codexFields(component);
   if (allowImplicitInvocation && Object.keys(fields).length === 0)
     return undefined;
-  /** policy 仅在产品范围或隐式调用限制实际存在时生成。 */
-  const policy = fields.products !== undefined || !allowImplicitInvocation
-    ? {
-        ...(fields.products === undefined ? {} : { products: fields.products as readonly ('CHAT' | 'CODEX')[] }),
-        ...(allowImplicitInvocation ? {} : { allow_implicit_invocation: false as const }),
-      }
-    : undefined;
+  /** policy 仅在隐式调用限制实际存在时生成。 */
+  const policy = allowImplicitInvocation ? undefined : { allow_implicit_invocation: false as const };
   return {
     interface: {
       display_name: fields.displayName as string | undefined ?? generatedId,

@@ -49,7 +49,7 @@ Review code.
 `);
 }
 
-/** 执行只包含 OpenCode 的真实 Kernel v2 BuildSession。 */
+/** 执行只包含 OpenCode 的真实 Core BuildSession。 */
 async function run(input: {
   readonly root: string;
   readonly platform?: ReturnType<typeof openCode>;
@@ -505,7 +505,7 @@ Do not build.
     /** report 应保留 canonical namespace fieldPath。 */
     const report = await run({ root, command: 'validate', commit: false });
     expect(report.diagnostics).toContainEqual(expect.objectContaining({
-      code: 'OPENCODE_COMPONENT_FIELD_UNKNOWN', fieldPath: ['platforms', 'opencode', 'raw'],
+      code: 'OPENCODE_COMPONENT_FIELD_UNKNOWN', fieldPath: ['platforms', 'opencode'],
     }));
   });
 });

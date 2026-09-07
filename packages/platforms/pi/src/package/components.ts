@@ -32,8 +32,8 @@ export function validatePiComponent(context: PlatformComponentValidationContext)
       context.diagnostics.report({
         code: 'PI_COMPONENT_FIELD_UNKNOWN',
         severity: 'error',
-        message: `Unknown Pi ${context.component.kind} field "${field}".`,
-        fieldPath: ['platforms', 'pi', field],
+        message: 'Platform Component contains an unsupported field.',
+        fieldPath: ['platforms', 'pi'],
       });
     }
   }

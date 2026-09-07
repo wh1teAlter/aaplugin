@@ -56,7 +56,7 @@ Review code.
   await fs.writeFile(path.join(root, 'public/assets/cover.png'), Buffer.from([137, 80, 78, 71]));
 }
 
-/** 执行只包含 Pi 的真实 Kernel v2 BuildSession。 */
+/** 执行只包含 Pi 的真实 Core BuildSession。 */
 async function run(input: {
   readonly root: string;
   readonly platform?: ReturnType<typeof pi>;
@@ -384,7 +384,7 @@ Invalid.
     /** fieldReport 必须保留 canonical namespace 的准确 fieldPath。 */
     const fieldReport = await run({ root: fieldRoot, command: 'validate', commit: false });
     expect(fieldReport.diagnostics).toContainEqual(expect.objectContaining({
-      code: 'PI_COMPONENT_FIELD_UNKNOWN', fieldPath: ['platforms', 'pi', 'raw'],
+      code: 'PI_COMPONENT_FIELD_UNKNOWN', fieldPath: ['platforms', 'pi'],
     }));
   });
 

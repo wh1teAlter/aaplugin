@@ -1,3 +1,4 @@
+import { joinAll } from '../../services/managed-work.js';
 import type {
   AgentComponent,
   CanonicalProject,
@@ -110,7 +111,7 @@ export async function discoverCanonicalProject(options: CanonicalProviderOptions
   /** configured Set 只用于拒绝未安装 Platform namespace。 */
   const configured = new Set(options.platformIds);
   /** 三类互相独立的来源并行扫描，最终诊断由 Registry 排序。 */
-  const [discoveredCommands, discoveredSkills, discoveredAgents] = await Promise.all([
+  const [discoveredCommands, discoveredSkills, discoveredAgents] = await joinAll([
     discoverCommands(options.claims.canonical.commands, sourceService, configured, options.diagnostics),
     discoverSkills(options.claims.canonical.skills, sourceService, assetService, configured, options.diagnostics),
     discoverAgents(options.claims.canonical.agents, sourceService, configured, options.diagnostics),

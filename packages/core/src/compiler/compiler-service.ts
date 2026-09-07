@@ -1,3 +1,4 @@
+import { joinAll } from '../services/managed-work.js';
 /** Core 唯一 CompilerService 编排 owner-scoped Rolldown Job。 */
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
@@ -362,7 +363,7 @@ export class CompilerHost {
         ...normalizedInput,
         options: Object.freeze({ ...normalizedInput.options, tsconfig }),
       }),
-      outputs: Object.freeze(await Promise.all(outputPromises)),
+      outputs: Object.freeze(await joinAll(outputPromises)),
       ...(policy === undefined ? {} : { policy }),
     });
   }

@@ -41,7 +41,7 @@ afterEach(async () => {
   await Promise.all(temporaryRoots.splice(0).map(root => fs.rm(root, { recursive: true, force: true })));
 });
 
-describe('Kernel v2 ecosystem contract', () => {
+describe('Core ecosystem contract', () => {
   it('executes SDK-created Platform, Extension, and Contributor through the fixed Package lifecycle', async () => {
     /** Extension 独占来源根中的 add-only 资源。 */
     const root = await temporaryProject();

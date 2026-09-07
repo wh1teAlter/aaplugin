@@ -32,8 +32,8 @@ export function validateAntigravityComponent(context: PlatformComponentValidatio
       context.diagnostics.report({
         code: 'ANTIGRAVITY_COMPONENT_FIELD_UNKNOWN',
         severity: 'error',
-        message: `Unknown Antigravity ${context.component.kind} field "${field}".`,
-        fieldPath: ['platforms', 'antigravity', field],
+        message: 'Platform Component contains an unsupported field.',
+        fieldPath: ['platforms', 'antigravity'],
       });
     }
   }

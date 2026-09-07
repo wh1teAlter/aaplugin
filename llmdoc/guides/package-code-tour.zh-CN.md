@@ -1,6 +1,6 @@
-# AAPlugin Kernel v2 代码导览
+# AAPlugin 代码导览
 
-本文只描述当前 Kernel v2。旧 `Draft/Adapter/DeliveryUnit/Artifact/BuildResult` 生命周期已经删除，不是兼容路径。
+本文只描述当前 Core。旧 `Draft/Adapter/DeliveryUnit/Artifact/BuildResult` 生命周期已经删除，不是兼容路径。
 
 ## 1. Workspace 与公开边界
 
@@ -10,14 +10,14 @@
 | `packages/core` | `@aaplugin/core` | 私有 | Kernel、Resource/Host/Registry、Compiler、Package、事务、报告 |
 | `packages/platforms/*` | 六个 `@aaplugin/platform-*` | 公开 | 单一目标平台转换、Package、Distribution 与 candidate validator |
 | `packages/extensions/hooks` | `@aaplugin/extension-hooks` | 公开 | Hook 作者协议、单次构建、安全 runner、六平台 Contributor |
-| `packages/extensions/mcp` | `@aaplugin/extension-mcp` | 公开 | HTTP/stdio MCP 协议、stdio 构建/smoke、六平台 Contributor |
+| `packages/extensions/mcp` | `@aaplugin/extension-mcp` | 公开 | HTTP MCP 数据声明、验证、六平台 Contributor |
 | `packages/test` | `@aaplugin/test` | 私有 | 跨包、CLI、tarball 与架构测试 |
 | `packages/docs` | `@aaplugin/docs` | 私有 | VitePress 与九个公开 package 的 TypeDoc |
 | `packages/playground` | `@aaplugin/playground` | 私有 | 领域中立的真实全能力消费模板 |
 
 公开调用面有意分成两层：
 
-- `@aaplugin/kit`：普通作者使用 `defineConfig()`，程序化调用方使用 `createProject()`、`runProject()`、`Project.dev()`，并读取 schema-v3 `BuildReport`。
+- `@aaplugin/kit`：普通作者使用 `defineConfig()`，程序化调用方使用 `createProject()`、`runProject()`、`Project.dev()`，并读取 `BuildReport`。
 - `@aaplugin/kit/sdk`：Platform/Extension 实现使用 `definePlatform()`、`defineExtension()`、Session/Contributor/Compiler/Asset 契约与稳定序列化工具。
 
 官方 Platform/Extension 以主包为 peer，只能 import `/sdk`，不能 import `@aaplugin/core`。主包不 bundle 或重导出任何官方集成。
@@ -40,9 +40,9 @@ aaplugin.config.ts
 → Distribution create/validate
 → compatibility/metadata finalization
 → aggregate materialization validation
-→ managed transaction
-→ reverse Session close
-→ BuildReport schema v3
+→ drain managed work → reverse Session close
+→ prepare report → managed transaction
+→ BuildReport
 ```
 
 CLI、`runProject()`、`Project.run()` 与 `Project.dev()` 的每个重建轮次最终都进入 `packages/core/src/lifecycle/build-session.ts`。不存在 CLI 专用构建器或 Extension 自己的 pipeline。
@@ -53,7 +53,7 @@ CLI、`runProject()`、`Project.run()` 与 `Project.dev()` 的每个重建轮次
 | --- | --- |
 | `packages/aaplugin/src/index.ts` | 作者/程序化根入口；只导出配置、Project、报告和 Runtime path helper |
 | `packages/aaplugin/src/sdk.ts` | Integration 唯一实现入口，转出 Core `api/integration` |
-| `packages/aaplugin/src/author/project.ts` | 把公开 Project API 绑定到 Core lifecycle 与当前 Framework version |
+| `packages/aaplugin/src/author/project.ts` | 把公开 Project API 绑定到 Core 与当前 Framework version |
 | `packages/aaplugin/src/cli.ts`、`src/cli/` | 薄入口与 init、validate、inspect、build、dev 命令；只消费 Project API |
 | `packages/aaplugin/src/scaffolding/` | 显式 Platform/Extension 脚手架与内建 Runtime 模板 |
 | `packages/aaplugin/src/ecosystem/` | init 与 release verifier 共用的公开生态版本快照 |
@@ -110,7 +110,7 @@ AssetRef 不是可伪造的 `{ path }`。Registry 使用对象身份验证当前
 
 ### `portable-node`
 
-用于内建 Runtime、Hooks 和 local MCP。它固定 Node 20 ESM、自包含 bundle、只 externalize `node:` builtin、无 sourcemap，并拒绝未解析 import、原生扩展、隐式运行时依赖和不确定输出。许可证默认严格收集，实际包含第三方 package 时产生 `THIRD_PARTY_LICENSES.txt`。
+用于内建 Runtime、Hooks 和第三方 Integration。它固定 Node 20 ESM、自包含 bundle、只 externalize `node:` builtin、无 sourcemap，并拒绝未解析 import、原生扩展、隐式运行时依赖和不确定输出。许可证默认严格收集，实际包含第三方 package 时产生 `THIRD_PARTY_LICENSES.txt`。
 
 作者只可调整 `PortableNodeCompileOptions` 的 JSON-safe `resolve`、`transform` 和 `treeshake` 子集，不能注入 plugin 或回调。
 
@@ -174,13 +174,13 @@ Platform 只声明能力，不要求 Core 按 ID 分支。当前 Claude Code/Cod
 
 ## 10. Extension package
 
-Hooks 与 MCP 都采用：
+Hooks 采用：
 
 ```text
 types.ts → discovery.ts → build.ts → contributors/<platform>.ts
 ```
 
-Hooks 交付进 bundle 的 runner、integration 与 wire 源码集中在 `runtime/`；MCP 没有无实现意义的空 Runtime 层级。两者都通过公开 SDK 的唯一 strict JSON snapshot 建立 descriptor 数据边界。
+Hooks 交付进 bundle 的 runner、integration 与 wire 源码集中在 `runtime/`。MCP 从 discovery 生成纯数据 declarations，直接供 Contributors 使用，没有 build 或 Runtime 层。两者都通过公开 SDK 的唯一 strict JSON snapshot 建立 descriptor 数据边界。
 
 ### Hooks
 
@@ -191,10 +191,10 @@ Hooks 交付进 bundle 的 runner、integration 与 wire 源码集中在 `runtim
 
 ### MCP
 
-- descriptor：`src/mcp/<id>/mcp.ts` plain HTTP/stdio 判别联合；
-- HTTP：只交付 URL、header 与 `{ env }` Secret 引用，构建不读取值；
-- stdio：完整 server 通过 Core `portable-node` 构建，并以真实 `initialize → initialized → tools/list` smoke 校验；
-- Contributors：Claude Code/Codex/OpenCode 可消费 local stdio，Pi 全部 unsupported，其他平台按真实 transport 能力报告。
+- descriptor：`src/mcp/<id>/mcp.ts` plain default export，仅支持 Streamable HTTP；
+- 只交付 URL、认证、header 与 `{ env }` Secret 引用，构建不读取值、不连接或运行服务；
+- 旧 stdio 描述和 MCP compile 选项明确拒绝；Core Execution SDK 已删除；
+- Contributors：除 Pi 外的五个平台映射 HTTP 配置，Pi 报告 unsupported；不支持的认证或字段按 strict/relaxed 兼容性策略处理。
 
 Extension 没有自己的 Rolldown、watcher、输出事务、依赖图或顺序 API。
 
@@ -220,22 +220,23 @@ Runtime 不使用 descriptor 或 Extension factory：
 - watcher ready 后补偿构建关闭初始扫描竞态；
 - config 失败后仍保留必要恢复监听；
 - rebuild 失败保留最后一次成功输出；
+- watcher 健康通过独立 `watch-health` 事件报告，新订阅者立即收到当前状态；
 - signal drain 与 `close()` 幂等。
 
 `output/transaction.ts` 对所选目标集合执行：
 
 ```text
 lock → recovery → stage → materialization validation
-→ transaction record/backup → swap → Session close → cleanup
+→ transaction record/backup → swap → cleanup
 ```
 
-commit 的 Session close 位于 swap 后仍可 rollback 的窗口。任何必要 close 失败都会恢复旧输出。subset 构建在锁内验证并保留未选 Platform；fault-injection 测试覆盖每个持久化边界。
+托管 SDK 工作排空并撤销 Context 后，在事务前逆序 close；close 失败不进入发布。发布后清理失败只产生 warning，回滚无法完成报告 recovery-required，下一轮持锁恢复。subset 构建在锁内验证并保留未选 Platform；fault-injection 测试覆盖每个持久化边界。
 
 ## 13. BuildReport
 
-schema-v3 `BuildReport` 包含：
+`BuildReport` 包含：
 
-- framework/compiler version、command、mode、success、committed；
+- framework/compiler version、command、mode、success、publication（not-requested / not-published / published / recovery-required）；
 - Component、Runtime、Extension、Platform 状态；
 - Package Unit 与 Asset 的 path/owner/origin/mode/size/SHA-256；
 - Component contribution 驱动的生成 Asset/finalization Document 的稳定 contributor owner/subject provenance；

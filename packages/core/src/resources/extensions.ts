@@ -1,3 +1,4 @@
+import { invokeIntegration, joinAll } from '../services/managed-work.js';
 /** Extension Resource Provider 串联发现、验证、构建与贡献收集。 */
 import type {
   Extension,
@@ -7,11 +8,10 @@ import type {
   PlatformIntegrationDescription,
   PackageContribution,
 } from '../contracts/integrations.js';
-import type { JsonObject } from '../contracts/common.js';
+import { LIFECYCLE_API_VERSION, type JsonObject } from '../contracts/common.js';
 import type { CanonicalProject } from '../contracts/components.js';
 import type { CompilerService } from '../contracts/compiler.js';
 import type {
-  ExecutionService,
   ModuleService,
   SourceDirectoryRef,
 } from '../contracts/services.js';
@@ -138,7 +138,7 @@ export async function discoverExtension<D, V, B>(options: {
     diagnostics: options.diagnostics.service('discover', { owner, extension: options.extension.id }),
   });
   /** Extension 原始返回值必须立即越过 State snapshot 边界。 */
-  const discovered = await options.session.discover(context);
+  const discovered = await invokeIntegration(context, context => options.session.discover(context));
   if (discovered === undefined)
     return undefined;
   return Object.freeze({
@@ -173,12 +173,12 @@ export async function validateExtension<D, V, B>(options: {
   /** validated State 沿用同一 Extension owner。 */
   const owner = `extension:${id}`;
   /** validate 只读取 immutable Project 与 discovered State。 */
-  const output = await options.session.validate(Object.freeze({
+  const output = await invokeIntegration(Object.freeze({
     command: options.command,
     mode: options.mode,
     project: options.project,
     diagnostics: options.diagnostics.service('validate', { owner, extension: id }),
-  }), options.discovered.state);
+  }), context => options.session.validate(context, options.discovered.state));
   if (typeof output !== 'object' || output === null || Array.isArray(output)
     || Object.getPrototypeOf(output) !== Object.prototype
     || Object.getOwnPropertySymbols(output).length > 0) {
@@ -226,15 +226,15 @@ export function preflightExtensionConsumers<D, V, B>(options: {
     );
     /** Contributor identity 是精确 Platform ID；API 不匹配是无效定义而非静默 unsupported。 */
     const platform = stableSubject(fields.platform?.value, 'Contributor Platform');
-    if (fields.platformApiVersion?.value !== '1')
-      throw new TypeError(`Contributor "${platform}" must use Platform API version 1.`);
+    if (fields.platformApiVersion?.value !== LIFECYCLE_API_VERSION)
+      throw new TypeError(`Contributor "${platform}" must use Platform API version ${LIFECYCLE_API_VERSION}.`);
     if (typeof fields.contribute?.value !== 'function')
       throw new TypeError(`Contributor "${platform}" must provide a contribute function.`);
     if (contributors.has(platform))
       throw new TypeError(`Extension "${options.validated.extension.id}" has duplicate Contributors for Platform "${platform}".`);
     contributors.set(platform, Object.freeze({
       platform,
-      platformApiVersion: '1',
+      platformApiVersion: LIFECYCLE_API_VERSION,
       contribute: fields.contribute.value as PlatformContributor<B, JsonObject>['contribute'],
     }));
   }
@@ -269,7 +269,6 @@ export async function buildExtension<V, B>(options: {
   readonly command: import('../contracts/config.js').ConfigCommand;
   readonly mode: import('../contracts/config.js').BuildMode;
   readonly compiler: CompilerService;
-  readonly execution: ExecutionService;
   readonly assets: AssetRegistry;
   readonly sources: SourceRegistry;
   readonly diagnostics: DiagnosticRegistry;
@@ -281,15 +280,14 @@ export async function buildExtension<V, B>(options: {
   /** 同一 owner 贯穿 build State 与 Contribution。 */
   const owner = `extension:${id}`;
   /** build Context 只提供当前 owner 的受管 Host 能力。 */
-  const output = await options.session.build(Object.freeze({
+  const output = await invokeIntegration(Object.freeze({
     command: options.command,
     mode: options.mode,
     project: options.project,
     compiler: options.compiler,
     assets: options.assets.service(owner),
-    execution: options.execution,
     diagnostics: options.diagnostics.service('compile', { owner, extension: id }),
-  }), options.plan.validated);
+  }), context => options.session.build(context, options.plan.validated));
   /** build 输出只包含 Built State，不允许在此修改 subjects。 */
   const fields = dataObjectFields(output, new Set(['state']), `Extension "${id}" build output`);
   if (!Object.hasOwn(fields, 'state'))
@@ -352,7 +350,7 @@ export async function collectExtensionContributions(options: {
     if (built === undefined)
       throw new TypeError(`Extension "${plan.extension.id}" requires Built State for Platform "${options.platform.id}".`);
     /** 所有 Contributor 获得同一个 base object identity，且无其他 Contribution 可见。 */
-    const contribution = await consumer.contributor.contribute(Object.freeze({
+    const contribution = await invokeIntegration(Object.freeze({
       command: options.command,
       mode: options.mode,
       platform: options.platform,
@@ -362,9 +360,9 @@ export async function collectExtensionContributions(options: {
       diagnostics: options.diagnostics.service('contribute', {
         owner, extension: plan.extension.id, platform: options.platform.id,
       }),
-    }), built.state);
+    }), context => consumer.contributor!.contribute(context, built.state));
     return Object.freeze({ owner, subjects: plan.subjects, contribution: contribution as PackageContribution<JsonObject> });
   });
   /** Promise.all 保留输入槽位，但 merge 只接受 owner-sorted 无序集合。 */
-  return Object.freeze(await Promise.all(tasks));
+  return Object.freeze(await joinAll(tasks));
 }

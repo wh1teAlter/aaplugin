@@ -26,3 +26,10 @@ AAPlugin is a canonical AI Plugin framework and CLI. Authors write Commands, Ski
 
 - [Target support matrix](reference/conversion-matrix.md) · [目标支持矩阵](reference/conversion-matrix.zh-CN.md) — native, transformed, and degraded target capabilities plus implementation ownership.
 - [Domain glossary](reference/domain-glossary.md) · [领域术语](reference/domain-glossary.zh-CN.md) — build, commit, cleanup, determinism, cacheability, and Extension ordering terms.
+
+## Reviews
+
+- [整体设计与实现审计（2026-09-07）](memory/reviews/2026-09-07-design-implementation-review.md) — 审计时点的设计评估、10 条具体发现、复现依据与验证边界；建议尚未成为架构决策。
+- [架构与实现重构方案（2026-09-07）](memory/reviews/2026-09-07-architecture-refactoring-plan.md) — 已实施方案的设计理由、API 迁移与验收门槛；最终结果见实施记录。
+- [架构重构执行记录](../.scratch/aaplugin-architecture-refactor/design.md) — grill 设计核对、规格与任务草案、未决事项和实施状态。
+- [架构重构实施与验收记录（2026-09-07）](memory/reviews/2026-09-07-architecture-refactoring-implementation.md) — HTTP-only、生命周期、十条审计发现的处理、双轴审查及验证边界。

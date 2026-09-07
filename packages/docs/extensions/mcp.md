@@ -38,21 +38,10 @@ export default {
 
 Secret 只用 `{ env }` 引用，构建过程不会读取值。Production endpoint 必须 HTTPS；development 仅允许 loopback HTTP。
 
-## Local stdio
+## 能力范围与迁移
 
-```ts
-// src/mcp/local-tools/mcp.ts
-import type { McpServer } from '@aaplugin/extension-mcp';
+只支持 HTTP 声明。构建校验声明和平台配置，不连接服务、不读取 Secret、不编译或启动服务；服务运行正确性由服务提供方验证。原 stdio 描述和 MCP compile 选项会明确报错，外部 command/args stdio 也不受支持。
 
-export default {
-  transport: 'stdio',
-  entry: 'server.ts',
-  env: { API_TOKEN: { env: 'LOCAL_API_TOKEN' } },
-} satisfies McpServer;
-```
-
-本地 Server 必须是完整实现。Extension 通过 Core `portable-node` Compiler bundle Node 20 ESM，拒绝未解析动态 import，并使用声明的 literal 环境值执行有界 `initialize → initialized → tools/list` smoke；Secret 引用不会被读取。
-
-HTTP 在 Claude Code、Codex、Cursor、Antigravity、OpenCode 原生，Pi unsupported。Local stdio 在 Claude Code、Codex、OpenCode 原生，其余平台 unsupported。
+HTTP 在 Claude Code、Codex、Cursor、Antigravity、OpenCode 原生，Pi unsupported。共享 Compiler、Hooks 和 Core Node Runtime 不受影响。
 
 [MCP package API](/api/@aaplugin/extension-mcp/)

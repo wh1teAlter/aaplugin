@@ -1,8 +1,7 @@
 import type { ContributionContext, JsonValue, PlatformContributor } from '@aaplugin/kit/sdk';
-import type { BuiltMcpServer, BuiltMcpServers } from '../build.js';
+import type { McpDeclaration, McpDeclarations } from '../types.js';
 import {
   addJsonAsset,
-  addLocalRuntime,
   collector,
   finishContribution,
   mapValues,
@@ -12,24 +11,9 @@ import {
 } from './common.js';
 
 /** @returns Claude Code 原生 MCP descriptor。 */
-function descriptor(server: BuiltMcpServer): JsonValue {
+function descriptor(server: McpDeclaration): JsonValue {
   /** definition 是经过 Extension 验证的纯数据快照。 */
   const definition = server.definition;
-  if (definition.transport === 'stdio') {
-    /** Claude Code env 字段允许 Plugin 运行时环境引用。 */
-    const values = mapValues(definition.env);
-    /** env 合并公开字面量与不会在构建阶段求值的引用。 */
-    const environment = {
-      ...values.literal,
-      ...Object.fromEntries(Object.entries(values.environment).map(([key, name]) => [key, `\${${name}}`])),
-    };
-    return {
-      type: 'stdio',
-      command: 'node',
-      args: [`\${CLAUDE_PLUGIN_ROOT}/mcp/${server.id}/server.mjs`],
-      ...(Object.keys(environment).length === 0 ? {} : { env: environment }),
-    };
-  }
   /** HTTP Header 使用 Claude Code 的环境变量插值。 */
   const values = mapValues(definition.headers);
   /** headers 保留作者字段名和运行时引用。 */
@@ -49,19 +33,17 @@ function descriptor(server: BuiltMcpServer): JsonValue {
   };
 }
 
-/** Claude Code Contributor 交付 Plugin-local stdio 与远程 HTTP MCP。 */
-export const claudeCodeContributor: PlatformContributor<BuiltMcpServers> = Object.freeze({
+/** Claude Code Contributor 交付 远程 HTTP MCP。 */
+export const claudeCodeContributor: PlatformContributor<McpDeclarations> = Object.freeze({
   platform: 'claude-code',
   platformApiVersion: '1',
-  /** 生成 Claude Code MCP 配置和本地 Bundle 引用。 */
-  async contribute(context: ContributionContext, built: Readonly<BuiltMcpServers>) {
+  /** 生成 Claude Code HTTP MCP 配置。 */
+  async contribute(context: ContributionContext, built: Readonly<McpDeclarations>) {
     /** output 汇聚当前 owner 的 Assets 和 compatibility。 */
     const output = collector();
     for (const server of built.servers) {
       reportTransport(output, server, 'native', 'Claude Code supports this MCP transport.');
       reportAuth(output, server, 'native', 'Claude Code preserves this MCP authentication policy.');
-      if (server.definition.transport === 'stdio')
-        addLocalRuntime(output, server, 'mcp');
     }
     if (built.servers.length === 0)
       return finishContribution(output);

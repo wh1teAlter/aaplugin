@@ -4,11 +4,11 @@ packages:
   - packages/extensions/*
 
 catalog:
-  typescript: ^6.0.3
-  '@types/node': ^20.19.0
+  '@types/node': ^20.19.43
   rolldown: 1.2.2
   tsdown: ^0.22.14
-  vitest: ^4.1.10
+  typescript: ^6.0.3
+  vitest: ^4.1.11
 
 catalogMode: manual
 cleanupUnusedCatalogs: true

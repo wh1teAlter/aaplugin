@@ -270,7 +270,7 @@ describe.sequential('CLI subprocess contract', () => {
     expect(JSON.parse(validate.stdout)).toMatchObject({
       command: 'validate',
       success: true,
-      committed: false,
+      publication: 'not-requested' as const,
       platforms: [{ id: 'claude-code' }, { id: 'codex' }],
     });
     await expect(fs.access(path.join(root, 'dist'))).rejects.toThrow();
@@ -290,13 +290,13 @@ describe.sequential('CLI subprocess contract', () => {
     /** 唯一应提交 dist 输出的 build 子进程结果。 */
     const build = await runCli(['build', '--json'], root);
     expect(build.code).toBe(0);
-    expect(JSON.parse(build.stdout)).toMatchObject({ success: true, committed: true });
+    expect(JSON.parse(build.stdout)).toMatchObject({ success: true, publication: 'published' });
     await fs.access(path.join(root, 'dist/codex/plugin/.codex-plugin/plugin.json'));
 
     /** --platform 只选择已配置子集，并在成功事务中替换先前完整输出。 */
     const selected = await runCli(['build', '--platform', 'codex', '--json'], root);
     expect(selected.code).toBe(0);
-    expect(JSON.parse(selected.stdout)).toMatchObject({ platforms: [{ id: 'claude-code', selected: false }, { id: 'codex', selected: true, success: true }], committed: true });
+    expect(JSON.parse(selected.stdout)).toMatchObject({ platforms: [{ id: 'claude-code', selected: false }, { id: 'codex', selected: true, success: true }], publication: 'published' });
     await fs.access(path.join(root, 'dist/codex/plugin/.codex-plugin/plugin.json'));
     await expect(fs.access(path.join(root, 'dist/claude-code'))).resolves.toBeUndefined();
 
@@ -751,75 +751,6 @@ export default {
     expect((await waitForExit(running)).code).toBe(130);
   }, 20_000);
 
-  it('rebuilds a local MCP bundle when its resolved package dependency changes', async () => {
-    /** 官方 MCP Rolldown 模块图监听测试使用的规范工程根。 */
-    const root = await temporaryProject();
-    await writeValidProject(root);
-    /** 临时工程按公开包名加载的 MCP Extension 代理目录。 */
-    /** 真实 MCP Extension 构建产物入口。 */
-    const extensionEntry = path.resolve(import.meta.dirname, '../../../extensions/mcp/dist/index.mjs');
-    await writePackageProxy(root, '@aaplugin/extension-mcp', extensionEntry);
-    /** 只通过 Server import graph 可达、且位于默认忽略目录的测试依赖。 */
-    const helperPackage = path.join(root, 'node_modules/mcp-watch-helper');
-    await fs.mkdir(helperPackage, { recursive: true });
-    await fs.writeFile(path.join(helperPackage, 'package.json'), JSON.stringify({
-      name: 'mcp-watch-helper', version: '1.0.0', type: 'module', exports: './index.js', license: 'MIT',
-    }));
-    await fs.writeFile(path.join(helperPackage, 'LICENSE'), 'MCP watch fixture license.\n');
-    await fs.writeFile(path.join(helperPackage, 'index.js'), 'export const serverName = "first-server";\n');
-    await fs.mkdir(path.join(root, 'src/mcp/local-tools'), { recursive: true });
-    await fs.writeFile(path.join(root, 'src/mcp/local-tools/mcp.ts'), `
-import type { McpServer } from '@aaplugin/extension-mcp';
-export default { transport: 'stdio' } satisfies McpServer;
-`);
-    await fs.writeFile(path.join(root, 'src/mcp/local-tools/server.ts'), `
-import { serverName } from 'mcp-watch-helper';
-let buffer = '';
-process.stdin.setEncoding('utf8');
-process.stdin.on('data', (chunk) => {
-  buffer += chunk;
-  const lines = buffer.split('\\n');
-  buffer = lines.pop() ?? '';
-  for (const line of lines.filter(Boolean)) {
-    const message = JSON.parse(line);
-    if (message.method === 'initialize') {
-      process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id: message.id, result: {
-        protocolVersion: message.params.protocolVersion,
-        capabilities: { tools: {} },
-        serverInfo: { name: serverName, version: '1.0.0' },
-      } }) + '\\n');
-    } else if (message.method === 'tools/list') {
-      process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id: message.id, result: { tools: [] } }) + '\\n');
-    }
-  }
-});
-`);
-    await fs.writeFile(path.join(root, 'aaplugin.config.ts'), `${platformImports}
-import mcp from '@aaplugin/extension-mcp';
-export default {
-  ${platformField}
-  name: 'mcp-watch-plugin',
-  version: '1.0.0',
-  description: 'MCP bundle watch fixture.',
-  extensions: [mcp()],
-  build: { strict: false },
-};
-`);
-    /** 持续监听官方 MCP Bundle 模块图的真实 dev 子进程。 */
-    const running = startCli(['dev'], root);
-
-    await waitForOutput(running, stdout => stdout.includes('dev: success'), 'initial MCP graph build');
-    /** 首次生成的 MCP Server 应内联依赖原始值。 */
-    const generated = path.join(root, 'dist/codex/plugin/mcp/local-tools/server.mjs');
-    expect(await fs.readFile(generated, 'utf8')).toContain('first-server');
-    await fs.writeFile(path.join(helperPackage, 'index.js'), 'export const serverName = "second-server";\n');
-    await waitForOutput(running, stdout => stdout.match(/dev: success/g)?.length === 2, 'MCP package dependency rebuild');
-    expect(await fs.readFile(generated, 'utf8')).toContain('second-server');
-
-    running.child.kill('SIGINT');
-    expect((await waitForExit(running)).code).toBe(130);
-  }, 20_000);
-
   // 目录名 dist 不是固定输出语义；自定义 outDir 后它可以合法承载规范源码或 Public。
   it('watches a custom srcDir named dist while excluding only the resolved outDir', async () => {
     /** 自定义源码与输出目录测试使用的工程根。 */
@@ -921,6 +852,6 @@ Say hello after a JSON rebuild.
     /** SIGINT 后只包含最终 BuildReport 的进程输出。 */
     const stopped = await waitForExit(running);
     expect(stopped.code).toBe(130);
-    expect(JSON.parse(stopped.stdout)).toMatchObject({ command: 'dev', success: true, committed: true });
+    expect(JSON.parse(stopped.stdout)).toMatchObject({ command: 'dev', success: true, publication: 'published' });
   }, 20_000);
 });

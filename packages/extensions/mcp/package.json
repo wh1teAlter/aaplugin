@@ -45,7 +45,6 @@
     "@aaplugin/kit": "workspace:^"
   },
   "devDependencies": {
-    "@modelcontextprotocol/sdk": "^1.30.0",
     "@aaplugin/kit": "workspace:^",
     "@types/node": "catalog:",
     "typescript": "catalog:",

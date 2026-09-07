@@ -1,6 +1,7 @@
 import { execFile, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { promises as fs } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
 import { clearTimeout, setTimeout } from 'node:timers';
@@ -204,7 +205,6 @@ async function runCli(command) {
     cwd: playground,
     env: {
       ...process.env,
-      PLAYGROUND_LOCAL_TOKEN: secretMarker,
       PLAYGROUND_MCP_TENANT: secretMarker,
       PLAYGROUND_MCP_TOKEN: secretMarker,
     },
@@ -213,7 +213,7 @@ async function runCli(command) {
   return JSON.parse(stdout);
 }
 
-/** 在不经过 shell 的子进程中运行 Hook 或 MCP 协议输入。 */
+/** 在不经过 shell 的子进程中运行生成的 Hook 协议输入。 */
 async function runProtocol(file, arguments_, input, environment = {}) {
   return new Promise((resolve, reject) => {
     /** 被验证的真实生成程序。 */
@@ -295,28 +295,26 @@ function expectedNonNativeEntries() {
   }
 
   for (const platform of ['antigravity', 'cursor']) {
-    addExpected(expected, platform, 'unsupported', 'mcp:local-tools', 'transport.stdio');
     addExpected(expected, platform, 'degraded', 'mcp:oauth-docs', 'auth.oauth');
   }
-  addExpected(expected, 'pi', 'unsupported', 'mcp:local-tools', 'transport.stdio');
   for (const id of ['oauth-docs', 'protected-docs', 'public-docs'])
     addExpected(expected, 'pi', 'unsupported', `mcp:${id}`, 'transport.http');
   for (const platform of ['antigravity', 'cursor', 'opencode', 'pi'])
     addExpected(expected, platform, 'unsupported', 'runtime:playground', 'node20-esm');
-  assert(expected.size === 80, 'Playground verifier has an inconsistent non-native policy table.');
+  assert(expected.size === 77, 'Playground verifier has an inconsistent non-native policy table.');
   return expected;
 }
 
 /** 校验报告结构、兼容性矩阵、诊断和 Package 覆盖。 */
 function verifyReport(report, command) {
-  assert(report.schemaVersion === 1, 'Playground report does not use schema v1.');
+  assert(report.schemaVersion === 1, 'Playground report does not use the current BuildReport schema.');
   assert(report.success === true, `Playground ${command} did not succeed.`);
   assert(report.command === command, `Playground ${command} report has the wrong command.`);
-  assert(report.committed === (command === 'build'), `Playground ${command} has the wrong committed state.`);
+  assert(report.publication === (command === 'build' ? 'published' : 'not-requested'), `Playground ${command} has the wrong publication state.`);
   assert(JSON.stringify(report.platforms.map(platform => platform.id)) === JSON.stringify(platforms), 'Playground report has the wrong Platform set.');
   assert(report.platforms.every(platform => platform.selected && platform.success), 'Playground report contains an unsuccessful Platform.');
   assert(report.runtimes.length === 1 && report.runtimes[0].id === 'playground' && report.runtimes[0].built, 'Playground Runtime report is incomplete.');
-  assert(report.compatibility.length === 201, 'Playground compatibility coverage changed unexpectedly.');
+  assert(report.compatibility.length === 195, 'Playground compatibility coverage changed unexpectedly.');
   assert(report.metadata.length === 60, 'Playground metadata coverage changed unexpectedly.');
 
   /** 所有 compatibility 条目的唯一查询索引。 */
@@ -370,37 +368,37 @@ function verifyReport(report, command) {
   /** 每个平台必须精确报告的 MCP 能力键与等级。 */
   const mcpLevels = {
     'antigravity': [
-      ['local-tools', 'transport.stdio', 'unsupported'], ['oauth-docs', 'auth.oauth', 'degraded'],
+      ['oauth-docs', 'auth.oauth', 'degraded'],
       ['oauth-docs', 'transport.http', 'native'], ['protected-docs', 'auth.bearer', 'native'],
       ['protected-docs', 'transport.http', 'native'], ['public-docs', 'auth.none', 'native'],
       ['public-docs', 'transport.http', 'native'],
     ],
     'claude-code': [
-      ['local-tools', 'transport.stdio', 'native'], ['oauth-docs', 'auth.oauth', 'native'],
+      ['oauth-docs', 'auth.oauth', 'native'],
       ['oauth-docs', 'transport.http', 'native'], ['protected-docs', 'auth.bearer', 'native'],
       ['protected-docs', 'transport.http', 'native'], ['public-docs', 'auth.none', 'native'],
       ['public-docs', 'transport.http', 'native'],
     ],
     'codex': [
-      ['local-tools', 'transport.stdio', 'native'], ['oauth-docs', 'auth.oauth', 'native'],
+      ['oauth-docs', 'auth.oauth', 'native'],
       ['oauth-docs', 'transport.http', 'native'], ['protected-docs', 'auth.bearer', 'native'],
       ['protected-docs', 'transport.http', 'native'], ['public-docs', 'auth.none', 'native'],
       ['public-docs', 'transport.http', 'native'],
     ],
     'cursor': [
-      ['local-tools', 'transport.stdio', 'unsupported'], ['oauth-docs', 'auth.oauth', 'degraded'],
+      ['oauth-docs', 'auth.oauth', 'degraded'],
       ['oauth-docs', 'transport.http', 'native'], ['protected-docs', 'auth.bearer', 'native'],
       ['protected-docs', 'transport.http', 'native'], ['public-docs', 'auth.none', 'native'],
       ['public-docs', 'transport.http', 'native'],
     ],
     'opencode': [
-      ['local-tools', 'transport.stdio', 'native'], ['oauth-docs', 'auth.oauth', 'native'],
+      ['oauth-docs', 'auth.oauth', 'native'],
       ['oauth-docs', 'transport.http', 'native'], ['protected-docs', 'auth.bearer', 'native'],
       ['protected-docs', 'transport.http', 'native'], ['public-docs', 'auth.none', 'native'],
       ['public-docs', 'transport.http', 'native'],
     ],
     'pi': [
-      ['local-tools', 'transport.stdio', 'unsupported'], ['oauth-docs', 'transport.http', 'unsupported'],
+      ['oauth-docs', 'transport.http', 'unsupported'],
       ['protected-docs', 'transport.http', 'unsupported'], ['public-docs', 'transport.http', 'unsupported'],
     ],
   };
@@ -425,7 +423,7 @@ function verifyReport(report, command) {
     assert(expectedNonNative.has(key), `Playground report contains unexpected non-native entry ${key.replaceAll('\0', ' / ')}.`);
 
   /** 允许的非兼容性诊断及其精确数量。 */
-  const diagnosticCounts = { COMPATIBILITY_RELAXED: 80 };
+  const diagnosticCounts = { COMPATIBILITY_RELAXED: 77 };
   /** 按稳定 code 汇总报告诊断。 */
   const actualDiagnosticCounts = Object.fromEntries(Object.entries(Object.groupBy(report.diagnostics, item => item.code))
     .map(([code, items]) => [code, items.length]));
@@ -571,7 +569,6 @@ async function verifyCanonicalOutputs() {
   const codexMetadata = await readText(path.join(roots.codex, 'skills/project-workflow/agents/openai.yaml'));
   assert(codexMetadata.includes('icon_small: ./assets/icon-small.svg'), 'Codex Skill metadata is missing icon_small.');
   assert(codexMetadata.includes('brand_color: "#FACC15"'), 'Codex Skill metadata is missing brand color.');
-  assert(codexMetadata.includes('- CODEX'), 'Codex Skill metadata is missing products policy.');
   /** Cursor 只对纯读取 Agent 输出 readonly。 */
   const cursorInvestigator = await readText(path.join(roots.cursor, 'agents/investigator.md'));
   /** Cursor 中拥有写权限的 recorder Agent。 */
@@ -583,16 +580,72 @@ async function verifyCanonicalOutputs() {
   assert(openCodeRecorder.includes('edit: true') && openCodeRecorder.includes('bash: deny'), 'OpenCode Agent capability mapping is incorrect.');
 }
 
+/**
+ * 用目标平台自己的安装期校验器验证产物。
+ *
+ * 单测只能验证我们对平台契约的理解，而理解本身就可能与平台脱节；只有平台自带的
+ * 校验器是权威判据。缺少 CLI 时必须显式声明跳过，不能静默通过。
+ */
+async function verifyAgainstRealValidators() {
+  /** claude CLI 缺失时跳过，但绝不静默。 */
+  const claudeCli = await which('claude');
+  if (claudeCli === undefined) {
+    process.stdout.write('[skip] claude CLI not on PATH; Claude Code plugin.json was NOT checked against the real installer.\n');
+    return;
+  }
+  const configDirectory = await fs.mkdtemp(path.join(os.tmpdir(), 'aaplugin-claude-validator-'));
+  const options = {
+    cwd: configDirectory,
+    env: { ...process.env, CLAUDE_CONFIG_DIR: configDirectory, CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1' },
+    maxBuffer: 4 * 1024 * 1024,
+  };
+  try {
+    const { stdout } = await execute(claudeCli, ['--version'], options);
+    process.stdout.write(`Claude validator: ${stdout.trim()}\n`);
+    for (const target of ['claude-code/plugin', 'claude-code/marketplace']) {
+      try {
+        await execute(claudeCli, ['plugin', 'validate', path.join(outputRoot, target)], options);
+      } catch (error) {
+        throw new Error(`claude plugin validate rejected ${target}: ${error.stdout ?? error.message}`, { cause: error });
+      }
+    }
+  } finally {
+    await fs.rm(configDirectory, { recursive: true, force: true });
+  }
+}
+
+/** @returns 可执行文件的绝对路径；不在 PATH 时返回 undefined。 */
+async function which(command) {
+  try {
+    const { stdout } = await execute('/usr/bin/env', ['which', command]);
+    /** which 可能返回多行，只取第一个命中。 */
+    const resolved = stdout.split('\n')[0]?.trim();
+    return resolved === undefined || resolved === '' ? undefined : resolved;
+  } catch {
+    return undefined;
+  }
+}
+
 /** 校验六个平台 Manifest/Config 与两个 Marketplace 分发物。 */
 async function verifyManifestsAndDistributions() {
   /** Claude Code 插件清单。 */
   const claude = await readJson(path.join(outputRoot, 'claude-code/plugin/.claude-plugin/plugin.json'));
-  assert(claude.commands === './commands/' && claude.skills === './skills/' && claude.agents === './agents/', 'Claude Code manifest has wrong Component references.');
+  assert(claude.commands === './commands/' && claude.skills === './skills/', 'Claude Code manifest has wrong Component references.');
+  /** Claude Code 的 agents 只接受逐个 `.md` 文件路径，目录形式会在安装期被拒。 */
+  assert(
+    Array.isArray(claude.agents)
+    && claude.agents.length > 0
+    && claude.agents.every(reference => /^\.\/agents\/[^/]+\.md$/.test(reference)),
+    'Claude Code manifest must reference Agents as individual .md files.',
+  );
   assert(claude.hooks === './hooks/hooks.json' && claude.mcpServers === './.mcp.json', 'Claude Code manifest has wrong Extension references.');
   assert(claude.defaultEnabled === false, 'Claude Code defaultEnabled option was not emitted.');
   /** Codex 插件清单。 */
   const codex = await readJson(path.join(outputRoot, 'codex/plugin/.codex-plugin/plugin.json'));
-  assert(codex.skills === './skills/' && codex.hooks === './hooks/hooks.json' && codex.mcpServers === './.mcp.json', 'Codex manifest has wrong resource references.');
+  assert(codex.skills === './skills/' && codex.mcpServers === './.mcp.json', 'Codex manifest has wrong resource references.');
+  /** Codex 不接受 hooks 字段，Hook 只能由 Plugin 根固定路径发现。 */
+  assert(codex.hooks === undefined, 'Codex manifest must not declare a hooks field.');
+  assert(await exists(path.join(outputRoot, 'codex/plugin/hooks/hooks.json')), 'Codex Hook config is missing from the Plugin root.');
   assert(codex.interface.brandColor === '#FACC15' && codex.interface.logo === './assets/aaplugin.svg', 'Codex interface options were not emitted.');
   /** Cursor 插件清单。 */
   const cursor = await readJson(path.join(outputRoot, 'cursor/plugin/.cursor-plugin/plugin.json'));
@@ -604,7 +657,7 @@ async function verifyManifestsAndDistributions() {
   assert(JSON.stringify(antigravity) === '{"name":"aaplugin-playground"}', 'Antigravity manifest contains an unverified field.');
   /** OpenCode Workspace Config 由 schema 与 MCP add-only patch 组成。 */
   const openCode = await readJson(path.join(outputRoot, 'opencode/workspace/opencode.json'));
-  assert(openCode.$schema === 'https://opencode.ai/config.json' && Object.keys(openCode.mcp).length === 4, 'OpenCode workspace config is incomplete.');
+  assert(openCode.$schema === 'https://opencode.ai/config.json' && Object.keys(openCode.mcp).length === 3, 'OpenCode workspace config is incomplete.');
   /** Pi npm package 必须保持公开包边界并发现全部资源。 */
   const pi = await readJson(path.join(outputRoot, 'pi/package/package.json'));
   assert(pi.private === undefined && pi.workspaces === undefined, 'Pi package leaks workspace-only fields.');
@@ -717,12 +770,12 @@ async function verifyHooks() {
   }
 }
 
-/** 校验 HTTP/OAuth/Bearer/stdio MCP 映射与真实本地 Server 协议。 */
+/** 校验 HTTP/OAuth/Bearer MCP 声明映射。 */
 async function verifyMcp() {
   /** Claude Code 包装后的 MCP 清单。 */
   const claude = (await readJson(path.join(outputRoot, 'claude-code/plugin/.mcp.json'))).mcpServers;
-  /** Codex 直接使用的 MCP 清单。 */
-  const codex = await readJson(path.join(outputRoot, 'codex/plugin/.mcp.json'));
+  /** Codex 包装后的 MCP 清单。 */
+  const codex = (await readJson(path.join(outputRoot, 'codex/plugin/.mcp.json'))).mcpServers;
   /** Cursor 仅含远程服务的 MCP 清单。 */
   const cursor = (await readJson(path.join(outputRoot, 'cursor/plugin/mcp.json'))).mcpServers;
   /** Antigravity 仅含远程服务的 MCP 清单。 */
@@ -743,49 +796,9 @@ async function verifyMcp() {
   assert(JSON.stringify(codex['oauth-docs'].scopes) === '["resources:read","templates:read"]', 'Codex OAuth scopes are incorrect.');
   assert(openCode['oauth-docs'].oauth.scope === 'resources:read templates:read', 'OpenCode OAuth scopes are incorrect.');
   assert(cursor['oauth-docs'].scopes === undefined && antigravity['oauth-docs'].scopes === undefined, 'A degraded MCP adapter emitted unsupported OAuth scopes.');
-  assert(claude['local-tools'].type === 'stdio' && codex['local-tools'].command === 'node' && openCode['local-tools'].type === 'local', 'Supported local MCP descriptors are incomplete.');
-  assert(cursor['local-tools'] === undefined && antigravity['local-tools'] === undefined, 'Remote-only MCP adapter emitted local stdio configuration.');
-
-  /** local stdio 只允许出现在三个拥有 portable root contract 的 Platform。 */
-  const servers = [
-    path.join(outputRoot, 'claude-code/plugin/mcp/local-tools/server.mjs'),
-    path.join(outputRoot, 'codex/plugin/mcp/local-tools/server.mjs'),
-    path.join(outputRoot, 'opencode/workspace/.opencode/mcp/local-tools/server.mjs'),
-  ];
-  assert(!await exists(path.join(outputRoot, 'cursor/plugin/mcp/local-tools/server.mjs')), 'Cursor emitted unsupported local MCP bundle.');
-  assert(!await exists(path.join(outputRoot, 'antigravity/plugin/mcp/local-tools/server.mjs')), 'Antigravity emitted unsupported local MCP bundle.');
+  for (const descriptors of [claude, codex, cursor, antigravity, openCode])
+    assert(descriptors['local-tools'] === undefined, 'HTTP-only MCP emitted a local Server.');
   assert(!await exists(path.join(outputRoot, 'pi/package/mcp')), 'Pi emitted unsupported MCP artifacts.');
-  /** 三个平台必须复用同一平台中立 Bundle 字节。 */
-  const serverBytes = await Promise.all(servers.map(file => fs.readFile(file)));
-  assert(serverBytes[0].equals(serverBytes[1]) && serverBytes[0].equals(serverBytes[2]), 'Local MCP Server Bundle differs between supported Platforms.');
-  for (const server of servers) {
-    /** 当前本地 MCP Server Bundle 的权限位。 */
-    const mode = (await fs.stat(server)).mode & 0o777;
-    assert(mode === 0o755, 'Local MCP Server is not executable.');
-    assert(!await exists(path.join(path.dirname(server), 'THIRD_PARTY_LICENSES.txt')), 'Dependency-free MCP Server emitted a spurious license inventory.');
-    /** 同时覆盖 initialize、notifications/initialized、tools/list 和 tools/call。 */
-    const input = [
-      JSON.stringify({
-        jsonrpc: '2.0',
-        id: 1,
-        method: 'initialize',
-        params: { protocolVersion: '2025-11-25', capabilities: {}, clientInfo: { name: 'playground-verifier', version: '1.0.0' } },
-      }),
-      JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }),
-      JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} }),
-      JSON.stringify({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'inspect-template', arguments: {} } }),
-      '',
-    ].join('\n');
-    /** 真实安装 Bundle 的 JSON-RPC 响应。 */
-    const execution = await runProtocol(server, [], input);
-    assert(execution.code === 0 && execution.stderr === '', 'Local MCP Server failed its real protocol smoke.');
-    /** 按 JSON Lines 协议解析的三条响应。 */
-    const responses = execution.stdout.trim().split('\n').map(line => JSON.parse(line));
-    assert(responses.length === 3, 'Local MCP Server emitted an unexpected response count.');
-    assert(responses[0].result.serverInfo.name === 'aaplugin-playground', 'Local MCP initialize response is incorrect.');
-    assert(responses[1].result.tools[0].name === 'inspect-template', 'Local MCP tools/list response is incorrect.');
-    assert(responses[2].result.content[0].text.includes('static AAPlugin capability template'), 'Local MCP tools/call response is incorrect.');
-  }
 }
 
 /** 校验 Node Runtime 的双平台同字节交付、权限、真实执行与 unsupported 空产物。 */
@@ -858,6 +871,7 @@ async function main() {
   await verifyArtifactClosure(firstBuild);
   await verifyCanonicalOutputs();
   await verifyManifestsAndDistributions();
+  await verifyAgainstRealValidators();
   await verifyHooks();
   await verifyMcp();
   await verifyNodeRuntime();

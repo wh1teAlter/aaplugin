@@ -19,7 +19,7 @@ Core、集成测试、Docs 与 Playground 都是私有 workspace。`@aaplugin/ki
 
 Canonical Component 包括 Command、Skill 和 Agent。`aaplugin.config.ts` 定义工程元数据、显式 Platform 实例、Public 映射、可选 Extension、内建 Node Runtime 与构建严格度。Instructions 被有意排除在可安装 Plugin 边界之外。
 
-Hooks 与 MCP 是可选 Extension。每个 Extension 通过 Core 独占的 Module、Compiler、Asset、Execution 和 Watch 服务发现并构建一次作者资源，再为支持的平台 add-only 贡献 Package 字段与 Asset。
+Hooks 与 MCP 是可选 Extension。每个 Extension 通过 Core 独占的 Module、Compiler、Asset 和 Watch 服务发现并构建一次作者资源，再为支持的平台 add-only 贡献 Package 字段与 Asset。
 
 Node Runtime 是 Framework Resource，不是 Extension package。默认把 `src/runtime/` 一级文件作为入口；显式 `runtime.entries` 会完整替换自动发现。Core 使用 `portable-node` profile 对每个入口只编译一次，具备能力的 Platform 继承相同的 Asset 引用与字节；不支持的平台必须报告该能力且不能生成伪 Runtime。
 

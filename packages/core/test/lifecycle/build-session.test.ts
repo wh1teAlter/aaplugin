@@ -12,6 +12,7 @@ import type {
 import { defineExtension, definePlatform } from '../../src/api/definitions.js';
 import {
   runKernelBuildSession,
+  executeKernelBuildSession,
 } from '../../src/lifecycle/build-session.js';
 import {
   createKernelBuildEnvironment,
@@ -98,8 +99,8 @@ describe('Kernel BuildSession', () => {
             await expect(fs.readFile(path.join(candidate.root, 'README.txt'), 'utf8')).resolves.toBe('public readme\n');
             await expect(fs.readFile(path.join(candidate.root, 'extension', 'notice.txt'), 'utf8')).resolves.toBe('extension notice\n');
           },
-          close({ outcome, committed }) {
-            events.push(`close:platform:${outcome}:${committed}`);
+          close({ reason }) {
+            events.push(`close:platform:${reason}`);
           },
         };
       },
@@ -143,8 +144,8 @@ describe('Kernel BuildSession', () => {
               };
             },
           }],
-          close({ outcome, committed }) {
-            events.push(`close:extension:${outcome}:${committed}`);
+          close({ reason }) {
+            events.push(`close:extension:${reason}`);
           },
         };
       },
@@ -169,7 +170,7 @@ describe('Kernel BuildSession', () => {
     });
 
     expect(result.report.success, JSON.stringify(result.report.diagnostics, null, 2)).toBe(true);
-    expect(result.report.committed).toBe(false);
+    expect(result.report.publication).toBe('not-requested');
     expect(validated).toEqual(['command:review']);
     expect(result.report.packages).toHaveLength(1);
     expect(result.report.packages[0]?.assets.map(asset => [asset.path, asset.owner])).toEqual([
@@ -188,8 +189,8 @@ describe('Kernel BuildSession', () => {
       'extension:contribute',
       'package:finalize',
       'package:validate:primary',
-      'close:extension:success:false',
-      'close:platform:success:false',
+      'close:extension:completed',
+      'close:platform:completed',
     ]);
   });
 
@@ -270,7 +271,7 @@ describe('Kernel BuildSession', () => {
     });
     const environment = await createKernelBuildEnvironment(root);
     try {
-      const result = await runKernelBuildSession({
+      const result = await executeKernelBuildSession({
         config: resolved.config!,
         frameworkVersion: 'test',
         commit: false,
@@ -292,7 +293,7 @@ describe('Kernel BuildSession', () => {
     }
   });
 
-  it('places reverse close in the rollback window and reports cleanup failure without committing', async () => {
+  it('places reverse close before publication and reports cleanup failure without committing', async () => {
     const root = await fixture();
     await fs.mkdir(path.join(root, 'dist', 'conformance', 'old'), { recursive: true });
     await fs.writeFile(path.join(root, 'dist', 'conformance', 'old', 'stable.txt'), 'old\n');
@@ -319,7 +320,7 @@ describe('Kernel BuildSession', () => {
     const result = await runKernelBuildSession({ config: resolved.config!, frameworkVersion: 'test', commit: true });
 
     expect(result.report.success).toBe(false);
-    expect(result.report.committed).toBe(false);
+    expect(result.report.publication).toBe('not-published');
     expect(result.report.diagnostics).toContainEqual(expect.objectContaining({ code: 'PLATFORM_CLOSE_FAILED', phase: 'cleanup' }));
     expect(result.report.diagnostics.map(item => item.message).join('\n')).not.toContain('/private/build-machine');
     await expect(fs.readFile(path.join(root, 'dist', 'conformance', 'old', 'stable.txt'), 'utf8')).resolves.toBe('old\n');
@@ -739,7 +740,7 @@ describe('Kernel BuildSession', () => {
         projectRoot: root, configFile: path.join(root, 'aaplugin.config.ts'), command, mode: 'production',
       });
       try {
-        const result = await runKernelBuildSession({
+        const result = await executeKernelBuildSession({
           config: resolved.config!, frameworkVersion: 'test', commit: command === 'build', environment,
         });
         return { report: result.report, reads: reads.mock.calls.length };
@@ -757,12 +758,12 @@ describe('Kernel BuildSession', () => {
     }
     const committed = await execute('build');
     expect(committed.report.success).toBe(true);
-    expect(committed.report.committed).toBe(true);
+    expect(committed.report.publication).toBe('published');
     expect(committed.reads).toBe(2);
     /** build error 阻止 transaction，因此仍必须保留 candidate + aggregate 两次读取。 */
     const failed = await execute('build', true);
     expect(failed.report.success).toBe(false);
-    expect(failed.report.committed).toBe(false);
+    expect(failed.report.publication).toBe('not-published');
     expect(failed.reads).toBe(2);
   });
 
@@ -985,7 +986,7 @@ describe('Kernel BuildSession', () => {
     const result = await runKernelBuildSession({ config: resolved.config!, frameworkVersion: 'test', commit: true });
 
     expect(result.report.success).toBe(false);
-    expect(result.report.committed).toBe(false);
+    expect(result.report.publication).toBe('not-published');
     expect(result.report.packages).toEqual([]);
     expect(finalized).toBe(0);
     expect(result.report.diagnostics).toContainEqual(expect.objectContaining({

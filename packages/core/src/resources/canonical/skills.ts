@@ -61,7 +61,7 @@ export async function discoverSkills(
       } else {
         for (const field of Object.keys(invocation)) {
           if (field !== 'user' && field !== 'model')
-            error(diagnostics, 'SKILL_INVOCATION_FIELD', `Unknown invocation field "${field}".`, skillFile.path, ['invocation', field]);
+            error(diagnostics, 'SKILL_INVOCATION_FIELD', 'Invocation contains an unknown field.', skillFile.path, ['invocation']);
         }
         /** invocationUser 只接受显式布尔值。 */
         const invocationUser = (invocation as Record<string, unknown>).user;

@@ -7,7 +7,6 @@ import {
   appliesToPlatform,
   collector,
   finishContribution,
-  hasExtensionPoint,
   reportSupport,
   resolveOptions,
 } from './common.js';
@@ -57,13 +56,9 @@ export const codexContributor: PlatformContributor<BuiltHooks> = Object.freeze({
         hooks: Object.freeze([handler]),
       }));
     }
-    if (Object.keys(groups).length === 0)
-      return finishContribution(output);
-    if (!hasExtensionPoint(context, 'plugin-manifest', ['hooks'])) {
-      context.diagnostics.report({ code: 'HOOK_PLATFORM_DOCUMENT_MISSING', severity: 'error', message: 'Codex Platform does not expose plugin-manifest hooks.' });
-      return finishContribution(output);
-    }
-    await addJsonAsset(context, output, 'hooks/hooks.json', { hooks: groups } as unknown as JsonValue, built.hooks.map(hook => `hook:${hook.id}`));
-    return finishContribution(output, [{ document: 'plugin-manifest', path: ['hooks'], value: './hooks/hooks.json' }]);
+    /** Codex 从 Plugin 根的 `hooks/hooks.json` 自动发现 Hook，Manifest 不接受 hooks 字段。 */
+    if (Object.keys(groups).length > 0)
+      await addJsonAsset(context, output, 'hooks/hooks.json', { hooks: groups } as unknown as JsonValue, built.hooks.map(hook => `hook:${hook.id}`));
+    return finishContribution(output);
   },
 });

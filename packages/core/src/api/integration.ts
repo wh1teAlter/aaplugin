@@ -50,8 +50,6 @@ export type {
   DistributionPackageInput,
   DocumentFieldContribution,
   DocumentFieldPath,
-  ExecutionResult,
-  ExecutionService,
   ExtensionBuildContext,
   ExtensionBuildOutput,
   ExtensionDefinition,
@@ -132,3 +130,5 @@ export {
   stableYaml,
 } from '../serialization/index.js';
 export { snapshotJson } from '../security/json-snapshot.js';
+
+export { isSafePluginReference, packageFileExists, packageDirectoryExists } from './package-references.js';

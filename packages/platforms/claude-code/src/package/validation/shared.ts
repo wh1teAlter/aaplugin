@@ -1,3 +1,5 @@
+import { packageFileExists, packageDirectoryExists } from '@aaplugin/kit/sdk';
+export { isSafePluginReference } from '@aaplugin/kit/sdk';
 /** Claude Code candidate validator 共用的只读边界。 */
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
@@ -69,26 +71,6 @@ export async function readJson(
 }
 
 /**
- * 判断清单路径引用是否严格位于当前 Plugin 安装根。
- *
- * @param reference Claude Code 清单中的相对路径。
- * @returns 使用 `./`、不逃逸且不指向根本身时返回 true。
- */
-export function isSafePluginReference(reference: string): boolean {
-  if (!reference.startsWith('./') || reference.includes('\\') || reference.includes('\0'))
-    return false;
-  /** 去除协议要求的 `./` 后执行 POSIX 规范化。 */
-  const relative = reference.slice(2);
-  /** 规范化后的路径用于拒绝空路径、绝对路径和父目录逃逸。 */
-  const normalized = path.posix.normalize(relative);
-  return relative.length > 0
-    && normalized !== '.'
-    && normalized !== '..'
-    && !normalized.startsWith('../')
-    && !path.posix.isAbsolute(normalized);
-}
-
-/**
  * 判断候选 Asset 集合是否满足文件或目录引用。
  *
  * @param assets 当前 Package 的全部规范 Asset 路径。
@@ -96,15 +78,8 @@ export function isSafePluginReference(reference: string): boolean {
  * @returns 精确文件或目录前缀至少匹配一个 Asset 时返回 true。
  */
 export function referenceExists(assets: ReadonlySet<string>, reference: string): boolean {
-  /** 清单引用去除固定 `./` 后的 Asset 路径。 */
-  const target = reference.slice(2).replace(/\/+$/u, '');
-  if (assets.has(target))
-    return true;
-  for (const asset of assets) {
-    if (asset.startsWith(`${target}/`))
-      return true;
-  }
-  return false;
+  const target = reference.slice(2).replace(/\/$/u, '');
+  return packageFileExists(assets, target) || packageDirectoryExists(assets, target);
 }
 
 /**

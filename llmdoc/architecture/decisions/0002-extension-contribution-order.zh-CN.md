@@ -3,13 +3,13 @@
 - 状态：已接受
 - 日期：2026-08-08
 - 更新：2026-08-14
-- 适用范围：Kernel v2、lifecycle API v1
+- 适用范围：Core、lifecycle API
 
 ## 背景
 
 Extension 只构建一次与 Platform 无关的不可变状态，并可为每个支持的平台提供一个 `PlatformContributor`。如果 Contributor 修改共享 Package 或观察前序 Contribution，配置顺序就会成为隐式依赖，冲突也会退化为 first-writer-wins。
 
-Kernel v2 需要的是相互独立的集成、可并行收集和确定性冲突。
+Core 需要的是相互独立的集成、可并行收集和确定性冲突。
 
 ## 决策
 
@@ -18,7 +18,7 @@ Kernel v2 需要的是相互独立的集成、可并行收集和确定性冲突�
 3. Core 并发收集 Extension Contribution，为每条贡献绑定 owner，按稳定 owner 身份排序，再执行一次集中式 add-only merge。
 4. Contribution 只能填写已声明且为空的 Document extension point、追加 owner 已授权的 Asset，并报告兼容性；不能替换或删除 base 内容、写入未声明字段、接管 Component 或覆盖其他 owner。
 5. 重复 Document 字段、Asset 路径、兼容性 tuple，以及大小写/Unicode 归一化等价路径都会确定性失败。配置顺序不是冲突解决机制。
-6. lifecycle API v1 不增加 `order`、`enforce`、Extension 依赖图、跨 Extension state 访问或 claim/suppress 协议。
+6. lifecycle API 不增加 `order`、`enforce`、Extension 依赖图、跨 Extension state 访问或 claim/suppress 协议。
 
 ## 影响
 

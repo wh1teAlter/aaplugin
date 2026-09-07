@@ -105,7 +105,7 @@ export async function validateInterface(
   }
   for (const field of Object.keys(value)) {
     if (!INTERFACE_FIELDS.has(field))
-      report(context, 'CODEX_INTERFACE_FIELD_UNKNOWN', `Unknown Codex interface field "${field}".`, ['interface', field]);
+      report(context, 'CODEX_INTERFACE_FIELD_UNKNOWN', 'Generated configuration contains an unsupported field or event.', ['interface']);
   }
   /** 已报告纯值问题的字段不再进入资源存在性校验。 */
   const invalidFields = new Set<string>();

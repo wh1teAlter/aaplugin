@@ -3,13 +3,13 @@
 - Status: Accepted
 - Date: 2026-08-08
 - Updated: 2026-08-14
-- Applies to: Kernel v2, lifecycle API v1
+- Applies to: Core, lifecycle API
 
 ## Context
 
 An Extension builds one Platform-independent immutable state and may publish a `PlatformContributor` for each supported Platform. If Contributors mutated a shared package or observed earlier contributions, configuration order would become an implicit dependency and conflict resolution would degrade into first-writer-wins behavior.
 
-Kernel v2 instead needs independent integrations, parallel-safe collection, and deterministic conflicts.
+Core instead needs independent integrations, parallel-safe collection, and deterministic conflicts.
 
 ## Decision
 
@@ -18,7 +18,7 @@ Kernel v2 instead needs independent integrations, parallel-safe collection, and 
 3. Core collects Extension Contributions concurrently, binds each one to its owner, sorts the collection by stable owner identity, and performs one centralized add-only merge.
 4. Contributions may fill declared empty Document extension points, add owner-authorized Assets, and report compatibility. They cannot replace or delete base content, append to undeclared fields, claim Components, or override another owner.
 5. Duplicate Document fields, Asset paths, compatibility tuples, or normalization-equivalent paths fail deterministically. Configuration order is not a conflict-resolution mechanism.
-6. Lifecycle API v1 does not add `order`, `enforce`, an Extension dependency graph, cross-Extension state access, or claim/suppress protocols.
+6. lifecycle API does not add `order`, `enforce`, an Extension dependency graph, cross-Extension state access, or claim/suppress protocols.
 
 ## Consequences
 

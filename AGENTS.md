@@ -57,7 +57,7 @@ config → setup Sessions → Resource/Extension discovery → Canonical Project
 → Platform.createPackage → Contributor collection → Core merge
 → Platform.finalizePackage → candidate materialize/validate
 → createDistributions/validate → compatibility propagation
-→ managed transaction → reverse close
+→ drain managed work → reverse close → prepare report → managed transaction
 ```
 
 - Core 定义唯一阶段顺序、Context、诊断、兼容性、Asset 所有权和事务，不包含平台名称分支。
@@ -65,9 +65,9 @@ config → setup Sessions → Resource/Extension discovery → Canonical Project
 - Extension 负责横向作者能力；其 Built State 通过显式 `PlatformContributor` 对同一只读 base Package 返回无序 add-only `PackageContribution`。
 - Contributor 只能读取 base Package、向声明的 extension point 新增字段、追加自有 Asset、报告兼容性，或提交 subject-bound opaque Platform Component JSON；不能替换 Platform、完整 Document 或已有字段。
 - Core 只负责 Platform Component 的严格 JSON envelope、稳定合并和 provenance；目标 Platform 的 finalization 独占 payload schema、render、路径、Manifest 注册和不支持诊断。
-- Platform/Extension 不获得物理 workDir 或 `dist` 写权限；Source、Module、Compiler、Execution 和 Asset Service 由 Core 按 owner 授权。
+- Core 托管 API 不向 Platform/Extension 授予物理 workDir 或 `dist` 写权限；Source、Module、Compiler 和 Asset Service 按 owner 授权。`candidate.root` 仅用于最终候选校验。配置、descriptor 与 Integration 是同进程受信任代码，此 API 边界不是 OS 沙箱。
 - Platform options 必须是深度冻结的 JSON；Extension 不提供依赖图和跨 Extension State 读取。
-- Session `close` 在成功/失败时均按初始化逆序执行，收到的异常只能是脱敏摘要。
+- 每个回调结束后停止接受 SDK 工作，已启动工作排空后才进入下一阶段；成功/失败时均在发布前按初始化逆序 close，reason 为 completed/failed/aborted，只附脱敏失败摘要。
 - CLI 与程序化 `runProject()` 必须只调用 Core 的唯一 Platform/Extension 生命周期，不得维护第二条构建路径。
 
 ## Canonical Components
@@ -86,9 +86,9 @@ config → setup Sessions → Resource/Extension discovery → Canonical Project
 - 未启用对应 Extension 时发现 `src/hooks` 或 `src/mcp` 内容必须失败；`src/runtime` 由 Core 直接拥有。
 - Hook 作者只返回语义结果，目标 stdin/stdout 协议由 Contributor 负责。
 - Hook runner 必须限制输入/输出、捕获顶层错误、使用固定脱敏错误码。
-- MCP 只支持 portable intersection：Streamable HTTP 与本地 stdio。
+- MCP 仅支持声明式 Streamable HTTP，不支持自建 stdio 或外部 command/args stdio。
 - HTTP 的 secret 使用 `{ env }` 引用，构建过程不得读取值。
-- 本地 stdio MCP 必须是完整实现，并通过真实 `initialize`/`tools/list` smoke。
+- MCP 只校验声明和目标配置，不连接远程服务，不运行服务实现；Core 不提供 Execution SDK。
 - bundle 包含第三方包时，必须生成相邻 `THIRD_PARTY_LICENSES.txt`。
 - Node Runtime 默认把 `src/runtime/` 下受支持的一级 TS/JS 文件作为 executable 入口；嵌套文件只作为依赖。`runtime.entries` 完整替换自动发现，`runtime: false` 显式关闭。
 - Core 在 Scanner 后使用 `portable-node` 对每个 Runtime 入口只构建一次，owner 固定为 `framework:node-runtime`，并仅向声明稳定 Plugin-local Node 20 ESM capability 的平台交付。
@@ -103,8 +103,8 @@ config → setup Sessions → Resource/Extension discovery → Canonical Project
 - base/merged/primary Package 和 Distribution 必须保留继承 Asset 的 owner、mode、size 与 hash。
 - `dist` 是框架完整托管目录；成功构建按选中目标集合整体替换。
 - 事务顺序：锁 → 恢复 → stage → 校验 → transaction/backup → swap → cleanup。
-- 任一目标/阶段失败必须保留上次完整输出；事务修改必须补 fault-injection 测试。
-- 稳定报告和生成内容不得出现时间戳、绝对/临时路径、凭据或环境值。
+- 发布前任一目标/阶段失败必须保留上次完整输出；回滚无法完成时报告 recovery-required，后续持锁恢复。发布后 housekeeping 故障只追加 warning，不撤销发布事实；事务修改必须补 fault-injection 测试。
+- 框架不得向稳定报告和生成内容注入时间戳、绝对/临时路径、凭据或环境值；显式 Secret 通道只保留引用，诊断未知键仅定位安全父节点。作者正文和公开 literal 是输入，不承诺自动识别其中无特征的任意秘密。
 
 ## 测试
 
@@ -120,11 +120,14 @@ pnpm run build
 pnpm run docs:check
 ```
 
-新增功能必须按风险补充：schema/graph、Platform golden、Extension/Contributor 生命周期、Runtime 单次构建与能力交付、Asset owner 隔离、事务故障、CLI 子进程/退出码、Watch 恢复、Hook Contributor、MCP 协议和 tarball consumer 测试。不得用缺少 fixture 的大面积 skip 代替验证。
+新增功能必须按风险补充：schema/graph、Platform golden、Extension/Contributor 生命周期、Runtime 单次构建与能力交付、Asset owner 隔离、事务故障、CLI 子进程/退出码、Watch 恢复、Hook Contributor、MCP HTTP 声明契约和 tarball consumer 测试。不得用缺少 fixture 的大面积 skip 代替验证。
+
+Golden 验证布局和确定性字节；目标形态、运行语义及故障恢复须有各自独立依据。Schema 通过不能代表安装或组件发现通过，未执行的宿主验证必须明确记录。
 
 ## 发行
 
 - 九个公开包由 Changesets 独立版本化；兼容性由 lifecycle `apiVersion` 和主包 peer range 表达，不使用 fixed group。
+- 当前 beta 阶段允许直接调整或删除 API，不为破坏性变更单独提升 package、lifecycle API 或 BuildReport schema 版本，不维护新旧兼容分支；版本字段保留现有值。正式发布的包版本由维护者另行决定，不能覆盖 npm 已发布的同名同版本。
 - `Lint` 与 `Typecheck` Workflows 在 PR 创建、更新时独立执行；完整测试、Docs/Playground 和 tarball consumer 检查由开发者按改动风险运行。
 - `Changelog` Workflow 在 `main` 收到合并后检查未消费 Changeset，并只创建或更新版本与 CHANGELOG PR；它不发布任何 package。
 - `Release` Workflow 只能手工触发，只发布稳定 semver 版本到 npm `latest`；它不创建 Tag、GitHub Release 或独立 dist-tag 操作。

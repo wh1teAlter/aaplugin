@@ -34,11 +34,12 @@ config load/resolve
 → optional Distribution creation and validation
 → compatibility and metadata finalization
 → aggregate materialization validation
-→ managed output transaction
 → reverse Session close
+→ report/watch preparation
+→ managed output transaction
 ```
 
-Core is the only scheduler. Platform Package pipelines are isolated from one another, while stable registries make diagnostics and reports independent of concurrent completion order. Every initialized Session is closed exactly once in reverse order after success or failure; close receives only a sanitized outcome summary.
+Core is the only scheduler. Platform Package pipelines are isolated from one another, while stable registries make diagnostics and reports independent of concurrent completion order. Every initialized Session is closed exactly once in reverse order after success or failure; close runs before publication and receives a frozen reason plus an optional sanitized failure summary. Each callback revokes its SDK services and drains started operations before returning to Core.
 
 ## Core service ownership
 
@@ -46,8 +47,7 @@ Core owns the physical filesystem and process capabilities:
 
 - `SourceRegistry` issues owner-scoped `SourceFileRef` and `SourceDirectoryRef` values after path, type, symlink, case, and Unicode checks.
 - `ModuleHost` evaluates trusted TypeScript/JavaScript config and descriptors and registers their module graphs for dev.
-- `CompilerHost` is the only Rolldown owner. `portable-node` provides the framework contract for Hooks, local MCP, and built-in Runtime; `managed-rolldown` exposes a bounded Rolldown surface to integrations.
-- `ExecutionHost` runs only current-session generated Node Assets with bounded input, output, timeout, cwd, and environment.
+- `CompilerHost` is the only Rolldown owner. `portable-node` provides the framework contract for Hooks and built-in Runtime; `managed-rolldown` exposes a bounded Rolldown surface to integrations.
 - `AssetRegistry` signs Source, Generated, and Bytes Assets, enforces grants, and records mode, hash, size, owner, and structured origin.
 - `WatchRegistry`, the Package candidate materializer, compatibility registry, and output transaction remain Core-only.
 
@@ -85,7 +85,7 @@ Core validates all Contributions, then performs one deterministic add-only merge
 
 Package candidates are materialized only under Core-owned temporary roots. Platform validation therefore sees the exact file tree that would be installed. Distribution Assets inherit the validated primary Asset identity unless the Platform explicitly adds a newly signed Asset.
 
-`BuildReport` schema version 3 contains Components, Runtimes, Extensions, Platform status, Packages, Asset provenance, compatibility, metadata dispositions, and stage-bound diagnostics. Component-driven generated Assets and finalization Documents may record stable contributor owner/subject provenance. It contains no bytes, timestamps, environment values, project absolute paths, or temporary roots.
+`BuildReport` contains Components, Runtimes, Extensions, Platform status, Packages, Asset provenance, compatibility, metadata dispositions, and stage-bound diagnostics. Component-driven generated Assets and finalization Documents may record stable contributor owner/subject provenance. It contains no bytes, timestamps, environment values, project absolute paths, or temporary roots.
 
 The managed output transaction treats the selected Platform set as one replacement:
 
@@ -93,6 +93,6 @@ The managed output transaction treats the selected Platform set as one replaceme
 lock → recover → stage → validate → backup → swap → cleanup
 ```
 
-Any failure keeps the last complete output. `DevSession` remains Core-owned: it maintains one active build round, coalesces pending changes, reconciles the latest module/source graph, keeps the last successful output after failure, and drains safely on close or process signals.
+Failures before publication retain the previous output; rollback failure reports recovery-required. BuildReport publication distinguishes not-requested, not-published, published, and recovery-required. Cleanup warnings preserve published success; Dev watcher health is reported separately. `DevSession` remains Core-owned: it maintains one active build round, coalesces pending changes, reconciles the latest module/source graph, keeps the last successful output after failure, and drains safely on close or process signals.
 
 The fixed transaction lock record is published complete with a no-replace hard link. Short-lived lock-metadata operations are serialized by unique PID/token guard intents, so stale recovery cannot rename a live replacement observed after an earlier read; dead guard paths are exact, never-reused identities. Stale recovery also compares inode/content metadata and bytes. This schema-3 protocol does not claim concurrent lock interoperability with pre-schema-3 beta processes.

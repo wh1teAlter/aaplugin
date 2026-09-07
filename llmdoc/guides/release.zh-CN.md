@@ -4,6 +4,8 @@
 
 AAPlugin 有九个独立版本化的公开 npm package：主包、六个 Platform package 与 Hooks/MCP Extension。Core、Test、Docs、Playground 均为私有 package，绝不能发布。
 
+beta 期间的破坏性源码修改不自动提升 package、lifecycle API 或 BuildReport schema 版本，不仅为此添加 major Changeset；只记录变更而不安排发布时使用空 Changeset。下一次实际发布的版本由维护者另行决定；npm 不允许覆盖已经发布的同名同版本。下述 Changesets 工作流用于明确要求生成新版本的发布。
+
 仓库工具链要求 Node.js `^22.18.0 || >=24.11.0`；已发布 package 另行支持 `^20.19.0 || ^22.13.0 || >=23.5.0`。
 
 ## 工作流

@@ -29,7 +29,6 @@ import type {
 import type {
   AssetService,
   DiagnosticService,
-  ExecutionService,
   ModuleService,
   SourceDirectoryRef,
   SourceService,
@@ -185,13 +184,11 @@ export interface ExtensionValidateContext {
 export interface ExtensionBuildContext extends ExtensionValidateContext {
   readonly compiler: CompilerService;
   readonly assets: AssetService;
-  readonly execution: ExecutionService;
 }
 
 /** 集成清理阶段看到的脱敏结果。 */
 export interface IntegrationCloseContext {
-  readonly outcome: 'success' | 'failed' | 'aborted';
-  readonly committed: boolean;
+  readonly reason: 'completed' | 'failed' | 'aborted';
   readonly failure?: { readonly code: string; readonly phase: string; readonly message: string };
 }
 

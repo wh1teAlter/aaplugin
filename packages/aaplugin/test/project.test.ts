@@ -63,7 +63,7 @@ describe('Project API', () => {
     const convenience = await runProject({ cwd: root, command: 'validate' });
     expect(first).toEqual(convenience);
     expect(first.success).toBe(true);
-    expect(first.committed).toBe(false);
+    expect(first.publication).toBe('not-requested');
     expect(first.command).toBe('validate');
 
     await fs.writeFile(path.join(root, 'value.ts'), `export const version = '2.0.0';\n`);
@@ -93,7 +93,7 @@ describe('Project API', () => {
 
     const report = await runProject({ cwd: root, configFile: 'custom.config.ts', command: 'validate' });
 
-    expect(report).toMatchObject({ command: 'validate', success: true, committed: false });
+    expect(report).toMatchObject({ command: 'validate', success: true, publication: 'not-requested' as const });
   });
 
   it('rejects duplicate/unknown Platform subsets before Integration setup', async () => {
@@ -113,13 +113,13 @@ describe('Project API', () => {
     const validated = await runProject({ cwd: root, command: 'validate', commit: true });
     const inspected = await runProject({ cwd: root, command: 'inspect', commit: true });
     const dryBuild = await runProject({ cwd: root, command: 'build', commit: false });
-    expect(validated).toMatchObject({ command: 'validate', success: true, committed: false });
-    expect(inspected).toMatchObject({ command: 'inspect', success: true, committed: false });
-    expect(dryBuild).toMatchObject({ command: 'build', success: true, committed: false });
+    expect(validated).toMatchObject({ command: 'validate', success: true, publication: 'not-requested' as const });
+    expect(inspected).toMatchObject({ command: 'inspect', success: true, publication: 'not-requested' as const });
+    expect(dryBuild).toMatchObject({ command: 'build', success: true, publication: 'not-requested' as const });
     await expect(fs.access(output)).rejects.toThrow();
 
     const committed = await runProject({ cwd: root, command: 'build' });
-    expect(committed).toMatchObject({ command: 'build', success: true, committed: true });
+    expect(committed).toMatchObject({ command: 'build', success: true, publication: 'published' });
     await fs.access(path.join(output, 'project-api', 'plugin'));
   });
 });

@@ -270,7 +270,7 @@ export function defineExtension<
     throw new TypeError('Extension resourceRoots must not contain duplicates.');
   /** options 与 Platform 使用完全相同的 JSON contract。 */
   const options = copyJsonObject(definitionValue(descriptors, 'options') ?? {}, 'Extension options');
-  /** 最终外壳仅包含 v2 definition 字段。 */
+  /** 最终外壳仅包含 definition 字段。 */
   const extension = {
     id: stableId(definitionValue(descriptors, 'id'), 'Extension id'),
     apiVersion: LIFECYCLE_API_VERSION,
