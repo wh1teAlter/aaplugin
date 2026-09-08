@@ -14,10 +14,10 @@
     }
   },
   "peerDependencies": {
-    "@aaplugin/kit": "^1.0.0-beta.1"
+    "@aaplugin/kit": "^1.0.0-beta.2"
   },
   "devDependencies": {
-    "@aaplugin/kit": "^1.0.0-beta.1"
+    "@aaplugin/kit": "^1.0.0-beta.2"
   }
 }
 ```

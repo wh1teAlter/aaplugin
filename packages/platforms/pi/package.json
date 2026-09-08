@@ -1,6 +1,6 @@
 {
   "name": "@aaplugin/platform-pi",
-  "version": "1.0.0-beta.1",
+  "version": "1.0.0-beta.2",
   "description": "Pi Platform integration for AAPlugin.",
   "type": "module",
   "license": "MIT",

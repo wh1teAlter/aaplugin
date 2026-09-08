@@ -1,6 +1,6 @@
 {
   "name": "@aaplugin/kit",
-  "version": "1.0.0-beta.1",
+  "version": "1.0.0-beta.2",
   "description": "Canonical AI Plugin framework and CLI.",
   "type": "module",
   "license": "MIT",
