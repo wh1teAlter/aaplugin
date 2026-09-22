@@ -638,7 +638,10 @@ async function verifyManifestsAndDistributions() {
     && claude.agents.every(reference => /^\.\/agents\/[^/]+\.md$/.test(reference)),
     'Claude Code manifest must reference Agents as individual .md files.',
   );
-  assert(claude.hooks === './hooks/hooks.json' && claude.mcpServers === './.mcp.json', 'Claude Code manifest has wrong Extension references.');
+  /** Claude Code 自动加载 `hooks/hooks.json`，清单里再写同一路径会重复加载。 */
+  assert(claude.hooks === undefined, 'Claude Code must not redeclare auto-loaded hooks/hooks.json.');
+  assert(claude.mcpServers === './.mcp.json', 'Claude Code manifest has wrong MCP reference.');
+  assert(await exists(path.join(outputRoot, 'claude-code/plugin/hooks/hooks.json')), 'Claude Code Hook config is missing from the Plugin root.');
   assert(claude.defaultEnabled === false, 'Claude Code defaultEnabled option was not emitted.');
   /** Codex 插件清单。 */
   const codex = await readJson(path.join(outputRoot, 'codex/plugin/.codex-plugin/plugin.json'));

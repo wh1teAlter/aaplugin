@@ -1,11 +1,11 @@
 {
-  "@aaplugin/kit": "1.0.0-beta.2",
-  "@aaplugin/platform-claude-code": "1.0.0-beta.2",
-  "@aaplugin/platform-codex": "1.0.0-beta.2",
-  "@aaplugin/platform-cursor": "1.0.0-beta.2",
-  "@aaplugin/platform-antigravity": "1.0.0-beta.2",
-  "@aaplugin/platform-opencode": "1.0.0-beta.2",
-  "@aaplugin/platform-pi": "1.0.0-beta.2",
-  "@aaplugin/extension-hooks": "1.0.0-beta.2",
-  "@aaplugin/extension-mcp": "1.0.0-beta.2"
+  "@aaplugin/kit": "1.0.0-beta.3",
+  "@aaplugin/platform-claude-code": "1.0.0-beta.3",
+  "@aaplugin/platform-codex": "1.0.0-beta.3",
+  "@aaplugin/platform-cursor": "1.0.0-beta.3",
+  "@aaplugin/platform-antigravity": "1.0.0-beta.3",
+  "@aaplugin/platform-opencode": "1.0.0-beta.3",
+  "@aaplugin/platform-pi": "1.0.0-beta.3",
+  "@aaplugin/extension-hooks": "1.0.0-beta.3",
+  "@aaplugin/extension-mcp": "1.0.0-beta.3"
 }

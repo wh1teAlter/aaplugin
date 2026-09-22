@@ -7,7 +7,6 @@ import {
   appliesToPlatform,
   collector,
   finishContribution,
-  hasExtensionPoint,
   reportSupport,
   resolveOptions,
 } from './common.js';
@@ -24,7 +23,7 @@ interface HookGroup {
   readonly hooks: readonly Readonly<Record<string, JsonValue>>[];
 }
 
-/** Claude Code Contributor 使用 Plugin Manifest 的 hooks exact point。 */
+/** Claude Code Contributor 写入约定路径 `hooks/hooks.json`，不注册 manifest.hooks。 */
 export const claudeCodeContributor: PlatformContributor<BuiltHooks> = Object.freeze({
   platform: 'claude-code',
   platformApiVersion: '1',
@@ -65,14 +64,8 @@ export const claudeCodeContributor: PlatformContributor<BuiltHooks> = Object.fre
     }
     if (Object.keys(groups).length === 0)
       return finishContribution(output);
-    if (!hasExtensionPoint(context, 'plugin-manifest', ['hooks'])) {
-      context.diagnostics.report({
-        code: 'HOOK_PLATFORM_DOCUMENT_MISSING', severity: 'error',
-        message: 'Claude Code Platform does not expose plugin-manifest hooks.',
-      });
-      return finishContribution(output);
-    }
     await addJsonAsset(context, output, 'hooks/hooks.json', { hooks: groups } as unknown as JsonValue, built.hooks.map(hook => `hook:${hook.id}`));
-    return finishContribution(output, [{ document: 'plugin-manifest', path: ['hooks'], value: './hooks/hooks.json' }]);
+    /** Claude Code 从约定路径 `hooks/hooks.json` 自动加载；manifest.hooks 只用于额外文件。 */
+    return finishContribution(output);
   },
 });

@@ -1,5 +1,13 @@
 # @aaplugin/kit
 
+## 1.0.0-beta.3
+
+### Patch Changes
+
+- Stop writing Claude Code's auto-loaded `hooks/hooks.json` into `plugin.json`. The conventional file is still emitted; `manifest.hooks` is only for additional hook files.
+
+  Cursor still requires an explicit `hooks` field. Codex already omitted it.
+
 ## 1.0.0-beta.2
 
 ### Patch Changes

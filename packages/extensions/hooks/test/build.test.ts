@@ -42,9 +42,10 @@ describe('Hooks Extension build', () => {
       path.join(root, 'dist/codex/plugin/.codex-plugin/plugin.json'),
       'utf8',
     )) as Record<string, unknown>;
-    expect(claudeManifest.hooks).toBe('./hooks/hooks.json');
-    /** Codex 从固定路径自动发现 Hook，Manifest 不接受 hooks 字段。 */
-    expect(codexManifest.hooks).toBeUndefined();
+    /** Claude Code 从约定路径自动加载；清单再写同一路径会重复加载。 */
+    expect(claudeManifest).not.toHaveProperty('hooks');
+    expect(codexManifest).not.toHaveProperty('hooks');
+    await expect(fs.access(path.join(root, 'dist/claude-code/plugin/hooks/hooks.json'))).resolves.toBeUndefined();
 
     /** Claude Code Contributor 生成的 Hook 配置。 */
     const claudeHooks = JSON.parse(await fs.readFile(
