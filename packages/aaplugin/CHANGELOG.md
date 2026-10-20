@@ -1,5 +1,11 @@
 # @aaplugin/kit
 
+## 1.0.0-beta.4
+
+### Patch Changes
+
+- Support Platform-declared Node Runtime placement and six official deliveries. Validate Runtime Asset identity, permissions and final Skill references while preserving one Core compilation and deterministic output.
+
 ## 1.0.0-beta.3
 
 ### Patch Changes

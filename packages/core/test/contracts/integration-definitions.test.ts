@@ -109,6 +109,27 @@ describe('Integration definition contract', () => {
     expect(() => definePlatform(platformDefinition({ capabilities: { nodeRuntime: { target: 'node18' } } }) as never)).toThrow('Node 20 ESM');
   });
 
+  it.each(['plugin', 'workspace', 'package'])('freezes Runtime placement for %s delivery', (deliveryType) => {
+    const nodeRuntime = { target: 'node20', format: 'esm', root: 'plugin', directory: 'tools/node' };
+    const platform = definePlatform(platformDefinition({ deliveryType, capabilities: { nodeRuntime } }) as never);
+    nodeRuntime.directory = '../escaped';
+
+    expect(platform.capabilities?.nodeRuntime?.directory).toBe('tools/node');
+    expect(Object.isFrozen(platform.capabilities?.nodeRuntime)).toBe(true);
+    expect(isPlatform(platform)).toBe(true);
+  });
+
+  it('rejects unsafe Runtime directories and unknown capability fields without echoing them', () => {
+    for (const directory of ['', '.', '..', '../runtime', 'runtime/../other', '/runtime', 'C:/runtime', 'runtime\\entry', 'runtime//entry', 'runtime/', 'runtime\0entry', null, 42]) {
+      expect(() => definePlatform(platformDefinition({
+        capabilities: { nodeRuntime: { target: 'node20', format: 'esm', root: 'plugin', directory } },
+      }) as never)).toThrow('directory');
+    }
+    expect(() => definePlatform(platformDefinition({
+      capabilities: { nodeRuntime: { 'target': 'node20', 'format': 'esm', 'root': 'plugin', 'secret-field': 'secret-value' } },
+    }) as never)).toThrow(/^Platform capabilities\.nodeRuntime must declare Node 20 ESM/);
+  });
+
   it('rejects discovered brand copies whose public shape or deep freeze was forged', () => {
     /** 有效对象用于证明 copied brand 仍不能替代完整 shape validation。 */
     const platform = definePlatform({ ...platformDefinition(), options: { nested: { enabled: true } } } as never);

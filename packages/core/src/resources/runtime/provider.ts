@@ -40,7 +40,7 @@ export interface BuiltNodeRuntime {
   readonly entries: readonly BuiltNodeRuntimeEntry[];
 }
 
-/** @returns Platform 是否声明精确 Plugin-local Node 20 ESM 能力。 */
+/** @returns Platform 是否声明交付单元内 Node 20 ESM 能力。 */
 export function platformSupportsNodeRuntime(platform: PlatformIntegrationDescription): boolean {
   /** capability 是 Platform setup 前已复制冻结的纯 JSON 数据。 */
   const capability = platform.capabilities?.nodeRuntime;
@@ -93,6 +93,8 @@ export function nodeRuntimeContribution(
 ): PackageContribution {
   /** supported 决定是否继承 Bundle；不支持的平台只获得显式 compatibility。 */
   const supported = platformSupportsNodeRuntime(platform);
+  /** directory 由 Platform 声明，Core 不根据 Platform ID 猜测布局。 */
+  const directory = platform.capabilities?.nodeRuntime?.directory;
   if (supported && built === undefined)
     throw new Error('Supported Platform requires compiled Node Runtime state.');
   /** Built State 必须精确覆盖全部 canonical entry。 */
@@ -107,10 +109,10 @@ export function nodeRuntimeContribution(
         /** output 必须已由上面的完整覆盖校验证明存在。 */
         const output = builtById.get(entry.id)!;
         return [
-          Object.freeze({ path: nodeRuntimeArtifactPath(entry.id), asset: output.main }),
+          Object.freeze({ path: nodeRuntimeArtifactPath(entry.id, directory), asset: output.main }),
           ...(output.licenses === undefined
             ? []
-            : [Object.freeze({ path: nodeRuntimeLicensesArtifactPath(entry.id), asset: output.licenses })]),
+            : [Object.freeze({ path: nodeRuntimeLicensesArtifactPath(entry.id, directory), asset: output.licenses })]),
         ];
       })
     : [];
@@ -121,7 +123,7 @@ export function nodeRuntimeContribution(
     level: supported ? 'native' as const : 'unsupported' as const,
     reason: supported
       ? 'The platform can install and execute the bundled Node.js runtime.'
-      : 'The platform does not provide a stable Plugin-local Node.js runtime.',
+      : 'The platform does not provide a stable Node.js runtime within its delivery unit.',
   }));
   return Object.freeze({
     assets: Object.freeze(assets),

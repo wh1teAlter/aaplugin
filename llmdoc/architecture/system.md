@@ -65,7 +65,7 @@ The framework-owned resource model contains:
 
 Hooks and MCP are Extension-owned roots. A root containing author files without its owning Extension is a configuration error. Instructions are intentionally not a canonical Component.
 
-The graph assembler freezes one `CanonicalProject`. Component dependency validation rejects missing, self, and cyclic dependencies before Package creation. Runtime is compiled once by Core only when a selected Platform declares the exact Plugin-local Node 20 ESM capability.
+The graph assembler freezes one `CanonicalProject`. Component dependency validation rejects missing, self, and cyclic dependencies before Package creation. Runtime is compiled once by Core when a selected Platform declares the Node 20 ESM delivery capability. All six official Platforms declare it. The capability root denotes the delivery-unit root, and its optional safe relative directory defaults to `runtime`; OpenCode declares `.opencode/runtime`. Core validates original Runtime references, owner and mode in the primary candidate. Platforms validate their discovered Skills' Runtime references through the SDK helper; third-party discovery and layout semantics remain Platform-owned.
 
 ## Platform Packages and Contributions
 

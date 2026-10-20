@@ -1,4 +1,5 @@
 import { promises as fs } from 'node:fs';
+import { validateNodeRuntimeSkillReferences } from '@aaplugin/kit/sdk';
 import path from 'node:path';
 import { isSafePluginReference, packageFileExists, type JsonValue, type ValidatePackageContext } from '@aaplugin/kit/sdk';
 import { WORKSPACE_CONFIG_PATH } from './config-document.js';
@@ -144,6 +145,8 @@ async function validateMcp(
  * @param context Platform 提供的已物化候选交付单元。
  */
 export async function validateOpenCodePackage(context: PlatformValidateContext): Promise<void> {
+  for (const skillsDirectory of ['.opencode/skills', '.agents/skills', '.claude/skills'])
+    validateNodeRuntimeSkillReferences(context, { skillsDirectory });
   /** 当前候选 Workspace Package 的规范 Asset 路径集合。 */
   const assets = new Set(context.candidate.unit.assets.map(asset => asset.path));
   if (assets.has('.cursor-plugin/plugin.json') || assets.has('.claude-plugin/plugin.json')) {

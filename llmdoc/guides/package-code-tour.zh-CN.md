@@ -168,7 +168,7 @@ src/
     └── validator.ts     # 小平台使用；Claude Code/Codex 按 validation/* 协议域拆分
 ```
 
-Platform 只声明能力，不要求 Core 按 ID 分支。当前 Claude Code/Codex 声明固定 Plugin-local Node 20 ESM capability；Runtime Provider 据此交付相同 AssetRef。其他 Platform 得到 `unsupported` 且无伪 Runtime。
+Platform 声明能力与 Runtime 相对交付目录，Core 不按 ID 分支。六个官方 Platform 均支持 Node 20 ESM；OpenCode 声明 `.opencode/runtime`，其余使用默认 `runtime`。Provider 据此交付同一 AssetRef，未声明能力的第三方 Platform 仍得到 `unsupported`。
 
 主交付形态：Claude Code/Codex/Cursor/Antigravity 为 Plugin，OpenCode 为 Workspace，Pi 为 npm Package。Claude Code/Codex 可派生 Marketplace Distribution。
 
@@ -205,7 +205,8 @@ Runtime 不使用 descriptor 或 Extension factory：
 - 默认把 `src/runtime/` 一级 TS/JS 文件当作 executable entry；
 - `runtime.entries` 完整替换自动发现，可声明嵌套文件与 `module` kind；
 - Core 使用一个逻辑 `portable-node` Job 编译全部入口，每个入口产生独立 `main.mjs` 和可选许可证；
-- 固定输出路径为 `runtime/<id>/main.mjs` 与 `runtime/<id>/THIRD_PARTY_LICENSES.txt`；
+- 输出为 Platform 声明目录内的 `<id>/main.mjs` 与可选相邻许可证，默认目录是 `runtime`；
+- `runtime/validation.ts` 校验主候选的 Core 引用、owner 与 mode；`api/runtime-validation.ts` 为 Platform 提供实际 Skill 发现范围的标准相对引用校验；
 - supported Platform 继承相同 Asset bytes，unsupported Platform 只报告兼容性。
 
 语义 TypeScript 类型检查仍由作者工程 `tsc --noEmit` 负责；Runtime 编译只负责模块转换、bundle、交付、安全与许可证。

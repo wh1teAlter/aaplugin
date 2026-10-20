@@ -36,4 +36,12 @@ Pi 不支持 MCP transport，官方 MCP Contributor 会报告 unsupported，而�
 
 Pi 当前不支持 Platform Component Contribution。非空私有 contribution 会在 finalization 失败，绝不会被伪装为指导型 Skill。
 
-[Pi package API](/api/@aaplugin/platform-pi/)
+## Runtime 与安装
+
+完整安装根为 `dist/pi/package/`。支持 `pi install ./dist/pi/package`、`pi install git:github.com/OWNER/REPO@release-pi` 和 `pi install npm:my-plugin@1.0.0`。Git 分支根应直接包含生成的 package 内容，无需为 Git 安装另建 npm 发布流程。
+
+Pi 向模型提供 Skill 的路径；据此解析 `../../runtime/<id>/main.mjs`，在业务仓库 cwd 中调用带引号绝对路径的 PATH `node`。Runtime 旁的许可证和 package discovery 文件必须一起安装。产品可以要求比 Node 20 编译目标更高的版本；作者 workspace 的 engines 不会自动复制进生成 Manifest。
+
+私有角色可由 Extension 交付为自有 Markdown 和调用说明；它们不必公开为 Skill，也不代表独立 Agent 隔离。SessionStart 提示通过隐藏消息进入上下文，`triggerTurn: false` 保持无自动模型轮次。Node 执行测试和真实 Pi 安装/发现/会话验证分别记录。
+
+[Pi Packages](https://github.com/badlogic/pi-mono/blob/main/packages/coding-agent/docs/packages.md) · [Pi package API](/api/@aaplugin/platform-pi/)

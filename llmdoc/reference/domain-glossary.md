@@ -24,3 +24,5 @@
 | Compatibility | A Platform/resource/capability tuple reported as `native`, `transform`, `degraded`, or `unsupported`. |
 | BuildReport | The stable build result containing Project, Package, Asset provenance, compatibility, metadata, Platform status, and diagnostics. |
 | Managed output | The complete configured output root replaced transactionally for the selected Platform set. |
+| Runtime placement | A Platform's declared relative Runtime directory within its delivery unit; distinct from the business workspace cwd. |
+| Private role resource | An Extension-owned document explicitly read by a workflow; it is not automatically a native Agent or public Skill. |

@@ -16,4 +16,17 @@ describe('Node Runtime paths', () => {
       expect(() => nodeRuntimeLicensesArtifactPath(id)).toThrow('lowercase kebab-case');
     }
   });
+
+  it('resolves entries and their licenses in a declared delivery directory', () => {
+    expect(nodeRuntimeArtifactPath('cli', '.opencode/runtime')).toBe('.opencode/runtime/cli/main.mjs');
+    expect(nodeRuntimeLicensesArtifactPath('cli', '.opencode/runtime')).toBe('.opencode/runtime/cli/THIRD_PARTY_LICENSES.txt');
+    expect(nodeRuntimeArtifactPath('cli', 'tools/node')).toBe('tools/node/cli/main.mjs');
+  });
+
+  it('rejects ambiguous or escaped delivery directories', () => {
+    for (const directory of ['', '.', '..', '../runtime', 'runtime/../other', '/runtime', 'C:/runtime', 'runtime\\entry', 'runtime//entry', 'runtime/', 'runtime/./entry', 'runtime\0entry']) {
+      expect(() => nodeRuntimeArtifactPath('cli', directory)).toThrow();
+      expect(() => nodeRuntimeLicensesArtifactPath('cli', directory)).toThrow();
+    }
+  });
 });

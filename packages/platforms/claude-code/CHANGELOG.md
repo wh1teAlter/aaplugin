@@ -1,5 +1,11 @@
 # @aaplugin/platform-claude-code
 
+## 1.0.0-beta.4
+
+### Patch Changes
+
+- Validate Runtime references in final Skills and document complete Plugin/Marketplace installation and invocation. Preserve the existing Runtime layout.
+
 ## 1.0.0-beta.3
 
 ### Patch Changes

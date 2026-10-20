@@ -27,6 +27,31 @@ The package also exports the named `codex` factory, its option types, `PLATFORM_
 
 Codex does not currently expose a Platform Component Contribution payload. A Contributor that submits a non-empty private component contribution for Codex fails during Package finalization; it is never converted to an `agent-*` Skill.
 
+## Runtime and installation
+
+The complete Plugin root is `dist/codex/plugin/`. Enable the Platform's `marketplace` option to produce `dist/codex/marketplace/`, then publish that directory's contents at the root of a release branch. Keep hidden manifests, Runtime, and all auxiliary files.
+
+```bash
+codex plugin marketplace add ./dist/codex/marketplace
+codex plugin add my-plugin@my-marketplace
+```
+
+For a Git branch containing the generated Marketplace:
+
+```bash
+codex plugin marketplace add OWNER/REPO --ref release-codex
+codex plugin add my-plugin@my-marketplace
+codex plugin list --json
+```
+
+These command names were checked against Codex CLI 0.163.0; it provides `plugin add`, not `plugin install`, and has no `plugin validate` command.
+
+Runtime entries are at `runtime/<id>/main.mjs`. Use the loaded Skill's source path to resolve `../../runtime/<id>/main.mjs`, then run `node` with the quoted absolute file path and the business repository as cwd. Generated Command Skills and Agent guidance Skills use the same relative relationship. A Hook configuration placeholder is not a promised environment variable in an agent shell.
+
+Node must be on PATH. AAPlugin targets Node 20 ESM without supplying Node; a product may require a newer version. Framework validation and standalone Runtime execution are distinct from an actual Codex install/discovery/session check.
+
+An Extension can continue to deliver its own private role Markdown as Assets for explicit inline use. The absence of a native Component payload does not prohibit that delivery, and does not imply native Agent isolation.
+
 ## License
 
 MIT

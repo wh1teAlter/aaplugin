@@ -238,21 +238,19 @@ describe('Cursor Platform Package API', () => {
     await expect(fs.readFile(path.join(output, 'agents/reviewer.md'), 'utf8')).resolves.toContain('readonly: true');
   });
 
-  it('reports unsupported Runtime without generating fake assets', async () => {
-    /** Cursor 没有稳定 Plugin-local Node 契约，Runtime 只能显式 unsupported。 */
+  it('rejects an unresolved Runtime import even in relaxed mode', async () => {
+    /** 已声明 Runtime 支持，因此真实编译失败不能被 relaxed 掩盖。 */
     const root = await createProject();
     await fs.mkdir(path.join(root, 'src/runtime'), { recursive: true });
     await fs.writeFile(path.join(root, 'src/runtime/cli.ts'), 'import "missing-runtime-package";\n');
     /** relaxed 只接受已报告的 capability 差异，不改变结构校验。 */
     const report = await run({ root, platform: cursor({ strict: false }) });
 
-    expect(report.success, JSON.stringify(report.diagnostics, null, 2)).toBe(true);
+    expect(report.success).toBe(false);
     expect(report.runtimes).toEqual([{
       id: 'cli', kind: 'executable', location: { path: 'src/runtime/cli.ts' }, built: false,
     }]);
-    expect(report.compatibility).toContainEqual(expect.objectContaining({
-      platform: 'cursor', subject: 'runtime:cli', capability: 'node20-esm', level: 'unsupported',
-    }));
+    expect(report.diagnostics).toContainEqual(expect.objectContaining({ code: 'NODE_RUNTIME_BUILD_FAILED' }));
     expect(report.packages.flatMap(unit => unit.assets).some(asset => asset.path.startsWith('runtime/'))).toBe(false);
     await expect(fs.access(path.join(root, 'dist/cursor/plugin/runtime'))).rejects.toThrow();
   });

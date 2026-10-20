@@ -87,3 +87,11 @@ const contributor: PlatformContributor<Readonly<Record<string, never>>, ClaudePa
 这不是 Slot、Component registry、Extension 排序或 override 协议。payload 的字段、输出路径、名称冲突和支持范围完全由目标 Platform 定义。Claude Code、Cursor 与 OpenCode 首期支持各自的原生 Agent payload；Codex、Antigravity 与 Pi 对非空贡献稳定失败，绝不静默忽略或生成伪 fallback。由 contribution 决定的 Asset 和 Manifest 字段会在 `BuildReport` 中记录可信的 Extension owner/subject provenance。
 
 `discover` 使用 `context.sources`/`context.modules`；`build` 使用 `context.compiler` 与 `context.assets`。Core 不提供构建期 Execution SDK。Extension 不获得物理 workDir 写权限，不得直接依赖 Rolldown、建立 watcher、写中间文件或写入 `dist`。编译边界见 [统一 Rolldown Compiler](./build-service.md)。
+
+## 私有资源与 Contributor 缺失
+
+如果资源只需要由已有 Skill 显式读取，例如内部角色 Markdown 和调用说明，可通过 `context.assets.fromBytes()` 或自有 Source 创建 Extension-owned Asset，并返回 add-only `assets`。它不因此成为 Canonical Agent 或公共 Skill，也不能宣称宿主提供了独立 Agent、模型或工具隔离。作者内容仍只维护一份，Contributor 决定各目标的私有文件与使用说明；需要原生 Agent 时使用该 Platform 的公开 payload 类型。
+
+当 Extension 已声明资源，但某个选中 Platform 没有匹配的 Contributor，Core 会逐 subject/capability 返回 `unsupported`，原因包含 Extension 和 Platform 名称。strict 构建报错；relaxed 构建警告并不向该 Platform 交付这些资源。所有选中 Platform 都没有 consumer 时，Core 跳过 Extension build，但保留这些兼容性结论。未发现资源的 Extension 不产生无意义的兼容性噪声。
+
+私有角色可以按既定产品语义报告 `transform`；这不允许通过改名掩盖实际丢失的 Agent 能力。Contributor 不能修改已有 Skill Asset 来注入说明，应生成自己的附属文档供共享 Skill 引用。

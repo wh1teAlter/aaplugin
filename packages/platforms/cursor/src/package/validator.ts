@@ -4,6 +4,7 @@ import pluginSchema from './plugin.schema.json' with { type: 'json' };
 import picomatch from 'picomatch';
 import { isSafePluginReference, packageDirectoryExists, packageFileExists } from '@aaplugin/kit/sdk';
 import { promises as fs } from 'node:fs';
+import { validateNodeRuntimeSkillReferences } from '@aaplugin/kit/sdk';
 import path from 'node:path';
 import type { JsonValue, ValidatePackageContext } from '@aaplugin/kit/sdk';
 import { PLUGIN_MANIFEST_PATH, SEMVER_PATTERN } from './manifest.js';
@@ -312,6 +313,10 @@ export async function validateCursorPackage(context: PlatformValidateContext): P
     report(context, 'CURSOR_MANIFEST_SCHEMA_INVALID', 'Manifest does not satisfy the pinned official Cursor schema.');
     return;
   }
+  validateNodeRuntimeSkillReferences(context, {
+    skillsDirectory: 'skills',
+    rootSkill: manifest.skills === undefined && ![...assets].some(asset => asset.startsWith('skills/')),
+  });
   if (manifest.version !== undefined && (typeof manifest.version !== 'string' || !SEMVER_PATTERN.test(manifest.version)))
     report(context, 'CURSOR_MANIFEST_VERSION_INVALID', 'version must be a semantic version.', ['version']);
   /** field 表示当前由 AAPlugin 始终写入的非空字符串元数据。 */

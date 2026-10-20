@@ -1,5 +1,6 @@
 /** Claude Code Plugin Manifest 与安装根引用 validator。 */
 import type { JsonValue } from '@aaplugin/kit/sdk';
+import { validateNodeRuntimeSkillReferences } from '@aaplugin/kit/sdk';
 import { validateHookConfig, validateHookFile } from './hooks.js';
 import { validateMcpFile, validateMcpServers } from './mcp.js';
 import {
@@ -105,6 +106,7 @@ export async function validatePluginManifest(
   manifest: JsonRecord,
   pluginRoot = '',
 ): Promise<void> {
+  validateNodeRuntimeSkillReferences(context, { skillsDirectory: 'skills', packageRoot: pluginRoot });
   /** 当前 Plugin 安装根内的相对 Asset 路径集合。 */
   const assets = scopedAssets(context, pluginRoot);
   for (const field of Object.keys(manifest)) {

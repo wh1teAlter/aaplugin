@@ -307,23 +307,21 @@ describe('Antigravity Platform Package API', () => {
     }));
   });
 
-  it('reports unsupported Runtime without compiling or generating fake assets', async () => {
-    /** Runtime import 若进入 portable-node 必然失败，用于证明 capability 协商发生在 compile 前。 */
+  it('rejects an unresolved Runtime import even in relaxed mode', async () => {
+    /** 已声明 Runtime 支持，因此真实编译失败不能被 relaxed 掩盖。 */
     const root = await temporaryProject();
     await fs.mkdir(path.join(root, 'src/skills/host'), { recursive: true });
     await fs.mkdir(path.join(root, 'src/runtime'), { recursive: true });
     await fs.writeFile(path.join(root, 'src/skills/host/SKILL.md'), '---\ndescription: Host.\n---\nHost.\n');
     await fs.writeFile(path.join(root, 'src/runtime/cli.ts'), 'import "missing-runtime-package";\n');
-    /** relaxed 接受已报告的 Runtime capability 差异。 */
+    /** relaxed 不允许绕过编译失败。 */
     const report = await run({ root, platform: antigravity({ strict: false }) });
 
-    expect(report.success, JSON.stringify(report.diagnostics, null, 2)).toBe(true);
+    expect(report.success).toBe(false);
     expect(report.runtimes).toEqual([{
       id: 'cli', kind: 'executable', location: { path: 'src/runtime/cli.ts' }, built: false,
     }]);
-    expect(report.compatibility).toContainEqual(expect.objectContaining({
-      platform: 'antigravity', subject: 'runtime:cli', capability: 'node20-esm', level: 'unsupported',
-    }));
+    expect(report.diagnostics).toContainEqual(expect.objectContaining({ code: 'NODE_RUNTIME_BUILD_FAILED' }));
     expect(report.packages.flatMap(unit => unit.assets).some(asset => asset.path.startsWith('runtime/'))).toBe(false);
   });
 

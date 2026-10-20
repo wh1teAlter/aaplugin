@@ -50,4 +50,10 @@ Extension 通过 Core `portable-node` Compiler 把每个 handler bundle 一次�
 
 事件/字段兼容性见[完整矩阵](/resources/compatibility-matrix)。strict 模式拒绝 degraded/unsupported；relaxed 也只会生成验证过的 handler。
 
+## OpenCode 与 Pi 的启动上下文
+
+两种桥接均显式调用 PATH 中的 `node`，并把子进程 cwd 与语义 `input.cwd` 绑定到业务 workspace。OpenCode 为每个会话共享一次启动工作，在 `experimental.chat.system.transform` 中等待并注入对应上下文；同一输出不重复追加，删除会话或关闭实例后不注入迟到结果。`continue` 不会阻断 SessionStart。
+
+Pi 的 `session_start` 不消费返回的上下文，桥接通过隐藏的 `pi.sendMessage` 交付 `additionalContext`，并设置 `triggerTurn: false`。两种桥接限制输入、stdout 与 stderr，缺少 Node、超时或损坏输出使用固定错误码。生成模块与子进程测试不能代替真实宿主会话验收。
+
 [Hooks package API](/api/@aaplugin/extension-hooks/)

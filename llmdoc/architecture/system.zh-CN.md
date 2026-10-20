@@ -65,7 +65,7 @@ Framework-owned Resource 包含：
 
 Hooks 与 MCP 是 Extension-owned root。root 中存在作者文件但没有启用 owner Extension 时属于配置错误。Instructions 被明确排除在 canonical Component 之外。
 
-Graph assembler 冻结唯一 `CanonicalProject`。Component 依赖在 Package 创建前拒绝缺失、自依赖和循环。只有选中 Platform 声明精确 Plugin-local Node 20 ESM capability 时，Core 才把 Runtime 编译一次。
+Graph assembler 冻结唯一 `CanonicalProject`。Component 依赖在 Package 创建前拒绝缺失、自依赖和循环。选中 Platform 声明交付单元内 Node 20 ESM capability 时，Core 把 Runtime 编译一次；六个官方 Platform 均已声明。capability 的 root 表示交付根，可选安全相对 directory 默认 `runtime`，OpenCode 声明 `.opencode/runtime`。Core 在主候选中校验 Runtime 原始引用、owner 与 mode；Platform 通过 SDK helper 校验其实际发现的 Skill 引用，第三方 discovery 与布局语义仍由 Platform 拥有。
 
 ## Platform Package 与 Contribution
 

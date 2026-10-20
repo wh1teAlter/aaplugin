@@ -13,7 +13,7 @@
 | Command | 原生 Command | 转换为显式 `<plugin-name>-<id>` Skill | 原生 Command | 转换为显式 `command-<id>` Skill | 原生 Workspace Command | 转换为 Prompt Template |
 | Agent | 原生 Agent | 降级为 `agent-<id>` 指导 Skill | 原生 Subagent；部分模型/能力字段降级 | 降级为 `agent-<id>` 指导 Skill | 原生 Subagent；能力转换为 tools/permissions | 降级为 `agent-<id>` 指导 Skill |
 | Public 文件 | 复制到 Plugin 根 | 复制到 Plugin 根 | 复制到 Plugin 根 | 复制到 Plugin 根 | 复制到 Workspace 根 | 复制到 Package 根 |
-| 内建 Node Runtime | 原生 Plugin-local Node 20 ESM | 原生 Plugin-local Node 20 ESM | 不支持 | 不支持 | 不支持 | 不支持 |
+| 内建 Node Runtime | 原生 Node 20 ESM | 原生 Node 20 ESM | 原生 Node 20 ESM | 原生 CLI Plugin Node 20 ESM | 原生 workspace Node 20 ESM | 原生 package Node 20 ESM |
 | 独立 Marketplace 分发 | 可选 | 可选 | 不生成 | 不生成 | 不适用 | 不适用 |
 
 `原生` 表示 Platform 有等价的可安装资源；`转换` 表示生成另一种原生资源并保留工作流意图；`降级` 表示关键运行时保证无法完整保留。严格模式会拒绝 degraded/unsupported；只有在审阅结构化兼容性报告后，才应在受影响的 Platform factory 上配置 `strict: false`。

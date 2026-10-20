@@ -8,6 +8,7 @@ import type {
 import type { JsonObject } from '../contracts/common.js';
 import { LIFECYCLE_API_VERSION } from '../contracts/common.js';
 import { snapshotJson } from '../security/json-snapshot.js';
+import { safeRelativePath } from '../security/path-policy.js';
 import { compareCodeUnits } from '../serialization/json.js';
 
 /** Platform ID、Extension ID、Resource root 和 job ID 共用的稳定标识规则。 */
@@ -121,11 +122,18 @@ function copyCapabilities(value: unknown): Readonly<PlatformCapabilities> {
     /** nodeRuntime 是 Framework 理解的唯一结构化内建能力。 */
     const runtime = copied.nodeRuntime;
     assertPlainObject(runtime, 'Platform capabilities.nodeRuntime');
-    /** 内建能力必须只包含固定的三个协商字段。 */
-    const fields = Object.keys(dataDescriptors(runtime, 'Platform capabilities.nodeRuntime')).sort(compareCodeUnits);
-    if (fields.length !== 3 || fields[0] !== 'format' || fields[1] !== 'root' || fields[2] !== 'target'
+    /** 固定执行能力之外，仅允许声明交付单元内的 Runtime 目录。 */
+    const fields = Object.keys(dataDescriptors(runtime, 'Platform capabilities.nodeRuntime'));
+    if (fields.some(field => !['target', 'format', 'root', 'directory'].includes(field))
       || runtime.target !== 'node20' || runtime.format !== 'esm' || runtime.root !== 'plugin') {
-      throw new TypeError('Platform capabilities.nodeRuntime must declare Node 20 ESM at the Plugin root.');
+      throw new TypeError('Platform capabilities.nodeRuntime must declare Node 20 ESM within the delivery unit.');
+    }
+    if (runtime.directory !== undefined) {
+      try {
+        safeRelativePath(runtime.directory);
+      } catch {
+        throw new TypeError('Platform capabilities.nodeRuntime.directory must be a safe relative POSIX directory.');
+      }
     }
   }
   return copied;

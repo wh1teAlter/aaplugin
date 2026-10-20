@@ -17,7 +17,7 @@ pnpm --filter @aaplugin/playground build
 - `investigator`、`reflector`、`recorder` 三个 Agent。
 - 全部 11 个 portable Hook 事件，覆盖 matcher、timeout、status message、Codex context limit 和事件级语义结果。
 - Public、OAuth scopes、Bearer env/header 三种远程 HTTP MCP 声明。
-- 可在 Claude Code/Codex 交付并真实执行、在其余平台明确报告 unsupported 的 Node 20 ESM Runtime。
+- 在六个官方 Platform 交付相同字节并真实执行的 Node 20 ESM Runtime，OpenCode 使用 `.opencode/runtime/`。
 - runtime/schema 静态资源示例、品牌 SVG 和四个 Public Markdown 模板。
 - Claude Code/Codex 自包含 Marketplace，以及 Cursor、Antigravity、OpenCode、Pi 的主 Package。
 
@@ -25,10 +25,10 @@ pnpm --filter @aaplugin/playground build
 
 仓库根的 `pnpm playground:check` 不只检查文件是否存在。`scripts/verify-playground.mjs` 会：
 
-- 对六个平台的 201 条 compatibility 记录和 80 条预期降级/不支持项执行精确白名单校验，并核对 60 条 metadata disposition。
+- 对六个平台的 195 条 compatibility 记录和 73 条预期降级/不支持项执行精确白名单校验，并核对 60 条 metadata disposition。
 - 比较 schema-v3 `BuildReport.packages[].assets` 与真实 `dist` 文件树，按字节检查 Skill auxiliary、Public、Runtime 和 Marketplace 继承内容。
 - 解析 Manifest、Hooks 配置和 MCP 配置，确认所有引用存在，且 unsupported 能力没有伪造 Asset。
-- 用真实子进程执行每个受支持的自包含 Hook `handler.mjs` 和双平台 Node Runtime。
+- 用真实子进程执行每个受支持的自包含 Hook `handler.mjs` 和六平台 Node Runtime，并检查最终 Skill 相对路径。
 - 用 Secret 探针扫描报告和产物，连续构建两次并比较全部文件 hash 与 mode。
 
 ## 模板边界

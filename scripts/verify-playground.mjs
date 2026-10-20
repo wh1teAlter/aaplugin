@@ -299,9 +299,7 @@ function expectedNonNativeEntries() {
   }
   for (const id of ['oauth-docs', 'protected-docs', 'public-docs'])
     addExpected(expected, 'pi', 'unsupported', `mcp:${id}`, 'transport.http');
-  for (const platform of ['antigravity', 'cursor', 'opencode', 'pi'])
-    addExpected(expected, platform, 'unsupported', 'runtime:playground', 'node20-esm');
-  assert(expected.size === 77, 'Playground verifier has an inconsistent non-native policy table.');
+  assert(expected.size === 73, 'Playground verifier has an inconsistent non-native policy table.');
   return expected;
 }
 
@@ -361,7 +359,7 @@ function verifyReport(report, command) {
       platform,
       'runtime:playground',
       'node20-esm',
-      platform === 'claude-code' || platform === 'codex' ? 'native' : 'unsupported',
+      'native',
     );
   }
 
@@ -423,7 +421,7 @@ function verifyReport(report, command) {
     assert(expectedNonNative.has(key), `Playground report contains unexpected non-native entry ${key.replaceAll('\0', ' / ')}.`);
 
   /** 允许的非兼容性诊断及其精确数量。 */
-  const diagnosticCounts = { COMPATIBILITY_RELAXED: 77 };
+  const diagnosticCounts = { COMPATIBILITY_RELAXED: 73 };
   /** 按稳定 code 汇总报告诊断。 */
   const actualDiagnosticCounts = Object.fromEntries(Object.entries(Object.groupBy(report.diagnostics, item => item.code))
     .map(([code, items]) => [code, items.length]));
@@ -804,35 +802,36 @@ async function verifyMcp() {
   assert(!await exists(path.join(outputRoot, 'pi/package/mcp')), 'Pi emitted unsupported MCP artifacts.');
 }
 
-/** 校验 Node Runtime 的双平台同字节交付、权限、真实执行与 unsupported 空产物。 */
-async function verifyNodeRuntime() {
-  /** Claude Code 交付的 Runtime 可执行文件。 */
-  const claude = path.join(outputRoot, 'claude-code/plugin/runtime/playground/main.mjs');
-  /** Codex 交付的同一 Runtime 可执行文件。 */
-  const codex = path.join(outputRoot, 'codex/plugin/runtime/playground/main.mjs');
-  /** 两个平台文件必须逐字节相同，不能在 Adapter 阶段改写。 */
-  const [claudeBytes, codexBytes] = await Promise.all([fs.readFile(claude), fs.readFile(codex)]);
-  assert(claudeBytes.equals(codexBytes), 'Node Runtime Bundle differs between Claude Code and Codex.');
-  for (const runtime of [claude, codex]) {
+/** 校验六平台 Runtime 字节、权限、真实执行和最终 Skill 相对引用。 */
+async function verifyNodeRuntime(report) {
+  /** 期望路径独立于待验证报告，避免把错误声明当成依据。 */
+  const deliveries = {
+    'antigravity': ['plugin', 'runtime'],
+    'claude-code': ['plugin', 'runtime'],
+    'codex': ['plugin', 'runtime'],
+    'cursor': ['plugin', 'runtime'],
+    'opencode': ['workspace', '.opencode/runtime'],
+    'pi': ['package', 'runtime'],
+  };
+  let baseline;
+  for (const [platform, [unit, directory]] of Object.entries(deliveries)) {
+    const root = path.join(outputRoot, platform, unit);
+    const runtime = path.join(root, directory, 'playground/main.mjs');
+    const bytes = await fs.readFile(runtime);
+    baseline ??= bytes;
+    assert(baseline.equals(bytes), `${platform} changed the shared Node Runtime Bundle.`);
     assert(((await fs.stat(runtime)).mode & 0o777) === 0o755, 'Executable Node Runtime has the wrong mode.');
     assert(!await exists(path.join(path.dirname(runtime), 'THIRD_PARTY_LICENSES.txt')), 'Dependency-free Node Runtime emitted a spurious license inventory.');
     /** 当前平台安装文件的真实 Node 子进程执行结果。 */
     const execution = await runProtocol(runtime, [], '');
     assert(execution.code === 0 && execution.stderr === '', 'Node Runtime failed its real execution smoke.');
     assert(execution.stdout === '{"framework":"aaplugin","status":"ready"}\n', 'Node Runtime emitted an unexpected result.');
-  }
-  /** 首期没有稳定 Plugin-local Node 契约的平台输出根。 */
-  const unsupported = {
-    antigravity: 'antigravity/plugin',
-    cursor: 'cursor/plugin',
-    opencode: 'opencode/workspace',
-    pi: 'pi/package',
-  };
-  for (const [platform, unit] of Object.entries(unsupported)) {
-    assert(
-      !await exists(path.join(outputRoot, unit, 'runtime/playground/main.mjs')),
-      `${platform} emitted an unsupported Node Runtime Asset.`,
-    );
+    const primary = report.packages.find(candidate => candidate.platform === platform && candidate.role === 'primary');
+    for (const asset of primary.assets.filter(asset => asset.path.endsWith('/SKILL.md'))) {
+      const reference = path.resolve(root, path.dirname(asset.path), '../../runtime/playground/main.mjs');
+      assert(reference === runtime && await exists(reference), `${platform} ${asset.path} cannot resolve its Runtime.`);
+    }
+    assert(report.compatibility.some(entry => entry.platform === platform && entry.subject === 'runtime:playground' && entry.level === 'native'), `${platform} did not report native Runtime delivery.`);
   }
 }
 
@@ -877,7 +876,7 @@ async function main() {
   await verifyAgainstRealValidators();
   await verifyHooks();
   await verifyMcp();
-  await verifyNodeRuntime();
+  await verifyNodeRuntime(firstBuild);
   await verifyStableOutputSafety(firstBuild);
 
   /** 第一次构建后完整产物树的权限与字节快照。 */

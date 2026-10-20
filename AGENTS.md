@@ -91,8 +91,9 @@ config → setup Sessions → Resource/Extension discovery → Canonical Project
 - MCP 只校验声明和目标配置，不连接远程服务，不运行服务实现；Core 不提供 Execution SDK。
 - bundle 包含第三方包时，必须生成相邻 `THIRD_PARTY_LICENSES.txt`。
 - Node Runtime 默认把 `src/runtime/` 下受支持的一级 TS/JS 文件作为 executable 入口；嵌套文件只作为依赖。`runtime.entries` 完整替换自动发现，`runtime: false` 显式关闭。
-- Core 在 Scanner 后使用 `portable-node` 对每个 Runtime 入口只构建一次，owner 固定为 `framework:node-runtime`，并仅向声明稳定 Plugin-local Node 20 ESM capability 的平台交付。
-- Runtime 固定输出 `runtime/<id>/main.mjs` 与可选相邻许可证，不需要 descriptor、factory、Extension Contributor 或 Manifest patch。
+- Core 在 Scanner 后使用 `portable-node` 对每个 Runtime 入口只构建一次，owner 固定为 `framework:node-runtime`，并仅向声明交付单元内 Node 20 ESM capability 的平台交付。六个官方 Platform 均声明该能力；Antigravity 指 CLI Plugin。
+- Runtime 默认输出 `runtime/<id>/main.mjs` 与可选相邻许可证；Platform 可通过安全的 `nodeRuntime.directory` 声明交付目录，OpenCode 使用 `.opencode/runtime`。`root: 'plugin'` 表示主交付单元根，适用于 Plugin、workspace 和 package。Core 不按平台名称选择路径，也不允许在 finalization 搬移继承 Asset。
+- Core 校验 Runtime 候选的编译引用、owner 和 mode；官方 Platform 校验最终可发现 Skill 的 `../../runtime/<id>/main.mjs` 引用。Runtime 不需要 descriptor、factory、Extension Contributor 或 Manifest patch。
 - 第三方 Platform/Extension 可使用 Core `managed-rolldown`，但 `cwd`、input、日志、输出目录、watch 与 close 始终由 Core 接管；许可证默认 `strict`，显式 `ignore` 表示调用方自行承担法律材料交付责任。
 
 ## Asset 与事务
@@ -126,12 +127,12 @@ Golden 验证布局和确定性字节；目标形态、运行语义及故障恢�
 
 ## 发行
 
-- 九个公开包由 Changesets 独立版本化；兼容性由 lifecycle `apiVersion` 和主包 peer range 表达，不使用 fixed group。
+- 九个公开包独立版本化；需要由 `Changelog` Workflow 生成版本 PR 时使用 Changesets。兼容性由 lifecycle `apiVersion` 和主包 peer range 表达，不使用 fixed group。
 - 当前 beta 阶段允许直接调整或删除 API，不为破坏性变更单独提升 package、lifecycle API 或 BuildReport schema 版本，不维护新旧兼容分支；版本字段保留现有值。正式发布的包版本由维护者另行决定，不能覆盖 npm 已发布的同名同版本。
 - `Lint` 与 `Typecheck` Workflows 在 PR 创建、更新时独立执行；完整测试、Docs/Playground 和 tarball consumer 检查由开发者按改动风险运行。
 - `Changelog` Workflow 在 `main` 收到合并后检查未消费 Changeset，并只创建或更新版本与 CHANGELOG PR；它不发布任何 package。
 - `Release` Workflow 只能手工触发，只发布稳定 semver 版本到 npm `latest`；它不创建 Tag、GitHub Release 或独立 dist-tag 操作。
-- beta 版本由维护者在本地使用 `pnpm run publish:beta` 发布；先使用 `pnpm run publish:beta:dry-run` 检查完全相同的 `latest` dist-tag 计划，使当前 beta 可由无 tag 安装。
+- 手动 beta 发布直接维护受影响包的版本、`CHANGELOG.md` 和公开版本快照，不为已经手动记录的变更保留普通或空 Changeset。维护者在本地使用 `pnpm run publish:beta` 发布；先使用 `pnpm run publish:beta:dry-run` 检查完全相同的 `latest` dist-tag 计划，使当前 beta 可由无 tag 安装。
 - 发布一律使用根命令的 `pnpm -r --filter '@aaplugin/kit' --filter '@aaplugin/platform-*' --filter '@aaplugin/extension-*' publish --ignore-scripts`，让 pnpm 在已完成的根构建后打包公开 workspace、改写 `workspace:^` 并按依赖拓扑处理；不得恢复自定义 tarball 发布器或 Registry 轮询协议。
 - 禁止 unpublish、创建 Tag、GitHub Release 或修改已有 dist-tag，除非用户明确要求执行对应操作。
 

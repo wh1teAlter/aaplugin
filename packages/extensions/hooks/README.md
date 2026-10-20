@@ -71,6 +71,16 @@ AAPlugin's Core `portable-node` Compiler bundles each implementation once as a s
 
 Claude Code uses shell-free exec form (`command: "node"` plus `args`). Codex currently receives a fixed framework-generated command string because its public Hook schema does not expose `args`. A meaningful matcher is reported as `degraded` whenever the selected host silently ignores it, including Claude Code `UserPromptSubmit`/`Stop` and Codex `UserPromptSubmit`/`Stop`; empty Hooks produce no Assets.
 
+## OpenCode and Pi SessionStart
+
+The generated bridges invoke PATH `node` explicitly and run handlers with the business workspace as both process cwd and semantic `input.cwd`. They do not assume the host's `process.execPath` is Node. Input, stdout and stderr are bounded; missing Node, handler failure, malformed output and timeout use fixed framework error codes.
+
+OpenCode caches each session's startup result and awaits it in `experimental.chat.system.transform`. The context is included when that session's system prompt is constructed, without duplicate text in the same output. Startup events and initial system transforms share one in-flight execution; session deletion and instance disposal prevent late injection. `continue` allows SessionStart rather than blocking it.
+
+Pi delivers SessionStart `additionalContext` through a hidden `pi.sendMessage` with `triggerTurn: false`. Returning text from the native `session_start` notification alone would not deliver context. The semantic Hook source remains unchanged.
+
+These callback contracts were checked against the published `@opencode-ai/plugin@1.19.3` types and [Pi Extension documentation](https://github.com/badlogic/pi-mono/blob/main/packages/coding-agent/docs/extensions.md). Generated-bridge tests are separate from real host session verification.
+
 Portable event support:
 
 | Platform | Native | Transformed | Degraded | Unsupported |

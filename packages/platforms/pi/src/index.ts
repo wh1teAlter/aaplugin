@@ -30,9 +30,9 @@ export function pi(options: PiPlatformOptions = {}): Platform {
     id: PLATFORM_ID,
     apiVersion: PLATFORM_API_VERSION,
     deliveryType: 'package',
+    capabilities: { nodeRuntime: { target: 'node20', format: 'esm', root: 'plugin' } },
     ...(strict === undefined ? {} : { strict }),
     options: platformOptions as unknown as JsonObject,
-    /** Pi 不声明 Node Runtime 能力，Core 会对每个 Runtime 报告 unsupported。 */
     createSession({ options: sessionOptions }) {
       return {
         validateComponent: validatePiComponent,

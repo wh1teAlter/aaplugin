@@ -13,7 +13,7 @@ This matrix describes canonical AAPlugin 1.0 builds.
 | Command | Native Command | Transform to explicit `<plugin-name>-<id>` Skill | Native Command | Transform to explicit `command-<id>` Skill | Native workspace Command | Transform to Prompt Template |
 | Agent | Native Agent | Degraded `agent-<id>` guidance Skill | Native Subagent; some model/capability fields degrade | Degraded `agent-<id>` guidance Skill | Native Subagent; capabilities transform to tools/permissions | Degraded `agent-<id>` guidance Skill |
 | Public files | Plugin-root copy | Plugin-root copy | Plugin-root copy | Plugin-root copy | Workspace-root copy | Package-root copy |
-| Built-in Node Runtime | Native Plugin-local Node 20 ESM | Native Plugin-local Node 20 ESM | Unsupported | Unsupported | Unsupported | Unsupported |
+| Built-in Node Runtime | Native Node 20 ESM | Native Node 20 ESM | Native Node 20 ESM | Native CLI Plugin Node 20 ESM | Native workspace Node 20 ESM | Native package Node 20 ESM |
 | Separate Marketplace distribution | Optional | Optional | Not generated | Not generated | Not applicable | Not applicable |
 
 `native` means the Platform has an equivalent installable resource. `transform` means AAPlugin emits a different native resource while preserving the workflow intent. `degraded` means an important runtime guarantee cannot be preserved. Strict mode rejects any degraded or unsupported result; set `strict: false` on the affected Platform factory only after reviewing the structured compatibility report.

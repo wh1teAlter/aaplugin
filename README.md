@@ -304,7 +304,9 @@ export default defineConfig({
 });
 ```
 
-With no `runtime` field, every supported direct file under `src/runtime/` is an executable entry; nested files remain normal dependencies. An explicit `runtime.entries` map completely replaces auto-discovery, and `runtime: false` disables the convention. Each entry becomes one deterministic, self-contained Node 20 ESM bundle at `runtime/<id>/main.mjs`. npm dependencies are bundled, only `node:` built-ins remain external, executable entries use mode `0755`, module entries use `0644`, and third-party notices are emitted next to the bundle when required. Core compiles every entry once, then Claude Code and Codex inherit the same framework-owned bytes. Platforms without a stable local Node/plugin-root contract report `unsupported` and receive no substitute Asset. Type checking remains the project-owned `tsc --noEmit` step.
+With no `runtime` field, every supported direct file under `src/runtime/` is an executable entry; nested files remain normal dependencies. An explicit `runtime.entries` map completely replaces auto-discovery, and `runtime: false` disables the convention. Core compiles each entry once into a deterministic, self-contained Node 20 ESM bundle. All six official Platforms inherit the same framework-owned bytes: OpenCode uses `.opencode/runtime/<id>/main.mjs`, and the other deliveries use `runtime/<id>/main.mjs`. Antigravity support here targets its CLI Plugin surface.
+
+npm dependencies are bundled, only `node:` built-ins remain external, executable entries use mode `0755`, module entries use `0644`, and third-party notices are emitted next to the bundle. From each official delivered Skill directory, `../../runtime/<id>/main.mjs` resolves to the entry; validation checks that relationship as well as Runtime integrity. Use the Skill's actual source directory to form a quoted absolute invocation path and keep cwd at the business repository. Node must be provided by the host environment; products can document a higher requirement. Third-party Platforms can declare a safe `nodeRuntime.directory` and own their reference conventions. Platforms without the capability still report `unsupported`. Type checking remains the project-owned `tsc --noEmit` step.
 
 ## Extension lifecycle
 
@@ -387,7 +389,7 @@ pnpm run docs:check
 
 Pull requests run separate Lint and Typecheck Actions. After a feature PR containing Changesets merges into `main`, the Changelog Action consumes the pending Changesets and opens or updates a version PR containing the independent package version bumps and changelogs. It never publishes packages.
 
-The manually dispatched Release Action only publishes stable semver versions to npm `latest`; it does not create tags or GitHub Releases. Beta publication stays local to an authorized maintainer:
+The manually dispatched Release Action only publishes prepared stable semver versions to npm `latest`; it does not consume Changesets, generate changelogs, or create tags or GitHub Releases. For a local beta, maintain affected package versions and `CHANGELOG.md` directly, run `pnpm run versions:sync`, and do not retain ordinary or empty Changesets for the same changes. An authorized maintainer then publishes locally:
 
 ```bash
 pnpm run publish:beta:dry-run

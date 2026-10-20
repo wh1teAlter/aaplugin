@@ -34,11 +34,14 @@ import type {
   SourceService,
 } from './services.js';
 
-/** Platform 声明的稳定 Plugin-local Node Runtime 能力。 */
+/** Platform 声明的稳定交付单元内 Node Runtime 能力。 */
 export type NodeRuntimeCapability = Readonly<{
   target: 'node20';
   format: 'esm';
+  /** 指主交付单元根目录，适用于 Plugin、workspace 和 package。 */
   root: 'plugin';
+  /** 相对交付根的安全 POSIX 目录；省略时为 runtime。 */
+  directory?: string;
 }>;
 
 /** Platform 供 Framework 和 Extension 协商的只读能力数据。 */

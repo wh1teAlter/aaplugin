@@ -21,6 +21,7 @@ AAPlugin is a canonical AI Plugin framework and CLI. Authors write Commands, Ski
 - [ADR-0002: unordered Extension contributions](architecture/decisions/0002-extension-contribution-order.md) · [ADR-0002：无序 Extension Contribution](architecture/decisions/0002-extension-contribution-order.zh-CN.md)
 - [ADR-0003: Node toolchain and runtime support](architecture/decisions/0003-node-toolchain-and-runtime-support.md) · [ADR-0003：Node 工具链与运行时支持](architecture/decisions/0003-node-toolchain-and-runtime-support.zh-CN.md)
 - [ADR-0004: first-class Platform packages](architecture/decisions/0004-first-class-platform-packages.md) · [ADR-0004：Platform 是一等独立生态包](architecture/decisions/0004-first-class-platform-packages.zh-CN.md)
+- [ADR-0005: Platform-declared Runtime placement](architecture/decisions/0005-platform-runtime-placement.md) · [ADR-0005：Platform 声明 Runtime 交付位置](architecture/decisions/0005-platform-runtime-placement.zh-CN.md)
 
 ## Reference
 

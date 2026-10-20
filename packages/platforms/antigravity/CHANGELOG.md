@@ -1,5 +1,11 @@
 # @aaplugin/platform-antigravity
 
+## 1.0.0-beta.4
+
+### Patch Changes
+
+- Declare Core-built Node Runtime support, validate final Skill references, and document the complete installation root and Runtime invocation contract.
+
 ## 1.0.0-beta.3
 
 ### Patch Changes

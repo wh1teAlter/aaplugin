@@ -31,7 +31,7 @@ export default defineConfig({
 - investigator、reflector、recorder Agents。
 - 全部 11 个 portable Hook 事件及其无副作用语义结果。
 - public、OAuth、Bearer 三类 remote HTTP MCP 声明。
-- 一个可真实执行、向 Claude Code/Codex 交付相同字节的 Node 20 ESM Runtime。
+- 一个可真实执行、向六个官方 Platform 交付相同字节的 Node 20 ESM Runtime，包含最终 Skill 相对路径校验。
 - runtime/schema 静态资源示例、品牌资源和四个 Public 模板。
 - 六个平台主 Package 与 Claude Code/Codex Marketplace Distribution。
 

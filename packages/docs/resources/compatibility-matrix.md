@@ -26,6 +26,10 @@
 
 此能力仅供 Extension 的 `PlatformContributor<TPayload>` 使用；不是 Canonical Component，也不引入 Extension 顺序、slot 或覆盖模型。payload schema、路径与冲突策略由各 Platform package 拥有。
 
+## Built-in Node Runtime
+
+六个官方 Platform 均报告 `runtime:<id>/node20-esm` 为 native。OpenCode 在 `.opencode/runtime/` 交付，其余在各自主交付单元的 `runtime/` 交付；Antigravity 指 CLI Plugin。Runtime 与 Skill 共享父目录。此结论不改变 Agent fallback、MCP 或 Hook 字段的独立兼容性等级，也不能替代真实宿主安装与调用验收。
+
 ## MCP transports
 
 | Transport | Claude Code | Codex | Cursor | Antigravity | OpenCode | Pi |

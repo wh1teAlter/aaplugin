@@ -38,4 +38,10 @@ export default defineConfig({
 
 Codex 当前不支持 Platform Component Contribution。非空私有 contribution 会在 finalization 失败，绝不会被伪装为 `agent-*` Skill。
 
+## Runtime 与安装
+
+Plugin 根为 `dist/codex/plugin/`。启用 Marketplace 后，将 `dist/codex/marketplace/` 内容放到发布分支根，使用 `codex plugin marketplace add OWNER/REPO --ref release-codex`、`codex plugin add my-plugin@my-marketplace` 安装；本地 Marketplace 同样可作为 add 的来源。命令已按 CLI 0.163.0 help 核对，该版本没有 `plugin validate`。
+
+从加载 Skill 的来源目录解析 `../../runtime/<id>/main.mjs`，保留业务 cwd 并使用绝对路径执行 PATH `node`。Command 和 Agent 转换后的 Skill 也遵守该布局。Extension 可继续用自有私有角色文档提供内联执行说明，无需把角色改成公共 Skill。实际安装、发现和会话调用另行记录。
+
 [Codex package API](/api/@aaplugin/platform-codex/)

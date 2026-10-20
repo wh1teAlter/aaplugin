@@ -151,9 +151,9 @@ export function openCode(options: OpenCodePlatformOptions = {}): Platform<JsonOb
     id: PLATFORM_ID,
     apiVersion: PLATFORM_API_VERSION,
     deliveryType: 'workspace',
+    capabilities: { nodeRuntime: { target: 'node20', format: 'esm', root: 'plugin', directory: '.opencode/runtime' } },
     ...(strict === undefined ? {} : { strict }),
     options: platformOptions as unknown as JsonObject,
-    /** OpenCode workspace 不声明 Plugin-local Node Runtime 能力。 */
     createSession({ options: sessionOptions }) {
       return {
         validateComponent: validateOpenCodeComponent,

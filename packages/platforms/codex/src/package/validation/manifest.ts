@@ -4,6 +4,7 @@ import { validateInterface } from './assets.js';
 import { validateHookFile } from './hooks.js';
 import { validateMcpFile } from './mcp.js';
 import { validateSkills } from './skills.js';
+import { validateNodeRuntimeSkillReferences } from '@aaplugin/kit/sdk';
 import {
   isRecord,
   isSafePluginReference,
@@ -39,6 +40,7 @@ export async function validatePluginManifest(
   manifest: JsonRecord,
   pluginRoot = '',
 ): Promise<void> {
+  validateNodeRuntimeSkillReferences(context, { skillsDirectory: 'skills', packageRoot: pluginRoot });
   /** 当前 Plugin 安装根内的相对 Asset 路径集合。 */
   const assets = scopedAssets(context, pluginRoot);
   for (const field of Object.keys(manifest)) {

@@ -105,7 +105,7 @@ Hooks and MCP are optional official Extensions（Hooks 与 MCP 通过可选的�
 pnpm add -D @aaplugin/extension-hooks @aaplugin/extension-mcp
 ```
 
-Node Runtime is built into Core: direct TypeScript/JavaScript files under `src/runtime/` are compiled once through the Core-owned Rolldown Compiler and delivered only to Platforms that declare a stable Plugin-local Node 20 ESM capability. It does not require another package or factory.
+Node Runtime is built into Core: direct TypeScript/JavaScript files under `src/runtime/` are executable entries unless `runtime.entries` explicitly selects entries. Core compiles once and all six official Platforms inherit the same Node 20 ESM bytes. OpenCode uses `.opencode/runtime/<id>/main.mjs`; the other deliveries use `runtime/<id>/main.mjs`. Runtime stays beside the official Skill tree, and build/validate checks its files, modes and Skill-relative references. Antigravity targets the CLI Plugin surface. Node is supplied by the host, and no additional Runtime package or factory is needed.
 
 See the [repository documentation](https://github.com/wh1teAlter/aaplugin#readme) for the complete authoring schema, compatibility rules, and security model.
 

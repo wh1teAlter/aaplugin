@@ -117,9 +117,9 @@ export function cursor(options: CursorPlatformOptions = {}): Platform<JsonObject
     id: PLATFORM_ID,
     apiVersion: PLATFORM_API_VERSION,
     deliveryType: 'plugin',
+    capabilities: { nodeRuntime: { target: 'node20', format: 'esm', root: 'plugin' } },
     ...(strict === undefined ? {} : { strict }),
     options: platformOptions as unknown as JsonObject,
-    /** Cursor 不声明 Node Runtime 能力，Core 将对存在的 Runtime 显式报告 unsupported。 */
     createSession({ options: sessionOptions }) {
       return {
         validateComponent: validateCursorComponent,

@@ -21,6 +21,9 @@ const claudeCodeEntry = path.join(repositoryRoot, 'packages/platforms/claude-cod
 const codexEntry = path.join(repositoryRoot, 'packages/platforms/codex/dist/index.mjs');
 /** Hook 测试自定义配置使用的 Cursor Platform 构建入口。 */
 const cursorEntry = path.join(repositoryRoot, 'packages/platforms/cursor/dist/index.mjs');
+/** 宿主桥接测试使用的 workspace/package Platform。 */
+const openCodeEntry = path.join(repositoryRoot, 'packages/platforms/opencode/dist/index.mjs');
+const piEntry = path.join(repositoryRoot, 'packages/platforms/pi/dist/index.mjs');
 
 /** 当前测试创建并在 afterEach 中统一删除的临时工程。 */
 const temporaryRoots: string[] = [];
@@ -153,6 +156,8 @@ async function writeExtensionProxy(root: string): Promise<void> {
     ['@aaplugin/platform-claude-code', claudeCodeEntry],
     ['@aaplugin/platform-codex', codexEntry],
     ['@aaplugin/platform-cursor', cursorEntry],
+    ['@aaplugin/platform-opencode', openCodeEntry],
+    ['@aaplugin/platform-pi', piEntry],
   ] as const) {
     /** 当前代理包的物理根目录。 */
     const platformRoot = path.join(root, 'node_modules', name);

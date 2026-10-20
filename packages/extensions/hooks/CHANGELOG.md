@@ -1,5 +1,11 @@
 # @aaplugin/extension-hooks
 
+## 1.0.0-beta.4
+
+### Patch Changes
+
+- Deliver OpenCode and Pi SessionStart context through their documented host channels. Use PATH Node and the business workspace, isolate concurrent sessions, and bound subprocess input, output and failure handling.
+
 ## 1.0.0-beta.3
 
 ### Patch Changes

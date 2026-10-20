@@ -132,3 +132,5 @@ export {
 export { snapshotJson } from '../security/json-snapshot.js';
 
 export { isSafePluginReference, packageFileExists, packageDirectoryExists } from './package-references.js';
+export { validateNodeRuntimeSkillReferences } from './runtime-validation.js';
+export { nodeRuntimeArtifactPath, nodeRuntimeLicensesArtifactPath } from '../resources/runtime/paths.js';

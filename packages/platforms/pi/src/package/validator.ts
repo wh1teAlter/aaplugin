@@ -1,4 +1,5 @@
 import { promises as fs } from 'node:fs';
+import { validateNodeRuntimeSkillReferences } from '@aaplugin/kit/sdk';
 import path from 'node:path';
 import { isSafePluginReference, packageDirectoryExists, packageFileExists, type JsonValue, type ValidatePackageContext } from '@aaplugin/kit/sdk';
 import { PACKAGE_MANIFEST_PATH } from './manifest.js';
@@ -91,6 +92,7 @@ function validateGalleryReference(
 
 /** 校验 Pi npm Package 的 manifest、discovery closure 和 workspace 隔离。 */
 export async function validatePiPackage(context: PlatformValidateContext): Promise<void> {
+  validateNodeRuntimeSkillReferences(context, { skillsDirectory: 'skills', recursive: true });
   /** 当前候选 Package 的规范 Asset 路径集合。 */
   const assets = new Set(context.candidate.unit.assets.map(asset => asset.path));
   /** 从候选根加载且仍需严格校验的 npm Manifest。 */

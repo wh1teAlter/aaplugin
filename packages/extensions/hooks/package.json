@@ -1,6 +1,6 @@
 {
   "name": "@aaplugin/extension-hooks",
-  "version": "1.0.0-beta.3",
+  "version": "1.0.0-beta.4",
   "description": "Portable hook authoring and Platform contributors for AAPlugin.",
   "type": "module",
   "license": "MIT",

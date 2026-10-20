@@ -40,4 +40,10 @@ Command、Skill、Agent 都有原生 workspace 表示。Canonical capabilities �
 
 可信 Extension 可通过 `OpenCodePackageComponent` 交付私有原生 workspace Subagent。OpenCode 在 finalization 校验 payload、处理 canonical Agent 的命名冲突并生成 `.opencode/agents/<id>.md`；该能力不创建或 patch `opencode.json`。
 
-[OpenCode package API](/api/@aaplugin/platform-opencode/)
+## Runtime 与安装
+
+交付根为 `dist/opencode/workspace/`。将其作为项目文件合入业务仓库根，保留 `.opencode/` 隐藏目录和 Public 文件；已有资源与 `opencode.json` 必须先处理冲突，不能整体替换业务仓库。发布分支可承载这个完整 overlay，Git clone 用于取得指定版本。OpenCode 的 npm plugin 安装并不安装整套 workspace 资源，因此没有在此承诺一个整包 Git-ref 安装命令。
+
+Runtime 位于 `.opencode/runtime/<id>/main.mjs`，与 `.opencode/skills/` 同级。从 Skill 解析 `../../runtime/<id>/main.mjs`，或从实际业务仓库根解析配置目录中的 Runtime；不要默认任意 shell 子目录就是仓库根。桥接显式执行 PATH `node`，不把 OpenCode 可执行文件当成 Node。SessionStart 的会话上下文通过 system transform 交付。真实宿主发现/会话验证另行记录。
+
+[OpenCode Plugins](https://opencode.ai/docs/plugins/) · [OpenCode package API](/api/@aaplugin/platform-opencode/)

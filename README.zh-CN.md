@@ -302,7 +302,9 @@ export default defineConfig({
 });
 ```
 
-省略 `runtime` 字段时，`src/runtime/` 下每个受支持的一级文件都会按约定成为可执行入口，嵌套文件仍作为普通依赖。显式 `runtime.entries` 会完整替换自动发现，`runtime: false` 则关闭该约定。每个入口会成为 `runtime/<id>/main.mjs` 下确定、自包含的 Node 20 ESM Bundle。npm 依赖进入 Bundle，只有 `node:` 内置模块保持 external；可执行入口 mode 为 `0755`，module 入口为 `0644`，需要时输出相邻第三方许可证。Core 只编译一次，Claude Code 与 Codex 继承同一份 framework-owned 字节；没有稳定本地 Node/Plugin Root 契约的平台报告 `unsupported`，且不生成替代 Asset。类型检查仍由工程自己的 `tsc --noEmit` 负责。
+省略 `runtime` 字段时，`src/runtime/` 下每个受支持的一级文件都会按约定成为可执行入口，嵌套文件仍作为普通依赖。显式 `runtime.entries` 会完整替换自动发现，`runtime: false` 则关闭该约定。Core 对每个入口只编译一次，六个官方 Platform 继承同一份确定、自包含的 Node 20 ESM 字节：OpenCode 使用 `.opencode/runtime/<id>/main.mjs`，其他交付使用 `runtime/<id>/main.mjs`。这里的 Antigravity 指 CLI Plugin。
+
+npm 依赖进入 Bundle，只有 `node:` 内置模块保持 external；可执行入口 mode 为 `0755`，module 入口为 `0644`，需要时输出相邻第三方许可证。从官方交付的每个 Skill 目录出发，`../../runtime/<id>/main.mjs` 指向对应入口，候选校验会检查该关系与 Runtime 完整性。调用时根据 Skill 实际来源目录得到带引号的绝对路径，并保持 cwd 为业务仓库。Node 由宿主环境提供，产品可以声明更高版本要求。第三方 Platform 可声明安全的 `nodeRuntime.directory` 并拥有自己的引用约定；未声明能力的平台仍报告 `unsupported`。类型检查仍由工程自己的 `tsc --noEmit` 负责。
 
 ## Extension 生命周期
 
@@ -383,7 +385,7 @@ pnpm run docs:check
 
 PR 会分别触发 Lint 与 Typecheck Action。带有 Changeset 的功能 PR 合并到 `main` 后，Changelog Action 会消费待处理 Changeset，并创建或更新包含独立 package 版本升级和 changelog 的版本 PR；它绝不发布 package。
 
-手工触发的 Release Action 只发布稳定 semver 版本到 npm `latest`，不会创建 Tag 或 GitHub Release。beta 仍由获得授权的维护者在本地发布：
+手工触发的 Release Action 只把已准备好的稳定 semver 版本发布到 npm `latest`，不消费 Changeset、不生成 CHANGELOG，也不会创建 Tag 或 GitHub Release。手动 beta 直接维护受影响包的版本和 `CHANGELOG.md`、执行 `pnpm run versions:sync`，不为相同变更保留普通或空 Changeset；随后由获得授权的维护者在本地发布：
 
 ```bash
 pnpm run publish:beta:dry-run

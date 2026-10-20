@@ -1,5 +1,11 @@
 # @aaplugin/platform-opencode
 
+## 1.0.0-beta.4
+
+### Patch Changes
+
+- Deliver Core-built Node Runtime beside workspace Skills and validate final Skill references. Document workspace overlay installation and explicit Node invocation.
+
 ## 1.0.0-beta.3
 
 ### Patch Changes

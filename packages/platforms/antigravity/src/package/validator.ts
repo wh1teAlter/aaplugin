@@ -1,4 +1,5 @@
 import { promises as fs } from 'node:fs';
+import { validateNodeRuntimeSkillReferences } from '@aaplugin/kit/sdk';
 import path from 'node:path';
 import type { JsonValue, ValidatePackageContext } from '@aaplugin/kit/sdk';
 import { PLUGIN_MANIFEST_PATH } from './manifest.js';
@@ -142,6 +143,7 @@ function validateMcp(context: PlatformValidateContext, value: unknown): void {
  * @param context Platform 提供的已物化候选交付单元。
  */
 export async function validateAntigravityPackage(context: PlatformValidateContext): Promise<void> {
+  validateNodeRuntimeSkillReferences(context, { skillsDirectory: 'skills' });
   /** 当前候选 Package 的规范 Asset 路径集合。 */
   const assets = new Set(context.candidate.unit.assets.map(asset => asset.path));
   try {

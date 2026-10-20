@@ -24,6 +24,7 @@ import {
   platformSupportsNodeRuntime,
   type BuiltNodeRuntime,
 } from '../resources/runtime/provider.js';
+import { validateNodeRuntimeCandidate } from '../resources/runtime/validation.js';
 import { AssetRegistry } from '../services/assets.js';
 import { DiagnosticRegistry } from '../services/diagnostics.js';
 import { WorkDirectoryRegistry } from '../services/work-directories.js';
@@ -93,6 +94,7 @@ function frameworkContributions(
 async function validatePlatformCandidate(options: {
   readonly platform: PlatformRuntime;
   readonly unit: PackageUnitSnapshot;
+  readonly runtime: BuiltNodeRuntime | undefined;
   readonly command: ConfigCommand;
   readonly mode: BuildMode;
   readonly assets: AssetRegistry;
@@ -117,6 +119,12 @@ async function validatePlatformCandidate(options: {
       /** validatorSucceeded 让 validator failure 不必冒充 materialization exception。 */
       let validatorSucceeded = true;
       await withPackageCandidate(options.unit, options.assets, async (candidate) => {
+        await validateNodeRuntimeCandidate(candidate, options.platform.description, options.runtime,
+          options.diagnostics.service('materialize', { owner: 'framework:node-runtime', platform: id }));
+        if (platformHasErrors(options.diagnostics, id)) {
+          validatorSucceeded = false;
+          return;
+        }
         /** validation 只收敛 Platform callback，本地候选完整性仍交给外层。 */
         const validation = await runPlatformStage(
           options.diagnostics,
@@ -272,6 +280,7 @@ export async function runPlatformPipeline(options: {
   if (!await validatePlatformCandidate({
     platform: options.platform,
     unit: primary,
+    runtime: options.runtime,
     command: options.command,
     mode: options.mode,
     assets: options.assets,
@@ -310,6 +319,7 @@ export async function runPlatformPipeline(options: {
     if (!await validatePlatformCandidate({
       platform: options.platform,
       unit: distribution,
+      runtime: options.runtime,
       command: options.command,
       mode: options.mode,
       assets: options.assets,

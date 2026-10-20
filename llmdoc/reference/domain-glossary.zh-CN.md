@@ -24,3 +24,5 @@
 | Compatibility | Platform/resource/capability tuple，等级为 `native`、`transform`、`degraded` 或 `unsupported`。 |
 | BuildReport | 稳定构建结果，包含 Project、Package、Asset provenance、兼容性、metadata、Platform 状态和诊断。 |
 | 托管输出 | 针对选中 Platform 集合进行事务整体替换的配置输出根。 |
+| Runtime 交付位置 | Platform 声明的交付单元内相对 Runtime 目录，与业务 workspace cwd 不同。 |
+| 私有角色资源 | 由工作流显式读取的 Extension-owned 文档，不自动成为原生 Agent 或公共 Skill。 |

@@ -324,23 +324,24 @@ describe('Pi Platform Package API', () => {
     }));
   });
 
-  it('reports unsupported MCP and Runtime without compiling or generating fake assets', async () => {
-    /** root 中不可解析 Runtime import 证明 capability 协商发生在 compile 前。 */
+  it('delivers native Runtime while independently reporting unsupported MCP', async () => {
+    /** Runtime 的可交付性不改变 MCP 的 unsupported 结论。 */
     const root = await temporaryProject();
     await fs.mkdir(path.join(root, 'src/runtime'), { recursive: true });
-    await fs.writeFile(path.join(root, 'src/runtime/cli.ts'), 'import "missing-runtime-package";\n');
-    /** relaxed 接受两个显式 unsupported tuple。 */
+    await fs.writeFile(path.join(root, 'src/runtime/cli.ts'), 'process.stdout.write("ready\\n");\n');
+    /** relaxed 仅用于显式不支持的 MCP。 */
     const report = await run({ root, platform: pi({ strict: false }), extensions: [unsupportedMcp()] });
 
     expect(report.success, JSON.stringify(report.diagnostics, null, 2)).toBe(true);
     expect(report.runtimes).toEqual([{
-      id: 'cli', kind: 'executable', location: { path: 'src/runtime/cli.ts' }, built: false,
+      id: 'cli', kind: 'executable', location: { path: 'src/runtime/cli.ts' }, built: true,
     }]);
     expect(report.compatibility).toEqual(expect.arrayContaining([
-      expect.objectContaining({ platform: 'pi', subject: 'runtime:cli', capability: 'node20-esm', level: 'unsupported' }),
+      expect.objectContaining({ platform: 'pi', subject: 'runtime:cli', capability: 'node20-esm', level: 'native' }),
       expect.objectContaining({ platform: 'pi', subject: 'mcp:docs', capability: 'transport', level: 'unsupported' }),
     ]));
-    expect(report.packages[0]?.assets.some(asset => asset.path.startsWith('runtime/') || asset.path.startsWith('mcp/'))).toBe(false);
+    expect(report.packages[0]?.assets.some(asset => asset.path === 'runtime/cli/main.mjs')).toBe(true);
+    expect(report.packages[0]?.assets.some(asset => asset.path.startsWith('mcp/'))).toBe(false);
   });
 
   it('explicitly rejects non-empty private Component contributions', async () => {

@@ -42,4 +42,14 @@ Core 使用 `portable-node` profile 把每个入口编译为自包含 Node 20 ES
 
 包含第三方 package 时，会在相邻路径生成稳定排序的 `THIRD_PARTY_LICENSES.txt`；无法确认许可证信息时失败，无第三方依赖时不生成空文件。相同输入产生相同 Bundle 字节，报告只记录工程相对 origin。
 
-当前 Claude Code 与 Codex 声明稳定的 Plugin-local Node 能力并继承同一 Asset 字节。Cursor、Antigravity、OpenCode 与 Pi 报告 `unsupported` 且不生成伪 Runtime。空目录或没有有效入口时不产生 Asset 和兼容性噪声。
+六个官方 Platform 都支持 Runtime，并继承同一份 Core Asset 字节。Claude Code、Codex、Cursor、Antigravity CLI 的 Plugin 和 Pi package 使用 `runtime/<id>/main.mjs`；OpenCode workspace 使用 `.opencode/runtime/<id>/main.mjs`。空目录或没有有效入口时不产生 Asset 和兼容性噪声。
+
+## Skill 调用与校验
+
+官方交付中，`skills/` 与 `runtime/` 共享父目录。因此从加载的 `SKILL.md` 所在目录出发，`../../runtime/<id>/main.mjs` 指向对应入口；由 Command/Agent 转换的 Skill 也遵守此关系。先根据宿主提供的 Skill 来源位置得到绝对 Runtime 路径，再调用 `node "<绝对路径>"`，并保持 cwd 为业务仓库。Hooks/MCP 配置变量不等于普通 agent shell 的环境变量。
+
+`validate` 和 `build` 使用同一候选校验，检查必需 Runtime、原始编译引用与 owner、0755/0644 权限、相邻许可证，以及 Platform 实际发现的 Skill 引用。Runtime 报 `native` 不会消除其他 Component 或 Extension 的 degraded/unsupported。
+
+Node 由使用者环境提供，框架不下载或打包解释器。`node20` 是编译目标，产品可要求更高 Node 版本；作者工程的 `engines` 不会自动成为所有平台的安装约束。每个平台的安装根、Git ref 支持和定位方式见对应 Platform 文档及 package README。
+
+第三方 Platform 可以声明不同的安全目录并定义自己的引用语义，参见 [Platform 开发](../ecosystem/platform-authoring.md)。框架测试、Node 子进程执行与真实宿主安装/发现分别记录，不能互相代替。

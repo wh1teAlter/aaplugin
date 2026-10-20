@@ -902,7 +902,7 @@ describe('Kernel BuildSession', () => {
     expect(result.report.packages.flatMap(unit => unit.assets).some(asset => asset.path.startsWith('runtime/'))).toBe(false);
     expect(result.report.compatibility).toContainEqual({
       platform: 'unsupported', subject: 'runtime:cli', capability: 'node20-esm', level: 'unsupported',
-      reason: 'The platform does not provide a stable Plugin-local Node.js runtime.',
+      reason: 'The platform does not provide a stable Node.js runtime within its delivery unit.',
     });
     expect(result.report.diagnostics).toContainEqual(expect.objectContaining({
       code: 'COMPATIBILITY_RELAXED', severity: 'warning', platform: 'unsupported',

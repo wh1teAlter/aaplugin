@@ -17,6 +17,33 @@ const packages = path.join(temporary, 'packages');
 const cache = path.join(temporary, 'cache');
 const environment = { ...process.env, CI: 'true', npm_config_cache: cache };
 
+/** 对真实安装后的六平台 Runtime 检查布局、模式、引用和执行结果。 */
+async function verifyRuntimes(report, projectRoot, id, input, expected) {
+  const primary = report.packages.filter(unit => unit.role === 'primary');
+  assert.equal(primary.length, 6);
+  const hashes = new Set();
+  for (const unit of primary) {
+    const directory = unit.platform === 'opencode' ? '.opencode/runtime' : 'runtime';
+    const relative = `${directory}/${id}/main.mjs`;
+    const asset = unit.assets.find(asset => asset.path === relative);
+    assert(asset, `${unit.platform} is missing its expected Runtime.`);
+    assert.equal(asset.owner, 'framework:node-runtime');
+    assert.equal(asset.mode, 0o755);
+    hashes.add(asset.sha256);
+    const packageRoot = path.join(projectRoot, 'dist', unit.platform, unit.id);
+    const file = path.join(packageRoot, relative);
+    assert.equal((await fs.stat(file)).mode & 0o777, 0o755);
+    for (const skill of unit.assets.filter(asset => asset.path.endsWith('/SKILL.md')))
+      assert.equal(path.resolve(packageRoot, path.dirname(skill.path), `../../runtime/${id}/main.mjs`), file);
+    const execution = execute(process.execPath, [file], { cwd: projectRoot, timeout: 10_000, maxBuffer: 1024 * 1024 });
+    execution.child.stdin.end(input);
+    const { stdout, stderr } = await execution;
+    assert.equal(stderr, '');
+    assert.deepEqual(JSON.parse(stdout), expected);
+  }
+  assert.equal(hashes.size, 1, 'Packed Runtime bytes differ across Platforms.');
+}
+
 try {
   await fs.mkdir(consumer);
   await fs.mkdir(packages);
@@ -57,9 +84,35 @@ try {
     reports.push(report);
   }
   assert.deepEqual(reports[0], reports[1]);
+  await verifyRuntimes(reports[0], consumer, 'playground', '', { framework: 'aaplugin', status: 'ready' });
   const cursor = JSON.parse(await fs.readFile(path.join(consumer, 'dist/cursor/plugin/mcp.json'), 'utf8'));
   assert.deepEqual(Object.keys(cursor.mcpServers), ['oauth-docs', 'protected-docs', 'public-docs']);
-  process.stdout.write('Packed consumer passed: nine installed packages, six platforms, HTTP MCP, Hooks/Runtime, two deterministic builds.\n');
+
+  /** 全能力 Playground 的已知降级不能代替独立的默认 strict 验收。 */
+  const strictProject = path.join(consumer, 'strict-runtime');
+  await fs.mkdir(path.join(strictProject, 'src/skills/host'), { recursive: true });
+  await fs.mkdir(path.join(strictProject, 'src/runtime'), { recursive: true });
+  await fs.writeFile(path.join(strictProject, 'package.json'), JSON.stringify({ name: 'strict-runtime-consumer', version: '1.0.0', private: true, type: 'module' }));
+  await fs.writeFile(path.join(strictProject, 'src/skills/host/SKILL.md'), '---\ndescription: Invoke the Runtime.\n---\nResolve ../../runtime/probe/main.mjs from this Skill.\n');
+  await fs.writeFile(path.join(strictProject, 'src/runtime/probe.ts'), `import process from 'node:process';\nlet input = ''; for await (const chunk of process.stdin) input += chunk; process.stdout.write(JSON.stringify({ request: JSON.parse(input).request, ok: true }) + '\\n');\n`);
+  const platforms = ['claude-code', 'codex', 'cursor', 'antigravity', 'opencode', 'pi'];
+  await fs.writeFile(path.join(strictProject, 'aaplugin.config.ts'), `
+${platforms.map((id, index) => `import platform${index} from '@aaplugin/platform-${id}';`).join('\n')}
+export default { name: 'packed-runtime', version: '1.0.0', description: 'Strict packed Runtime.', platforms: [${platforms.map((_, index) => `platform${index}()`).join(', ')}] };
+`);
+  const strictReports = [];
+  for (const command of ['build', 'validate']) {
+    const { stdout } = await execute(process.execPath, [cli, command, '--json'], {
+      cwd: strictProject, env: environment, timeout: 120_000, maxBuffer: 16 * 1024 * 1024,
+    });
+    const report = JSON.parse(stdout);
+    assert.equal(report.success, true);
+    assert.equal(report.compatibility.filter(entry => entry.subject === 'runtime:probe' && entry.level === 'native').length, 6);
+    strictReports.push(report);
+  }
+  assert.deepEqual(strictReports[0].packages, strictReports[1].packages);
+  await verifyRuntimes(strictReports[0], strictProject, 'probe', '{"request":"ping"}', { request: 'ping', ok: true });
+  process.stdout.write('Packed consumer passed: nine installed packages, six Runtime executions, default strict build/validate, HTTP MCP, Hooks, two deterministic Playground builds.\n');
 } finally {
   await fs.rm(temporary, { recursive: true, force: true });
 }

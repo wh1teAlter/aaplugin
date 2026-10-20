@@ -29,9 +29,9 @@ export function antigravity(options: AntigravityPlatformOptions = {}): Platform 
     id: PLATFORM_ID,
     apiVersion: PLATFORM_API_VERSION,
     deliveryType: 'plugin',
+    capabilities: { nodeRuntime: { target: 'node20', format: 'esm', root: 'plugin' } },
     ...(options.strict === undefined ? {} : { strict: options.strict }),
     options: {},
-    /** Antigravity 不声明 Node Runtime 能力，Core 对 Runtime 显式报告 unsupported。 */
     createSession: () => ({
       validateComponent: validateAntigravityComponent,
       /** 在 Asset 创建前完成最终 Skill namespace 校验。 */
