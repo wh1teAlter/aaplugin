@@ -1,5 +1,12 @@
 # @aaplugin/platform-claude-code
 
+## 1.0.0
+
+### Major Release
+
+- Promote verified Claude Code Plugin and Marketplace delivery to stable `1.0.0`.
+- Updated dependencies: `@aaplugin/kit@^1.0.0`.
+
 ## 1.0.0-beta.4
 
 ### Patch Changes

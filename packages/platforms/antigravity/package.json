@@ -1,6 +1,6 @@
 {
   "name": "@aaplugin/platform-antigravity",
-  "version": "1.0.0-beta.4",
+  "version": "1.0.0",
   "description": "Antigravity Platform integration for AAPlugin.",
   "type": "module",
   "license": "MIT",

@@ -1,5 +1,15 @@
 # @aaplugin/platform-antigravity
 
+## 1.0.0
+
+### Major Release
+
+- Align `plugin.json` with the official Antigravity Plugin JSON Schema (`https://antigravity.google/schemas/v1/plugin.json`), emitting full project metadata plus `logo`, `suggestedPrompts`, and `disabled` options.
+- Deliver canonical Agents and Extension `AntigravityPackageComponent` (`kind: 'native-agent'`) contributions natively to `agents/<id>.md` with model tier and tool allowlist mapping.
+- Transform canonical Commands to plugin-prefixed explicit Skills (`skills/<plugin-name>-<id>/SKILL.md`) with `disable-model-invocation: true`, and support `disable-model-invocation: true` on native Skills.
+- Update candidate validation for Antigravity's named Hook groups (`SessionStart`, `PreInvocation`, `PostInvocation`, `Stop`, `PreToolUse`, `PostToolUse`) and remote HTTP MCP descriptors (`url`, `headers`, `variables`, `oauth`).
+- Verified against `agy plugin validate --strict` and promoted to stable `1.0.0`.
+
 ## 1.0.0-beta.4
 
 ### Patch Changes

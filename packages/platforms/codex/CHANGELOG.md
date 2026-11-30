@@ -1,5 +1,12 @@
 # @aaplugin/platform-codex
 
+## 1.0.0
+
+### Major Release
+
+- Promote verified Codex Plugin and Marketplace delivery to stable `1.0.0`.
+- Updated dependencies: `@aaplugin/kit@^1.0.0`.
+
 ## 1.0.0-beta.4
 
 ### Patch Changes

@@ -1,5 +1,13 @@
 # @aaplugin/extension-hooks
 
+## 1.0.0
+
+### Major Release
+
+- Fix Antigravity Hook delivery to match the official Antigravity contract: emit named `aaplugin-hooks` group with flat handler arrays for `SessionStart`/`Stop`, grouped matcher arrays for `PreToolUse`/`PostToolUse`, relative `./hooks/<id>/handler.mjs` commands, and `timeout` support.
+- Fix Antigravity runtime wire profile to resolve `PLUGIN_ROOT`/`PLUGIN_DATA`, normalize camelCase protojson inputs without `INPUT_KEY_COLLISION` (mapping `conversationId`, `workspacePaths[0]`, `toolCall`, and `continuationActive`), and emit native Antigravity stdout (`injectSteps`, top-level `PreToolUse` `decision`/`overwrite`, `{}` for `PostToolUse`, and `Stop` `decision: "continue"`).
+- Align Antigravity supported events (`SessionStart`, `PreToolUse`, `PostToolUse`, `Stop`), verified against `agy plugin validate --strict`, and promote `@aaplugin/extension-hooks` to stable `1.0.0`.
+
 ## 1.0.0-beta.4
 
 ### Patch Changes

@@ -1,5 +1,11 @@
 # @aaplugin/kit
 
+## 1.0.0
+
+### Major Release
+
+- Promote the verified AAPlugin core framework, CLI, SDK, and ecosystem version snapshot to stable `1.0.0`.
+
 ## 1.0.0-beta.4
 
 ### Patch Changes

@@ -1,5 +1,11 @@
 # @aaplugin/extension-mcp
 
+## 1.0.0-beta.4
+
+### Patch Changes
+
+- Align Antigravity `mcp_config.json` remote HTTP server descriptors with `agy plugin validate --strict`: omit the unsupported `type: "http"` field and declare referenced `${VAR}` environment placeholders in `variables`.
+
 ## 1.0.0-beta.3
 
 ### Patch Changes
