@@ -213,4 +213,160 @@ describe('Hooks Extension protocol', () => {
       expect(JSON.parse(codexCompact.stdout)).toEqual({ continue: false, stopReason: 'Compact later.' });
     }
   });
+
+  it('handles Antigravity camelCase protojson inputs, PLUGIN_ROOT, and native stdout contracts', async () => {
+    const root = await createProject({
+      hooks: [
+        {
+          id: 'session-start',
+          definition: `{
+            event: 'SessionStart',
+            timeout: 10,
+            run(input, context) {
+              return {
+                decision: 'continue',
+                additionalContext: [input.sessionId, input.cwd, context.pluginRoot, context.pluginData].join('|'),
+              };
+            },
+          }`,
+        },
+        {
+          id: 'pre-tool',
+          definition: `{
+            event: 'PreToolUse',
+            matcher: 'run_command',
+            run(input) {
+              const args = input.toolInput as { CommandLine?: string };
+              if (args.CommandLine === 'rewrite')
+                return { decision: 'allow', updatedInput: { CommandLine: 'ls -la' } };
+              return { decision: 'deny', reason: input.toolUseId + ':' + input.toolName + ':' + (args.CommandLine ?? '') };
+            },
+          }`,
+        },
+        {
+          id: 'post-tool',
+          definition: `{ event: 'PostToolUse', run() { return { decision: 'block', reason: 'ignored-by-antigravity' }; } }`,
+        },
+        {
+          id: 'stop-check',
+          definition: `{
+            event: 'Stop',
+            run(input) {
+              if (!input.stopHookActive)
+                return { decision: 'continue', reason: 'Run verification first.' };
+              return { decision: 'finish' };
+            },
+          }`,
+        },
+      ],
+      configImports: `import antigravity from '@aaplugin/platform-antigravity';`,
+      configFields: 'platforms: [antigravity()], build: { strict: true },',
+    });
+    const build = await runProject({ cwd: root, command: 'build', mode: 'production' });
+    expect(build.success, JSON.stringify(build.diagnostics, null, 2)).toBe(true);
+
+    const hooksConfig = JSON.parse(await (await import('node:fs/promises')).readFile(
+      path.join(root, 'dist/antigravity/plugin/hooks.json'),
+      'utf8',
+    )) as Record<string, Record<string, unknown[]>>;
+    expect(hooksConfig['aaplugin-hooks']).toMatchObject({
+      SessionStart: [{ type: 'command', command: 'node ./hooks/session-start/handler.mjs antigravity', timeout: 10 }],
+      PreToolUse: [{ matcher: 'run_command', hooks: [{ type: 'command', command: 'node ./hooks/pre-tool/handler.mjs antigravity' }] }],
+      PostToolUse: [{ matcher: '*', hooks: [{ type: 'command', command: 'node ./hooks/post-tool/handler.mjs antigravity' }] }],
+      Stop: [{ type: 'command', command: 'node ./hooks/stop-check/handler.mjs antigravity' }],
+    });
+
+    /** 真实 Antigravity SessionStart payload 同时带 hookEventName/conversationId/workspacePaths，绝不能触发 INPUT_KEY_COLLISION。 */
+    const startResult = await runHandler(
+      path.join(root, 'dist/antigravity/plugin/hooks/session-start/handler.mjs'),
+      'antigravity',
+      JSON.stringify({
+        conversationId: 'conv-123',
+        workspacePaths: ['/workspace/from-paths'],
+        transcriptPath: '/tmp/transcript.jsonl',
+        artifactDirectoryPath: '/tmp/artifacts',
+        modelName: 'auto',
+        hookEventName: 'SessionStart',
+      }),
+      { PLUGIN_ROOT: '/agy-root', PLUGIN_DATA: '/agy-data' },
+    );
+    expect(startResult.code).toBe(0);
+    expect(startResult.stderr).toBe('');
+    expect(JSON.parse(startResult.stdout)).toEqual({
+      injectSteps: [{ systemMessage: { systemMessage: 'conv-123|/workspace/from-paths|/agy-root|/agy-data' } }],
+    });
+
+    const denyTool = await runHandler(
+      path.join(root, 'dist/antigravity/plugin/hooks/pre-tool/handler.mjs'),
+      'antigravity',
+      JSON.stringify({
+        conversationId: 'conv-123',
+        cwd: '/workspace/app',
+        hookEventName: 'PreToolUse',
+        stepIdx: 2,
+        toolCall: { id: 'toolu_01', name: 'run_command', args: { CommandLine: 'rm -rf /' } },
+      }),
+    );
+    expect(denyTool.code).toBe(0);
+    expect(JSON.parse(denyTool.stdout)).toEqual({ decision: 'deny', reason: 'toolu_01:run_command:rm -rf /' });
+
+    const rewriteTool = await runHandler(
+      path.join(root, 'dist/antigravity/plugin/hooks/pre-tool/handler.mjs'),
+      'antigravity',
+      JSON.stringify({
+        conversationId: 'conv-123',
+        cwd: '/workspace/app',
+        hookEventName: 'PreToolUse',
+        toolCall: { id: 'toolu_02', name: 'run_command', args: { CommandLine: 'rewrite' } },
+      }),
+    );
+    expect(rewriteTool.code).toBe(0);
+    expect(JSON.parse(rewriteTool.stdout)).toEqual({ decision: 'allow', overwrite: { CommandLine: 'ls -la' } });
+
+    const postTool = await runHandler(
+      path.join(root, 'dist/antigravity/plugin/hooks/post-tool/handler.mjs'),
+      'antigravity',
+      JSON.stringify({
+        conversationId: 'conv-123',
+        cwd: '/workspace/app',
+        hookEventName: 'PostToolUse',
+        toolCall: { id: 'toolu_01', name: 'run_command', args: { CommandLine: 'npm test' } },
+        error: 'exit status 1',
+      }),
+    );
+    expect(postTool.code).toBe(0);
+    expect(JSON.parse(postTool.stdout)).toEqual({});
+
+    const stopContinue = await runHandler(
+      path.join(root, 'dist/antigravity/plugin/hooks/stop-check/handler.mjs'),
+      'antigravity',
+      JSON.stringify({
+        conversationId: 'conv-123',
+        cwd: '/workspace/app',
+        hookEventName: 'Stop',
+        executionNum: 1,
+        terminationReason: 'NO_TOOL_CALL',
+        fullyIdle: true,
+        continuationActive: false,
+      }),
+    );
+    expect(stopContinue.code).toBe(0);
+    expect(JSON.parse(stopContinue.stdout)).toEqual({ decision: 'continue', reason: 'Run verification first.' });
+
+    const stopFinish = await runHandler(
+      path.join(root, 'dist/antigravity/plugin/hooks/stop-check/handler.mjs'),
+      'antigravity',
+      JSON.stringify({
+        conversationId: 'conv-123',
+        cwd: '/workspace/app',
+        hookEventName: 'Stop',
+        executionNum: 2,
+        terminationReason: 'NO_TOOL_CALL',
+        fullyIdle: true,
+        continuationActive: true,
+      }),
+    );
+    expect(stopFinish.code).toBe(0);
+    expect(JSON.parse(stopFinish.stdout)).toEqual({});
+  });
 });

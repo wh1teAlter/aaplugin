@@ -63,7 +63,13 @@ export default defineConfig({
       tags: ['aaplugin', 'plugin-template'],
       minClientVersions: { cursor: '1.0.0' },
     }),
-    antigravity(),
+    antigravity({
+      logo: 'assets/aaplugin.svg',
+      suggestedPrompts: [
+        'Initialize the AAPlugin capability template for this repository.',
+        'Review the generated Platform outputs for this template.',
+      ],
+    }),
     openCode({ workspace: { schema: true } }),
     pi({
       package: {

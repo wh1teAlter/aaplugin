@@ -55,11 +55,11 @@ const hookEventLevels = Object.freeze({
     'permission-request': 'unsupported',
     'post-compact': 'unsupported',
     'post-tool-use': 'native',
-    'pre-compact': 'native',
+    'pre-compact': 'unsupported',
     'pre-tool-use': 'native',
-    'session-end': 'native',
+    'session-end': 'unsupported',
     'session-start': 'native',
-    'stop': 'unsupported',
+    'stop': 'native',
     'subagent-start': 'unsupported',
     'subagent-stop': 'unsupported',
     'user-prompt-submit': 'unsupported',
@@ -257,7 +257,7 @@ function addExpected(target, platform, level, subject, capability) {
 function expectedNonNativeEntries() {
   /** 只允许显式登记的非无损兼容性记录。 */
   const expected = new Set();
-  for (const platform of ['antigravity', 'codex', 'pi']) {
+  for (const platform of ['codex', 'pi']) {
     for (const agent of agents) {
       for (const capability of ['agent.capabilities', 'agent.model', 'component'])
         addExpected(expected, platform, 'degraded', `agent:${agent}`, capability);
@@ -276,7 +276,7 @@ function expectedNonNativeEntries() {
     prune: 'reflector',
     update: 'investigator',
   };
-  for (const platform of ['antigravity', 'codex', 'pi']) {
+  for (const platform of ['codex', 'pi']) {
     for (const command of Object.keys(dependencyCommands))
       addExpected(expected, platform, 'degraded', `command:${command}`, 'component');
   }
@@ -299,7 +299,7 @@ function expectedNonNativeEntries() {
   }
   for (const id of ['oauth-docs', 'protected-docs', 'public-docs'])
     addExpected(expected, 'pi', 'unsupported', `mcp:${id}`, 'transport.http');
-  assert(expected.size === 73, 'Playground verifier has an inconsistent non-native policy table.');
+  assert(expected.size === 63, 'Playground verifier has an inconsistent non-native policy table.');
   return expected;
 }
 
@@ -312,7 +312,7 @@ function verifyReport(report, command) {
   assert(JSON.stringify(report.platforms.map(platform => platform.id)) === JSON.stringify(platforms), 'Playground report has the wrong Platform set.');
   assert(report.platforms.every(platform => platform.selected && platform.success), 'Playground report contains an unsuccessful Platform.');
   assert(report.runtimes.length === 1 && report.runtimes[0].id === 'playground' && report.runtimes[0].built, 'Playground Runtime report is incomplete.');
-  assert(report.compatibility.length === 195, 'Playground compatibility coverage changed unexpectedly.');
+  assert(report.compatibility.length === 189, 'Playground compatibility coverage changed unexpectedly.');
   assert(report.metadata.length === 60, 'Playground metadata coverage changed unexpectedly.');
 
   /** 所有 compatibility 条目的唯一查询索引。 */
@@ -335,7 +335,7 @@ function verifyReport(report, command) {
 
   /** 三类 Component 在各 Platform 的主资源等级。 */
   const componentLevels = {
-    'antigravity': { command: 'transform', skill: 'native', agent: 'degraded' },
+    'antigravity': { command: 'transform', skill: 'native', agent: 'native' },
     'claude-code': { command: 'native', skill: 'native', agent: 'native' },
     'codex': { command: 'transform', skill: 'native', agent: 'degraded' },
     'cursor': { command: 'native', skill: 'native', agent: 'native' },
@@ -345,7 +345,7 @@ function verifyReport(report, command) {
   for (const platform of platforms) {
     for (const command of commands) {
       /** 转换型 Command 会继承 fallback Agent 的 Component 降级。 */
-      const level = command !== 'init' && ['antigravity', 'codex', 'pi'].includes(platform)
+      const level = command !== 'init' && ['codex', 'pi'].includes(platform)
         ? 'degraded'
         : componentLevels[platform].command;
       expectLevel(platform, `command:${command}`, 'component', level);
@@ -421,7 +421,7 @@ function verifyReport(report, command) {
     assert(expectedNonNative.has(key), `Playground report contains unexpected non-native entry ${key.replaceAll('\0', ' / ')}.`);
 
   /** 允许的非兼容性诊断及其精确数量。 */
-  const diagnosticCounts = { COMPATIBILITY_RELAXED: 73 };
+  const diagnosticCounts = { COMPATIBILITY_RELAXED: 63 };
   /** 按稳定 code 汇总报告诊断。 */
   const actualDiagnosticCounts = Object.fromEntries(Object.entries(Object.groupBy(report.diagnostics, item => item.code))
     .map(([code, items]) => [code, items.length]));
@@ -476,8 +476,8 @@ async function verifyCanonicalOutputs() {
   };
   /** 每个平台中 Command 的最终路径函数。 */
   const commandPath = {
-    /** Antigravity 把 Command 转换为 Skill。 */
-    'antigravity': id => `skills/command-${id}/SKILL.md`,
+    /** Antigravity 把 Command 转换为 Plugin-prefixed 显式 Skill。 */
+    'antigravity': id => `skills/aaplugin-playground-${id}/SKILL.md`,
     /** Claude Code 保留原生 Command。 */
     'claude-code': id => `commands/${id}.md`,
     /** Codex 把 Command 转换为 Plugin-prefixed Skill。 */
@@ -491,8 +491,8 @@ async function verifyCanonicalOutputs() {
   };
   /** 每个平台中原生或 fallback Agent 的最终路径函数。 */
   const agentPath = {
-    /** Antigravity 把 Agent 降级为 Skill。 */
-    'antigravity': id => `skills/agent-${id}/SKILL.md`,
+    /** Antigravity 保留原生 Agent。 */
+    'antigravity': id => `agents/${id}.md`,
     /** Claude Code 保留原生 Agent。 */
     'claude-code': id => `agents/${id}.md`,
     /** Codex 把 Agent 降级为 Skill。 */
@@ -533,7 +533,7 @@ async function verifyCanonicalOutputs() {
       /** 当前 Platform 的原生 Agent 或 guidance fallback。 */
       const content = await readText(path.join(roots[platform], agentPath[platform](agent)));
       assert(content.includes(`description:`), `${platform} ${agent} Agent output is missing metadata.`);
-      if (['antigravity', 'codex', 'pi'].includes(platform))
+      if (['codex', 'pi'].includes(platform))
         assert(content.includes('Intended model class:') && content.includes('guidance'), `${platform} ${agent} fallback lost explicit limitations.`);
     }
 
@@ -589,26 +589,40 @@ async function verifyAgainstRealValidators() {
   const claudeCli = await which('claude');
   if (claudeCli === undefined) {
     process.stdout.write('[skip] claude CLI not on PATH; Claude Code plugin.json was NOT checked against the real installer.\n');
-    return;
-  }
-  const configDirectory = await fs.mkdtemp(path.join(os.tmpdir(), 'aaplugin-claude-validator-'));
-  const options = {
-    cwd: configDirectory,
-    env: { ...process.env, CLAUDE_CONFIG_DIR: configDirectory, CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1' },
-    maxBuffer: 4 * 1024 * 1024,
-  };
-  try {
-    const { stdout } = await execute(claudeCli, ['--version'], options);
-    process.stdout.write(`Claude validator: ${stdout.trim()}\n`);
-    for (const target of ['claude-code/plugin', 'claude-code/marketplace']) {
-      try {
-        await execute(claudeCli, ['plugin', 'validate', path.join(outputRoot, target)], options);
-      } catch (error) {
-        throw new Error(`claude plugin validate rejected ${target}: ${error.stdout ?? error.message}`, { cause: error });
+  } else {
+    const configDirectory = await fs.mkdtemp(path.join(os.tmpdir(), 'aaplugin-claude-validator-'));
+    const options = {
+      cwd: configDirectory,
+      env: { ...process.env, CLAUDE_CONFIG_DIR: configDirectory, CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1' },
+      maxBuffer: 4 * 1024 * 1024,
+    };
+    try {
+      const { stdout } = await execute(claudeCli, ['--version'], options);
+      process.stdout.write(`Claude validator: ${stdout.trim()}\n`);
+      for (const target of ['claude-code/plugin', 'claude-code/marketplace']) {
+        try {
+          await execute(claudeCli, ['plugin', 'validate', path.join(outputRoot, target)], options);
+        } catch (error) {
+          throw new Error(`claude plugin validate rejected ${target}: ${error.stdout ?? error.message}`, { cause: error });
+        }
       }
+    } finally {
+      await fs.rm(configDirectory, { recursive: true, force: true });
     }
-  } finally {
-    await fs.rm(configDirectory, { recursive: true, force: true });
+  }
+
+  /** agy CLI 缺失时跳过，但绝不静默；存在时执行严格模式权威校验。 */
+  const agyCli = await which('agy');
+  if (agyCli === undefined) {
+    process.stdout.write('[skip] agy CLI not on PATH; Antigravity plugin was NOT checked against the real validator.\n');
+  } else {
+    const { stdout: versionOut } = await execute(agyCli, ['--version'], { maxBuffer: 4 * 1024 * 1024 });
+    process.stdout.write(`Antigravity validator: ${versionOut.trim()}\n`);
+    try {
+      await execute(agyCli, ['plugin', 'validate', '--strict', path.join(outputRoot, 'antigravity/plugin')], { maxBuffer: 4 * 1024 * 1024 });
+    } catch (error) {
+      throw new Error(`agy plugin validate --strict rejected antigravity/plugin: ${error.stdout ?? error.stderr ?? error.message}`, { cause: error });
+    }
   }
 }
 
@@ -653,9 +667,17 @@ async function verifyManifestsAndDistributions() {
   assert(cursor.commands === './commands/*.md' && cursor.skills === './skills/*/SKILL.md' && cursor.agents === './agents/*.md', 'Cursor manifest has wrong Component globs.');
   assert(cursor.hooks === './hooks/hooks.json' && cursor.mcpServers === './mcp.json', 'Cursor manifest has wrong Extension references.');
   assert(cursor.logo === './assets/aaplugin.svg' && cursor.minClientVersions.cursor === '1.0.0', 'Cursor Platform options were not emitted.');
-  /** Antigravity 只允许已确认的最小 Manifest。 */
+  /** Antigravity 完整官方 Manifest 必须包含版本、元数据与平台展示字段。 */
   const antigravity = await readJson(path.join(outputRoot, 'antigravity/plugin/plugin.json'));
-  assert(JSON.stringify(antigravity) === '{"name":"aaplugin-playground"}', 'Antigravity manifest contains an unverified field.');
+  assert(
+    antigravity.$schema === 'https://antigravity.google/schemas/v1/plugin.json'
+    && antigravity.name === 'aaplugin-playground'
+    && antigravity.version === '0.1.0'
+    && antigravity.logo === 'assets/aaplugin.svg'
+    && Array.isArray(antigravity.suggestedPrompts)
+    && antigravity.suggestedPrompts.length === 2,
+    'Antigravity manifest is missing verified metadata or platform options.',
+  );
   /** OpenCode Workspace Config 由 schema 与 MCP add-only patch 组成。 */
   const openCode = await readJson(path.join(outputRoot, 'opencode/workspace/opencode.json'));
   assert(openCode.$schema === 'https://opencode.ai/config.json' && Object.keys(openCode.mcp).length === 3, 'OpenCode workspace config is incomplete.');
@@ -691,7 +713,25 @@ async function verifyManifestsAndDistributions() {
 }
 
 /** 创建每个 Hook handler 使用的合法原生输入。 */
-function hookInput(event) {
+function hookInput(platform, event) {
+  if (platform === 'antigravity') {
+    const common = {
+      conversationId: 'playground-session',
+      workspacePaths: ['.'],
+      transcriptPath: '/tmp/transcript.jsonl',
+      artifactDirectoryPath: '/tmp/artifacts',
+      modelName: 'auto',
+      hookEventName: event,
+      cwd: '.',
+    };
+    if (event === 'PreToolUse')
+      return { ...common, stepIdx: 1, toolCall: { id: 'tool-1', name: 'view_file', args: { AbsolutePath: 'README.md' } } };
+    if (event === 'PostToolUse')
+      return { ...common, stepIdx: 1, toolCall: { id: 'tool-1', name: 'view_file', args: { AbsolutePath: 'README.md' } }, error: '' };
+    if (event === 'Stop')
+      return { ...common, executionNum: 1, terminationReason: 'NO_TOOL_CALL', error: '', fullyIdle: true, continuationActive: false };
+    return common;
+  }
   /** 所有 Hook 输入共享的规范 snake_case 字段。 */
   const input = {
     session_id: 'playground-session',
@@ -753,19 +793,26 @@ async function verifyHooks() {
       assert(handlerMode === 0o755, `${platform} ${id} has wrong runtime mode.`);
       assert(!await exists(path.join(hookRoots[platform], id, 'wire.mjs')), `${platform} ${id} leaked a runtime external.`);
       /** 使用内联的真实平台 profile 执行当前 Handler。 */
-      const execution = await runProtocol(handler, [platform], JSON.stringify(hookInput(event)), {
-        ANTIGRAVITY_PLUGIN_ROOT: hookRoots[platform],
+      const execution = await runProtocol(handler, [platform], JSON.stringify(hookInput(platform, event)), {
         CLAUDE_PLUGIN_DATA: path.join(hookRoots[platform], '.data'),
         CLAUDE_PLUGIN_ROOT: hookRoots[platform],
         CURSOR_PLUGIN_ROOT: hookRoots[platform],
         PLUGIN_DATA: path.join(hookRoots[platform], '.data'),
         PLUGIN_ROOT: hookRoots[platform],
       });
-      assert(execution.code === 0 && execution.stderr === '', `${platform} ${id} Handler failed its real wire protocol.`);
+      assert(execution.code === 0 && execution.stderr === '', `${platform} ${id} Handler failed its real wire protocol: ${execution.stderr}`);
       if (execution.stdout.trim() !== '') {
         /** 平台需要显式 stdout 时，结果必须是可序列化对象。 */
         const output = JSON.parse(execution.stdout);
         assert(output !== null && typeof output === 'object' && !Array.isArray(output), `${platform} ${id} emitted a non-object result.`);
+        if (platform === 'antigravity') {
+          if (event === 'SessionStart')
+            assert(Array.isArray(output.injectSteps) && output.injectSteps.length > 0, 'Antigravity SessionStart did not emit injectSteps.');
+          if (event === 'PreToolUse')
+            assert(output.decision === 'allow', 'Antigravity PreToolUse did not emit top-level decision.');
+          if (event === 'PostToolUse' || event === 'Stop')
+            assert(JSON.stringify(output) === '{}', `Antigravity ${event} emitted unexpected non-empty object.`);
+        }
       }
     }
   }
@@ -792,6 +839,8 @@ async function verifyMcp() {
   assert(codex['protected-docs'].bearer_token_env_var === 'PLAYGROUND_MCP_TOKEN', 'Codex Bearer env reference is incorrect.');
   assert(cursor['protected-docs'].headers.Authorization === 'Bearer ${env:PLAYGROUND_MCP_TOKEN}', 'Cursor Bearer env reference is incorrect.');
   assert(antigravity['protected-docs'].headers.Authorization === 'Bearer ${PLAYGROUND_MCP_TOKEN}', 'Antigravity Bearer env reference is incorrect.');
+  assert(antigravity['protected-docs'].type === undefined && antigravity['public-docs'].type === undefined && antigravity['oauth-docs'].type === undefined, 'Antigravity MCP must not emit unsupported type field.');
+  assert(JSON.stringify(antigravity['protected-docs'].variables) === '[{"name":"PLAYGROUND_MCP_TENANT"},{"name":"PLAYGROUND_MCP_TOKEN"}]', 'Antigravity MCP variables are incorrect.');
   assert(openCode['protected-docs'].headers.Authorization === 'Bearer {env:PLAYGROUND_MCP_TOKEN}', 'OpenCode Bearer env reference is incorrect.');
   assert(claude['oauth-docs'].oauth.scopes === 'resources:read templates:read', 'Claude Code OAuth scopes are incorrect.');
   assert(JSON.stringify(codex['oauth-docs'].scopes) === '["resources:read","templates:read"]', 'Codex OAuth scopes are incorrect.');

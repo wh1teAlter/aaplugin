@@ -229,7 +229,7 @@ ${config.replace('platform4()', 'misplaced(platform4())')}
     expect(report.success, JSON.stringify(report.diagnostics)).toBe(true);
     for (const unit of report.packages) {
       const skills = unit.assets.filter(asset => asset.path.endsWith('/SKILL.md'));
-      const expectedCount = unit.platform === 'codex' || unit.platform === 'antigravity' ? 4 : unit.platform === 'pi' ? 3 : 2;
+      const expectedCount = unit.platform === 'codex' ? 4 : unit.platform === 'antigravity' || unit.platform === 'pi' ? 3 : 2;
       expect(skills).toHaveLength(expectedCount);
       const runtime = unit.assets.find(asset => asset.path.endsWith('/tool/main.mjs'))!;
       for (const skill of skills)

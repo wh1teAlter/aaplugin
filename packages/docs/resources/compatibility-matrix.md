@@ -7,7 +7,7 @@
 | Claude Code | Native | Native | Native |
 | Codex | Transform → 固定 `<plugin-name>-<id>` explicit Skill | Native | Degraded → `agent-*` guidance Skill |
 | Cursor | Native | Native | Native |
-| Antigravity | Transform → explicit Skill | Native | Degraded → guidance Skill |
+| Antigravity | Transform → 固定 `<plugin-name>-<id>` explicit Skill | Native | Native (`agents/<id>.md`) |
 | OpenCode | Native workspace Command | Native workspace Skill | Native workspace Agent；capability 为 transform |
 | Pi | Transform → Prompt Template | Native | Degraded → guidance Skill |
 
@@ -21,7 +21,7 @@
 | Cursor | Native Subagent；Platform 渲染 `agents/<id>.md` 并写受控 Manifest glob |
 | OpenCode | Native workspace Subagent；Platform 渲染 `.opencode/agents/<id>.md`，不 patch config |
 | Codex | Unsupported；非空 contribution 在 finalization 失败，不生成 Skill fallback |
-| Antigravity | Unsupported；非空 contribution 在 finalization 失败，不生成 Skill fallback |
+| Antigravity | Native Agent/Subagent；Platform 渲染 `agents/<id>.md` |
 | Pi | Unsupported；非空 contribution 在 finalization 失败，不生成 Skill fallback |
 
 此能力仅供 Extension 的 `PlatformContributor<TPayload>` 使用；不是 Canonical Component，也不引入 Extension 顺序、slot 或覆盖模型。payload schema、路径与冲突策略由各 Platform package 拥有。
@@ -43,7 +43,7 @@
 | Claude Code | 11 个 portable events | 部分事件 matcher degraded | — |
 | Codex | 11 个 portable events | 部分事件 matcher degraded | — |
 | Cursor | — | 9 events transformed；部分 matcher/status degraded | `PermissionRequest`、`PostCompact` |
-| Antigravity | `SessionStart`、`SessionEnd`、`PreToolUse`、`PostToolUse`、`PreCompact` | 部分字段 degraded | 其余 6 events |
+| Antigravity | `SessionStart`、`PreToolUse`、`PostToolUse`、`Stop` | 部分字段 degraded | 其余 7 events |
 | OpenCode | `SessionStart`、`UserPromptSubmit`、`PreToolUse`、`PostToolUse`、`PostCompact` | `SessionEnd`、`Stop` degraded | 其余 4 events |
 | Pi | `SessionStart`、`SessionEnd`、`UserPromptSubmit`、`PreToolUse`、`PostToolUse`、`PreCompact`、`PostCompact` | `Stop` degraded | `PermissionRequest`、两个 Subagent events |
 

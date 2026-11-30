@@ -31,7 +31,7 @@ export function createWireSource(): string {
     [CLAUDE_CODE_PLATFORM_ID]: ['CLAUDE_PLUGIN_ROOT', 'PLUGIN_ROOT', 'CLAUDE_PLUGIN_DATA', 'PLUGIN_DATA'],
     [CODEX_PLATFORM_ID]: ['PLUGIN_ROOT', 'CLAUDE_PLUGIN_ROOT', 'PLUGIN_DATA', 'CLAUDE_PLUGIN_DATA'],
     [CURSOR_PLATFORM_ID]: ['CURSOR_PLUGIN_ROOT', 'CLAUDE_PLUGIN_ROOT', 'PLUGIN_DATA', 'CLAUDE_PLUGIN_DATA'],
-    [ANTIGRAVITY_PLATFORM_ID]: ['ANTIGRAVITY_PLUGIN_ROOT', 'CLAUDE_PLUGIN_ROOT', 'PLUGIN_DATA', 'CLAUDE_PLUGIN_DATA'],
+    [ANTIGRAVITY_PLATFORM_ID]: ['PLUGIN_ROOT', 'CLAUDE_PLUGIN_ROOT', 'PLUGIN_DATA', 'CLAUDE_PLUGIN_DATA'],
     [OPENCODE_PLATFORM_ID]: ['PLUGIN_ROOT', 'CLAUDE_PLUGIN_ROOT', 'PLUGIN_DATA', 'CLAUDE_PLUGIN_DATA'],
     [PI_PLATFORM_ID]: ['PLUGIN_ROOT', 'CLAUDE_PLUGIN_ROOT', 'PLUGIN_DATA', 'CLAUDE_PLUGIN_DATA'],
   };
@@ -97,8 +97,48 @@ function validateInput(raw, expectedEvent) {
   }
 }
 
+function moveAlias(target, snakeKey, camelKey, fallback) {
+  if (snakeKey in target) return;
+  if (camelKey in target) {
+    target[snakeKey] = target[camelKey];
+    delete target[camelKey];
+    return;
+  }
+  target[snakeKey] = fallback;
+}
+
 export function inputFor(platform, raw, expectedEvent, declaredEvent) {
-  if (platform !== 'claude-code' && platform !== 'codex') {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('INPUT_OBJECT_REQUIRED');
+  if (platform === 'antigravity') {
+    const adapted = { ...raw };
+    moveAlias(adapted, 'hook_event_name', 'hookEventName', expectedEvent);
+    moveAlias(adapted, 'session_id', 'sessionId', adapted.conversationId ?? adapted.conversation_id ?? '');
+    if (!('transcript_path' in adapted) && 'transcriptPath' in adapted) {
+      adapted.transcript_path = adapted.transcriptPath;
+      delete adapted.transcriptPath;
+    }
+    const workspaceFallback = Array.isArray(adapted.workspacePaths) && typeof adapted.workspacePaths[0] === 'string'
+      ? adapted.workspacePaths[0]
+      : undefined;
+    adapted.cwd = adapted.cwd ?? workspaceFallback ?? adapted.workspaceRoot ?? '';
+    if (expectedEvent === 'SessionStart') adapted.source ??= 'startup';
+    if (expectedEvent === 'PreToolUse' || expectedEvent === 'PostToolUse') {
+      const toolCall = adapted.toolCall && typeof adapted.toolCall === 'object' && !Array.isArray(adapted.toolCall)
+        ? adapted.toolCall
+        : undefined;
+      moveAlias(adapted, 'tool_name', 'toolName', toolCall?.name ?? adapted.tool?.name ?? '');
+      moveAlias(adapted, 'tool_input', 'toolInput', toolCall?.args ?? adapted.input ?? adapted.args ?? {});
+      moveAlias(adapted, 'tool_use_id', 'toolUseId', toolCall?.id ?? adapted.callId ?? '');
+    }
+    if (expectedEvent === 'PostToolUse') {
+      const errorResponse = typeof adapted.error === 'string' && adapted.error.length > 0 ? { error: adapted.error } : null;
+      moveAlias(adapted, 'tool_response', 'toolResponse', adapted.output ?? adapted.result ?? errorResponse);
+    }
+    if (expectedEvent === 'Stop') {
+      moveAlias(adapted, 'stop_hook_active', 'stopHookActive', Boolean(adapted.continuationActive ?? false));
+    }
+    raw = adapted;
+  } else if (platform !== 'claude-code' && platform !== 'codex') {
     raw = {
       ...raw,
       session_id: raw.session_id ?? raw.sessionId ?? raw.conversation_id ?? '',
@@ -132,7 +172,37 @@ function addContext(output, event, additionalContext) {
   output.hookSpecificOutput = { hookEventName: event, additionalContext };
 }
 
+function antigravityOutputFor(event, result) {
+  if (event === 'SessionStart') {
+    const injectSteps = [];
+    if (result?.systemMessage) injectSteps.push({ systemMessage: { systemMessage: result.systemMessage } });
+    if (result?.additionalContext) injectSteps.push({ systemMessage: { systemMessage: result.additionalContext } });
+    return injectSteps.length > 0 ? { injectSteps } : {};
+  }
+  if (event === 'PreToolUse') {
+    const output = { decision: result?.decision === 'deny' ? 'deny' : 'allow' };
+    if (result?.reason) output.reason = result.reason;
+    if (result?.updatedInput !== undefined && result.updatedInput !== null
+      && typeof result.updatedInput === 'object' && !Array.isArray(result.updatedInput)) {
+      output.overwrite = result.updatedInput;
+    }
+    return output;
+  }
+  if (event === 'PostToolUse') return {};
+  if (event === 'Stop') {
+    if (result?.decision === 'continue') {
+      return {
+        decision: 'continue',
+        ...(result.reason ? { reason: result.reason } : {}),
+      };
+    }
+    return {};
+  }
+  return {};
+}
+
 export function outputFor(platform, event, result) {
+  if (platform === 'antigravity') return antigravityOutputFor(event, result);
   if (!result) return undefined;
   if (platform === 'opencode' || platform === 'pi') return { event, ...result };
   const output = {};

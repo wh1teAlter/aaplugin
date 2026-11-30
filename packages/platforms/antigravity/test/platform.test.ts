@@ -9,7 +9,10 @@ import {
   type Extension,
   type PlatformContributor,
 } from '@aaplugin/core';
-import { antigravity } from '../src/index.js';
+import {
+  antigravity,
+  type AntigravityPackageComponent,
+} from '../src/index.js';
 import { PLUGIN_MANIFEST_PATH } from '../src/package/manifest.js';
 
 /** 测试结束后统一删除的临时工程根目录。 */
@@ -18,13 +21,13 @@ const temporaryRoots: string[] = [];
 /** 内部严格 Schema 和 Manifest Golden 的固定目录。 */
 const goldenRoot = path.join(import.meta.dirname, 'golden');
 
-/** 测试只读取的 Antigravity 内部 Schema 结构。 */
+/** 测试只读取的 Antigravity 官方 Schema 结构。 */
 interface AntigravitySchemaFixture {
-  /** 内部规则是否禁止未确认字段。 */
+  /** 官方 Schema 是否禁止未声明字段。 */
   readonly additionalProperties: boolean;
-  /** 内部规则要求的最小字段。 */
+  /** 官方 Schema 要求的必填字段。 */
   readonly required: readonly string[];
-  /** 允许的唯一根字段定义。 */
+  /** 允许的根字段定义。 */
   readonly properties: Readonly<Record<string, unknown>>;
 }
 
@@ -139,16 +142,28 @@ function rootContribution(input: {
   });
 }
 
-/** 创建 Antigravity 必须显式拒绝的非空私有 Component contribution。 */
-function unsupportedComponentContribution(): Extension {
-  const contributor: PlatformContributor<Record<string, never>, { readonly kind: 'fixture-component' }> = {
+/** 创建 Antigravity 原生 Agent 的私有 Component contribution。 */
+function nativeAgentContribution(id = 'observer'): Extension {
+  const contributor: PlatformContributor<Record<string, never>, AntigravityPackageComponent> = {
     platform: 'antigravity',
     platformApiVersion: '1',
     contribute: () => ({
-      components: [{ subject: 'fixture:private-component', value: { kind: 'fixture-component' } }],
+      components: [{
+        subject: `fixture:${id}`,
+        value: {
+          kind: 'native-agent',
+          id,
+          description: 'Observe repository state.',
+          body: 'Observe the repository without writing files.',
+          model: 'capable',
+          mainAgent: false,
+          subagent: true,
+          tools: ['view_file', 'grep_search'],
+        },
+      }],
       compatibility: [{
-        subject: 'fixture:private-component', capability: 'delivery', level: 'native',
-        reason: 'The fixture requests private Component delivery.',
+        subject: `fixture:${id}`, capability: 'delivery', level: 'native',
+        reason: 'The fixture delivers a native Antigravity subagent.',
       }],
     }),
   };
@@ -159,7 +174,35 @@ function unsupportedComponentContribution(): Extension {
     createSession: () => ({
       discover: () => ({}),
       validate: (_context, state) => ({
-        state, subjects: [{ subject: 'fixture:private-component', capabilities: ['delivery'] }],
+        state, subjects: [{ subject: `fixture:${id}`, capabilities: ['delivery'] }],
+      }),
+      build: (_context, state) => ({ state }),
+      contributors: [contributor],
+    }),
+  });
+}
+
+/** 创建无效的私有 Component contribution，用于验证 finalization 校验。 */
+function invalidComponentContribution(): Extension {
+  const contributor: PlatformContributor<Record<string, never>, { readonly kind: 'fixture-component' }> = {
+    platform: 'antigravity',
+    platformApiVersion: '1',
+    contribute: () => ({
+      components: [{ subject: 'fixture:invalid-component', value: { kind: 'fixture-component' } }],
+      compatibility: [{
+        subject: 'fixture:invalid-component', capability: 'delivery', level: 'native',
+        reason: 'The fixture submits an invalid Component payload.',
+      }],
+    }),
+  };
+  return defineExtension({
+    id: 'invalid-component-fixture',
+    apiVersion: '1',
+    resourceRoots: [],
+    createSession: () => ({
+      discover: () => ({}),
+      validate: (_context, state) => ({
+        state, subjects: [{ subject: 'fixture:invalid-component', capabilities: ['delivery'] }],
       }),
       build: (_context, state) => ({ state }),
       contributors: [contributor],
@@ -172,13 +215,13 @@ afterEach(async () => {
 });
 
 describe('Antigravity Platform Package API', () => {
-  it('emits only the documented manifest and converts all Components into the Skill tree', async () => {
-    /** root 包含 native、transform 和 degraded 三类 Component。 */
+  it('emits the documented manifest, explicit Command Skills, and native Agents', async () => {
+    /** root 包含 native Skill、transform Command 和 native Agent。 */
     const root = await temporaryProject();
     await writeCompleteProject(root);
-    /** relaxed 允许已明确报告的 Agent/argumentHint/invocation 降级。 */
+    /** relaxed 允许 argumentHint 的显式降级。 */
     const report = await run({ root, platform: antigravity({ strict: false }) });
-    /** 内部严格 Schema Fixture。 */
+    /** 官方 Schema Fixture。 */
     const schema = JSON.parse(await fs.readFile(path.join(goldenRoot, 'plugin.schema.json'), 'utf8')) as AntigravitySchemaFixture;
     /** output 是 Antigravity 主 Plugin 根。 */
     const output = path.join(root, 'dist/antigravity/plugin');
@@ -187,39 +230,63 @@ describe('Antigravity Platform Package API', () => {
 
     expect(report.success, JSON.stringify(report.diagnostics, null, 2)).toBe(true);
     expect(schema.additionalProperties).toBe(false);
-    expect(Object.keys(manifest)).toEqual(schema.required);
+    expect(schema.required.every(field => Object.hasOwn(manifest, field))).toBe(true);
     expect(Object.keys(manifest).every(field => Object.hasOwn(schema.properties, field))).toBe(true);
     await expect(fs.readFile(path.join(output, PLUGIN_MANIFEST_PATH))).resolves.toEqual(
       await fs.readFile(path.join(goldenRoot, PLUGIN_MANIFEST_PATH)),
     );
     await expect(fs.readFile(path.join(output, 'skills/review/references/checklist.md'), 'utf8')).resolves.toBe('Review checklist.\n');
-    await expect(fs.readFile(path.join(output, 'skills/command-release/SKILL.md'), 'utf8'))
-      .resolves.toContain('the arguments supplied with this explicit invocation');
-    await expect(fs.readFile(path.join(output, 'skills/agent-reviewer/SKILL.md'), 'utf8'))
-      .resolves.toContain('Intended model class: capable.');
+    const commandSkill = await fs.readFile(path.join(output, 'skills/release-tools-release/SKILL.md'), 'utf8');
+    expect(commandSkill).toContain('disable-model-invocation: true');
+    expect(commandSkill).toContain('the arguments supplied with this explicit invocation');
+    const agentFile = await fs.readFile(path.join(output, 'agents/reviewer.md'), 'utf8');
+    expect(agentFile).toContain('name: reviewer');
+    expect(agentFile).toContain('model: pro');
+    expect(agentFile).toContain('view_file');
+    expect(agentFile).toContain('grep_search');
     await expect(fs.access(path.join(output, 'commands'))).rejects.toThrow();
-    await expect(fs.access(path.join(output, 'agents'))).rejects.toThrow();
+    await expect(fs.access(path.join(output, 'skills/agent-reviewer'))).rejects.toThrow();
     expect(report.compatibility).toEqual(expect.arrayContaining([
       expect.objectContaining({ subject: 'skill:review', capability: 'component', level: 'native' }),
       expect.objectContaining({
         subject: 'command:release', capability: 'component', level: 'transform',
-        transformation: 'explicit-skill:command-release',
+        transformation: 'explicit-skill:release-tools-release',
       }),
       expect.objectContaining({
-        subject: 'agent:reviewer', capability: 'component', level: 'degraded',
-        transformation: 'guidance-skill:agent-reviewer',
+        subject: 'agent:reviewer', capability: 'component', level: 'native',
       }),
     ]));
-    expect(report.metadata).toContainEqual(expect.objectContaining({ field: 'version', disposition: 'omitted' }));
+    expect(report.metadata).toContainEqual(expect.objectContaining({ field: 'version', disposition: 'emitted', output: 'plugin.json/version' }));
   });
 
-  it('rejects native/fallback Skill identity collisions before Package creation', async () => {
+  it('emits verified platform options (logo, suggestedPrompts, disabled) into plugin.json', async () => {
+    const root = await temporaryProject();
+    await fs.mkdir(path.join(root, 'src/skills/host'), { recursive: true });
+    await fs.writeFile(path.join(root, 'src/skills/host/SKILL.md'), '---\ndescription: Host.\n---\nHost.\n');
+    const report = await run({
+      root,
+      platform: antigravity({
+        logo: 'assets/logo.svg',
+        suggestedPrompts: ['Check readiness', 'Inspect repo'],
+        disabled: true,
+      }),
+    });
+    expect(report.success, JSON.stringify(report.diagnostics, null, 2)).toBe(true);
+    const manifest = JSON.parse(await fs.readFile(path.join(root, 'dist/antigravity/plugin/plugin.json'), 'utf8')) as Record<string, unknown>;
+    expect(manifest).toMatchObject({
+      logo: 'assets/logo.svg',
+      suggestedPrompts: ['Check readiness', 'Inspect repo'],
+      disabled: true,
+    });
+  });
+
+  it('rejects native/generated Skill identity collisions before Package creation', async () => {
     /** root 的 native Skill 占用 Command 最终生成的固定 ID。 */
     const root = await temporaryProject();
     await fs.mkdir(path.join(root, 'src/commands'), { recursive: true });
-    await fs.mkdir(path.join(root, 'src/skills/command-release'), { recursive: true });
+    await fs.mkdir(path.join(root, 'src/skills/release-tools-release'), { recursive: true });
     await fs.writeFile(path.join(root, 'src/commands/release.md'), '---\ndescription: Release.\n---\nRelease.\n');
-    await fs.writeFile(path.join(root, 'src/skills/command-release/SKILL.md'), '---\ndescription: Existing.\n---\nExisting.\n');
+    await fs.writeFile(path.join(root, 'src/skills/release-tools-release/SKILL.md'), '---\ndescription: Existing.\n---\nExisting.\n');
     /** report 必须在任何有歧义的 Skill Asset 签发前失败。 */
     const report = await run({ root, command: 'validate', commit: false });
 
@@ -236,9 +303,17 @@ describe('Antigravity Platform Package API', () => {
     await fs.mkdir(path.join(validRoot, 'src/skills/host'), { recursive: true });
     await fs.writeFile(path.join(validRoot, 'src/skills/host/SKILL.md'), '---\ndescription: Host.\n---\nHost.\n');
     /** hooks 和 mcp 通过固定根路径 add-only 交付。 */
-    const hooks = rootContribution({ id: 'hooks-fixture', path: 'hooks.json', bytes: '{"hooks":{}}\n' });
+    const hooks = rootContribution({
+      id: 'hooks-fixture',
+      path: 'hooks.json',
+      bytes: '{"aaplugin-hooks":{"SessionStart":[{"type":"command","command":"node ./hooks/start/handler.mjs antigravity"}]}}\n',
+    });
     /** mcp 是独立 owner 的第二个根 Asset。 */
-    const mcp = rootContribution({ id: 'mcp-fixture', path: 'mcp_config.json', bytes: '{"mcpServers":{}}\n' });
+    const mcp = rootContribution({
+      id: 'mcp-fixture',
+      path: 'mcp_config.json',
+      bytes: '{"mcpServers":{"docs":{"url":"https://example.com/mcp"}}}\n',
+    });
     /** valid 必须通过 Antigravity 最终 JSON 对象校验。 */
     const valid = await run({ root: validRoot, extensions: [hooks, mcp] });
     expect(valid.success, JSON.stringify(valid.diagnostics, null, 2)).toBe(true);
@@ -264,16 +339,33 @@ describe('Antigravity Platform Package API', () => {
     }));
   });
 
-  it('explicitly rejects non-empty private Component contributions', async () => {
+  it('delivers valid private Native Agent contributions and rejects invalid or colliding ones', async () => {
     const root = await temporaryProject();
-    const report = await run({
-      root, command: 'validate', commit: false, extensions: [unsupportedComponentContribution()],
-    });
+    await fs.mkdir(path.join(root, 'src/agents'), { recursive: true });
+    await fs.writeFile(path.join(root, 'src/agents/reviewer.md'), '---\ndescription: Canonical.\n---\nCanonical.\n');
+    const delivered = await run({ root, extensions: [nativeAgentContribution('observer')] });
+    expect(delivered.success, JSON.stringify(delivered.diagnostics, null, 2)).toBe(true);
+    const agentText = await fs.readFile(path.join(root, 'dist/antigravity/plugin/agents/observer.md'), 'utf8');
+    expect(agentText).toContain('name: observer');
+    expect(agentText).toContain('model: pro');
+    expect(agentText).toContain('mainAgent: false');
+    expect(agentText).toContain('subagent: true');
 
-    expect(report.success).toBe(false);
-    expect(report.packages).toEqual([]);
-    expect(report.diagnostics).toContainEqual(expect.objectContaining({
-      code: 'ANTIGRAVITY_COMPONENT_CONTRIBUTION_UNSUPPORTED', phase: 'finalize', platform: 'antigravity',
+    const collision = await run({
+      root, command: 'validate', commit: false, extensions: [nativeAgentContribution('reviewer')],
+    });
+    expect(collision.success).toBe(false);
+    expect(collision.diagnostics).toContainEqual(expect.objectContaining({
+      code: 'ANTIGRAVITY_COMPONENT_CONTRIBUTION_COLLISION', phase: 'finalize', platform: 'antigravity',
+    }));
+
+    const invalid = await run({
+      root, command: 'validate', commit: false, extensions: [invalidComponentContribution()],
+    });
+    expect(invalid.success).toBe(false);
+    expect(invalid.packages).toEqual([]);
+    expect(invalid.diagnostics).toContainEqual(expect.objectContaining({
+      code: 'ANTIGRAVITY_COMPONENT_CONTRIBUTION_INVALID', phase: 'finalize', platform: 'antigravity',
     }));
   });
 
@@ -292,12 +384,24 @@ describe('Antigravity Platform Package API', () => {
       code: 'ANTIGRAVITY_HOOK_CONFIG_INVALID', platform: 'antigravity', phase: 'platform-validate',
     }));
 
+    /** 嵌套 Claude Code 风格的 SessionStart 必须在候选边界被拒绝。 */
+    const nestedSessionStart = rootContribution({
+      id: 'nested-hooks',
+      path: 'hooks.json',
+      bytes: '{"hooks":{"SessionStart":[{"hooks":[{"type":"command","command":"node ./hooks/a/handler.mjs antigravity"}]}]}}\n',
+    });
+    const nestedReport = await run({ root, command: 'validate', extensions: [nestedSessionStart], commit: false });
+    expect(nestedReport.success).toBe(false);
+    expect(nestedReport.diagnostics).toContainEqual(expect.objectContaining({
+      code: 'ANTIGRAVITY_HOOK_HANDLER_FIELD_UNKNOWN', platform: 'antigravity', phase: 'platform-validate',
+    }));
+
     /** mcpRoot 验证合法 sidecar 容器中的嵌套 Server 字段。 */
     const mcpRoot = await temporaryProject();
     /** invalidMcp 的 headers 不是 Antigravity 协议要求的字符串映射。 */
     const invalidMcp = rootContribution({
       id: 'malformed-mcp', path: 'mcp_config.json',
-      bytes: '{"mcpServers":{"docs":{"type":"http","url":"https://example.com/mcp","headers":42}}}\n',
+      bytes: '{"mcpServers":{"docs":{"url":"https://example.com/mcp","headers":42}}}\n',
     });
     /** mcpReport 必须由最终 Candidate validator 拒绝。 */
     const mcpReport = await run({ root: mcpRoot, command: 'validate', extensions: [invalidMcp], commit: false });
@@ -327,6 +431,8 @@ describe('Antigravity Platform Package API', () => {
 
   it('rejects unknown factory and Component fields without raw escape hatches', async () => {
     expect(() => antigravity({ manifest: {} } as never)).toThrow('Unknown Antigravity Platform option');
+    expect(() => antigravity({ logo: 'https://example.com/logo.svg' })).toThrow('Antigravity logo');
+    expect(() => antigravity({ suggestedPrompts: ['a', 'b', 'c', 'd'] })).toThrow('Antigravity suggestedPrompts');
     /** root 的平台 namespace 包含未公开字段。 */
     const root = await temporaryProject();
     await fs.mkdir(path.join(root, 'src/skills/invalid'), { recursive: true });

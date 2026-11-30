@@ -7,7 +7,7 @@
 | [Claude Code](./claude-code.md) | `@aaplugin/platform-claude-code` | Plugin / 可选 Marketplace | Command、Skill、Agent 原生 |
 | [Codex](./codex.md) | `@aaplugin/platform-codex` | Plugin / 可选 Marketplace | Skill 原生，Command 转 Skill，Agent 降级为 Skill |
 | [Cursor](./cursor.md) | `@aaplugin/platform-cursor` | Plugin | Command、Skill、Agent 原生，部分字段可能降级 |
-| [Antigravity](./antigravity.md) | `@aaplugin/platform-antigravity` | Plugin | Skill 原生，Command 转 Skill，Agent 降级为 Skill |
+| [Antigravity](./antigravity.md) | `@aaplugin/platform-antigravity` | Plugin | Skill、Agent 原生，Command 转显式 Skill |
 | [OpenCode](./opencode.md) | `@aaplugin/platform-opencode` | Workspace | 三类资源原生，capability 转 tools/permissions |
 | [Pi](./pi.md) | `@aaplugin/platform-pi` | npm Package | Command 转 Prompt，Skill 原生，Agent 降级为 Skill |
 

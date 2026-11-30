@@ -1,3 +1,6 @@
 {
-  "name": "release-tools"
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "description": "Release workflow tools.",
+  "name": "release-tools",
+  "version": "1.2.3"
 }

@@ -285,17 +285,33 @@ describe('official Platform integration', () => {
     });
     await expect(fs.access(path.join(root, 'dist/cursor/plugin/mcp/local-tools/server.mjs'))).rejects.toThrow();
 
-    /** Antigravity 保持最小 Manifest，并将 Command/Agent 收敛到 Skills。 */
+    /** Antigravity 使用官方完整 Manifest、plugin-prefixed 显式 Command Skill 和原生 Agent。 */
     expect(JSON.parse(await fs.readFile(path.join(root, 'dist/antigravity/plugin/plugin.json'), 'utf8')))
-      .toEqual({ name: 'portable-tools' });
-    expect(await fs.readFile(
-      path.join(root, 'dist/antigravity/plugin/skills/command-release/SKILL.md'),
+      .toMatchObject({
+        $schema: 'https://antigravity.google/schemas/v1/plugin.json',
+        name: 'portable-tools',
+        version: '1.2.3',
+        description: 'Portable tools.',
+        displayName: 'Portable Tools',
+        author: { name: 'Example Team', email: 'maintainers@example.com', url: 'https://example.com/team' },
+        homepage: 'https://example.com/portable-tools',
+        repository: 'https://github.com/wh1teAlter/portable-tools',
+        license: 'MIT',
+        keywords: ['portable'],
+      });
+    const antigravityCommand = await fs.readFile(
+      path.join(root, 'dist/antigravity/plugin/skills/portable-tools-release/SKILL.md'),
       'utf8',
-    )).toContain('the arguments supplied with this explicit invocation');
-    expect(await fs.readFile(
-      path.join(root, 'dist/antigravity/plugin/skills/agent-reviewer/SKILL.md'),
+    );
+    expect(antigravityCommand).toContain('disable-model-invocation: true');
+    expect(antigravityCommand).toContain('the arguments supplied with this explicit invocation');
+    const antigravityAgent = await fs.readFile(
+      path.join(root, 'dist/antigravity/plugin/agents/reviewer.md'),
       'utf8',
-    )).toContain('role guidance');
+    );
+    expect(antigravityAgent).toContain('name: reviewer');
+    expect(antigravityAgent).toContain('model: pro');
+    expect(antigravityAgent).toContain('run_command');
 
     /** OpenCode 输出 workspace 资源、runtime Hook Plugin 与 local/remote MCP 配置。 */
     const openCodeConfig = JSON.parse(await fs.readFile(path.join(root, 'dist/opencode/workspace/opencode.json'), 'utf8'));
@@ -339,6 +355,8 @@ describe('official Platform integration', () => {
     const antigravityMcp = JSON.parse(await fs.readFile(path.join(root, 'dist/antigravity/plugin/mcp_config.json'), 'utf8'));
     expect(cursorMcp).toHaveProperty('mcpServers.docs.headers.Authorization', 'Bearer ${env:DOCS_TOKEN}');
     expect(antigravityMcp).toHaveProperty('mcpServers.docs.headers.Authorization', 'Bearer ${DOCS_TOKEN}');
+    expect(antigravityMcp).toHaveProperty('mcpServers.docs.variables', [{ name: 'DOCS_TOKEN' }]);
+    expect(antigravityMcp.mcpServers.docs).not.toHaveProperty('type');
     /** 四个平台针对三类 Component 实际提交的完整能力结论。 */
     const componentCompatibility = (platform: string): string[] => result.compatibility
       .filter(entry => entry.platform === platform && /^(?:command|skill|agent):/u.test(entry.subject))
@@ -354,14 +372,12 @@ describe('official Platform integration', () => {
       'skill:review/invocation.user/degraded',
     ].sort());
     expect(componentCompatibility('antigravity')).toEqual([
-      'agent:reviewer/agent.capabilities/degraded',
-      'agent:reviewer/agent.model/degraded',
-      'agent:reviewer/component/degraded',
+      'agent:reviewer/component/native',
       'command:release/argument-hint/degraded',
       'command:release/arguments/transform',
       'command:release/component/transform',
       'skill:review/component/native',
-      'skill:review/invocation/degraded',
+      'skill:review/invocation.user/degraded',
     ].sort());
     expect(componentCompatibility('opencode')).toEqual([
       'agent:reviewer/agent.capabilities/transform',

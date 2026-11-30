@@ -9,7 +9,7 @@ export default {
   platforms: {
     codex: { additionalContextLimit: 512 },
     cursor: { timeout: 10 },
-    antigravity: { timeout: 10 },
+    antigravity: { matcher: '^(view_file|find_by_name|grep_search)$', timeout: 10 },
     opencode: { timeout: 10 },
     pi: { timeout: 10 },
   },

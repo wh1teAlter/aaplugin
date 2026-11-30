@@ -222,7 +222,15 @@ const extension = defineExtension({
           tools: { read: true, glob: true }, permission: { edit: 'deny', bash: 'deny' },
         } }], compatibility: compatibility() }),
       },
-      ...['codex', 'antigravity', 'pi'].map(platform => ({
+      {
+        platform: 'antigravity',
+        platformApiVersion: '1',
+        contribute: () => ({ components: [{ subject, value: {
+          kind: 'native-agent', id: 'observer', description: 'Observe the workspace.', body: 'Observe.',
+          model: 'capable', mainAgent: false, subagent: true, tools: ['view_file', 'grep_search'],
+        } }], compatibility: compatibility() }),
+      },
+      ...['codex', 'pi'].map(platform => ({
         platform,
         platformApiVersion: '1' as const,
         contribute: () => ({ components: [{ subject, value: {
@@ -252,6 +260,7 @@ describe('Platform Component contributions through built public packages', () =>
   it.each([
     ['claude-code', 'plugin', 'agents/observer.md'],
     ['cursor', 'plugin', 'agents/observer.md'],
+    ['antigravity', 'plugin', 'agents/observer.md'],
     ['opencode', 'workspace', '.opencode/agents/observer.md'],
   ] as const)('delivers a Platform-owned private Agent natively for %s', async (platform, packageId, assetPath) => {
     const root = await createProject();
@@ -322,7 +331,7 @@ describe('Platform Component contributions through built public packages', () =>
     });
   }, 20_000);
 
-  it.each(['codex', 'antigravity', 'pi'] as const)('rejects a non-empty private Component contribution for unsupported %s', async (platform) => {
+  it.each(['codex', 'pi'] as const)('rejects a non-empty private Component contribution for unsupported %s', async (platform) => {
     const root = await createProject();
     const report = await runBuiltProject({ cwd: root, command: 'build', mode: 'production', platforms: [platform] });
 
