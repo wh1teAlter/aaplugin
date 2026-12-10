@@ -385,11 +385,14 @@ Review.
     expect(first.success, JSON.stringify(first.diagnostics, null, 2)).toBe(true);
     expect(second.success, JSON.stringify(second.diagnostics, null, 2)).toBe(true);
     await expectGolden(path.join(marketplaceRoot, MARKETPLACE_MANIFEST_PATH), MARKETPLACE_MANIFEST_PATH);
-    await expect(fs.readFile(path.join(marketplaceRoot, PLUGIN_MANIFEST_PATH))).resolves.toEqual(
+    /** 安装根只包含插件资源，仓库元数据和市场清单位于其上层。 */
+    const pluginRoot = 'plugins/release-tools';
+    expect((await fs.readdir(marketplaceRoot)).sort()).toEqual(['.agents', 'plugins']);
+    await expect(fs.readFile(path.join(marketplaceRoot, pluginRoot, PLUGIN_MANIFEST_PATH))).resolves.toEqual(
       await fs.readFile(path.join(root, 'dist/codex/plugin', PLUGIN_MANIFEST_PATH)),
     );
     for (const source of primary.assets) {
-      expect(distribution.assets.find(asset => asset.path === source.path)).toMatchObject({
+      expect(distribution.assets.find(asset => asset.path === `${pluginRoot}/${source.path}`)).toMatchObject({
         owner: source.owner, mode: source.mode, sha256: source.sha256, origin: source.origin,
       });
     }

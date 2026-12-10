@@ -217,7 +217,7 @@ function marketplacePlugin(
 ): CodexMarketplacePlugin {
   return {
     name: manifest.name,
-    source: { source: 'local', path: './' },
+    source: { source: 'local', path: `./plugins/${manifest.name}` },
     policy: {
       installation: options.policy?.installation ?? 'AVAILABLE',
       authentication: 'ON_INSTALL',
@@ -260,13 +260,16 @@ export async function createMarketplaceAssets(
   }
   /** manifest 已通过 primary candidate validator。 */
   const manifest = await readPrimaryManifest(context);
+  /** 宿主递归安装来源目录，独立目录可将市场仓库的 Git 元数据隔离在插件之外。 */
+  const plugin = marketplacePlugin(manifest, options, interfaceOptions);
+  const pluginRoot = plugin.source.path.slice(2);
   /** marketplace 只表达当前 BuildSession 的单一 primary。 */
   const marketplace: CodexMarketplaceManifest = {
     name: options.name ?? `${context.project.metadata.name}-marketplace`,
     interface: {
       displayName: options.displayName ?? `${context.project.metadata.displayName ?? context.project.metadata.name} Marketplace`,
     },
-    plugins: [marketplacePlugin(manifest, options, interfaceOptions)],
+    plugins: [plugin],
   };
   /** marketplaceAsset 是本 Distribution callback 唯一新签发的 bytes。 */
   const marketplaceAsset = await context.assets.fromBytes({
@@ -274,7 +277,7 @@ export async function createMarketplaceAssets(
     origin: { operation: 'marketplace-manifest', subjects: ['distribution:marketplace'] },
   });
   return Object.freeze([
-    ...context.primary.assets.map(asset => Object.freeze({ path: asset.path, asset: asset.asset })),
+    ...context.primary.assets.map(asset => Object.freeze({ path: `${pluginRoot}/${asset.path}`, asset: asset.asset })),
     Object.freeze({ path: MARKETPLACE_MANIFEST_PATH, asset: marketplaceAsset }),
   ]);
 }

@@ -1,7 +1,7 @@
 {
   "@aaplugin/kit": "1.0.0",
   "@aaplugin/platform-claude-code": "1.0.0",
-  "@aaplugin/platform-codex": "1.0.0",
+  "@aaplugin/platform-codex": "2.0.0",
   "@aaplugin/platform-cursor": "1.0.0",
   "@aaplugin/platform-antigravity": "1.0.0",
   "@aaplugin/platform-opencode": "1.0.0-beta.4",

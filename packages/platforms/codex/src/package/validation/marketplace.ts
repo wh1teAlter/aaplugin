@@ -25,7 +25,7 @@ const INSTALLATION_POLICIES = new Set<string>(CODEX_MARKETPLACE_INSTALLATIONS);
 /** Codex 官方插件目录当前接受的分类。 */
 const CATEGORIES = new Set<string>(CODEX_CATEGORIES);
 
-/** 多 Plugin Marketplace 的本地来源必须使用稳定单元目录。 */
+/** 每个本地来源只能指向独立的插件目录。 */
 const MARKETPLACE_PLUGIN_SOURCE_PATTERN = /^\.\/plugins\/[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 /**
@@ -71,33 +71,33 @@ export async function validateMarketplace(
     const source = isRecord(entry.source) ? entry.source : undefined;
     /** 当前来源中的本地路径候选。 */
     const sourcePath = source?.path;
-    /** 单项保持兼容根布局，多项必须各自进入稳定 plugins 子目录。 */
+    /** 目录名、市场条目与插件清单使用同一身份。 */
+    const name = entry.name;
+    /** 先检查路径形态，再按清单身份匹配安装目录。 */
     const sourceValid = source?.source === 'local'
       && typeof sourcePath === 'string'
-      && (marketplace.plugins.length === 1 ? sourcePath === './' : MARKETPLACE_PLUGIN_SOURCE_PATTERN.test(sourcePath));
+      && MARKETPLACE_PLUGIN_SOURCE_PATTERN.test(sourcePath)
+      && typeof name === 'string'
+      && sourcePath === `./plugins/${name}`;
     if (!sourceValid) {
-      report(context, 'CODEX_MARKETPLACE_SOURCE_INVALID', 'Single-Plugin source must be local "./"; multi-Plugin sources must use "./plugins/<unit-id>".', ['plugins', index, 'source']);
+      report(context, 'CODEX_MARKETPLACE_SOURCE_INVALID', 'Plugin source must be local "./plugins/<plugin-name>".', ['plugins', index, 'source']);
       continue;
     }
     if (sources.has(sourcePath))
       report(context, 'CODEX_MARKETPLACE_SOURCE_DUPLICATE', 'Marketplace Plugin sources must be unique.', ['plugins', index, 'source', 'path']);
     sources.add(sourcePath);
-    /** `./` 对应 Distribution 根，其余来源去掉协议前缀后作为 Plugin 根。 */
-    const pluginRoot = sourcePath === './' ? '' : sourcePath.slice(2);
+    /** 去掉协议前缀后，所有资源均相对实际安装目录校验。 */
+    const pluginRoot = sourcePath.slice(2);
     /** 当前来源根内必须存在且可解析的 Codex Plugin Manifest。 */
-    const plugin = await readJson(context, pluginRoot === '' ? PLUGIN_MANIFEST_PATH : `${pluginRoot}/${PLUGIN_MANIFEST_PATH}`);
+    const plugin = await readJson(context, `${pluginRoot}/${PLUGIN_MANIFEST_PATH}`);
     if (plugin === undefined)
       continue;
     await validatePluginManifest(context, plugin, pluginRoot);
-    if (entry.name !== plugin.name)
+    if (name !== plugin.name)
       report(context, 'CODEX_MARKETPLACE_PLUGIN_MISMATCH', 'Marketplace Plugin name must match its bundled Plugin Manifest.', ['plugins', index, 'name']);
-    if (typeof entry.name === 'string') {
-      /** Marketplace 名称使用 Plugin Manifest 的稳定选择器值。 */
-      const name = entry.name;
-      if (names.has(name))
-        report(context, 'CODEX_MARKETPLACE_PLUGIN_DUPLICATE', 'Marketplace Plugin names must be unique.', ['plugins', index, 'name']);
-      names.add(name);
-    }
+    if (names.has(name))
+      report(context, 'CODEX_MARKETPLACE_PLUGIN_DUPLICATE', 'Marketplace Plugin names must be unique.', ['plugins', index, 'name']);
+    names.add(name);
     if (!isRecord(entry.policy)
       || typeof entry.policy.installation !== 'string'
       || !INSTALLATION_POLICIES.has(entry.policy.installation)

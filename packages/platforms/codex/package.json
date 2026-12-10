@@ -1,6 +1,6 @@
 {
   "name": "@aaplugin/platform-codex",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "Codex Platform integration for AAPlugin.",
   "type": "module",
   "license": "MIT",

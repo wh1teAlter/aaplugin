@@ -12,7 +12,7 @@
         "installation": "INSTALLED_BY_DEFAULT"
       },
       "source": {
-        "path": "./",
+        "path": "./plugins/release-tools",
         "source": "local"
       }
     }

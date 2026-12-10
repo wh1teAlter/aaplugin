@@ -695,13 +695,14 @@ async function verifyManifestsAndDistributions() {
   /** Codex Marketplace 根清单。 */
   const codexMarketplace = await readJson(path.join(outputRoot, 'codex/marketplace/.agents/plugins/marketplace.json'));
   assert(codexMarketplace.name === 'aaplugin-capability-playground-marketplace', 'Codex Marketplace has the wrong name.');
-  assert(codexMarketplace.plugins.length === 1 && codexMarketplace.plugins[0].source.path === './', 'Codex Marketplace source is not self-contained.');
+  assert(codexMarketplace.plugins.length === 1 && codexMarketplace.plugins[0].source.path === `./plugins/${codex.name}`, 'Codex Marketplace must isolate the Plugin from the repository root.');
 
   for (const platform of ['claude-code', 'codex']) {
     /** 当前 Platform 主 Plugin 的全部文件。 */
     const primaryRoot = path.join(outputRoot, platform, 'plugin');
-    /** 当前 Platform 自包含 Marketplace 的全部文件。 */
-    const marketplaceRoot = path.join(outputRoot, platform, 'marketplace');
+    /** 按市场清单定位宿主实际安装的插件目录。 */
+    const source = platform === 'codex' ? codexMarketplace.plugins[0].source.path : claudeMarketplace.plugins[0].source;
+    const marketplaceRoot = path.join(outputRoot, platform, 'marketplace', source);
     for (const file of await listFiles(primaryRoot)) {
       /** 主交付单元中的继承文件字节。 */
       const primary = await fs.readFile(path.join(primaryRoot, file));

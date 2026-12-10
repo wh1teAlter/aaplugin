@@ -1,5 +1,12 @@
 # @aaplugin/platform-codex
 
+## 2.0.0
+
+### Major Changes
+
+- Move Codex Marketplace plugins from the repository root to `plugins/<plugin-name>/`. This keeps the marketplace's Git metadata out of installed plugins and prevents Git index updates from invalidating hook trust.
+- Update scripts that read files from a Marketplace distribution to resolve them relative to the plugin entry's `source.path` in `.agents/plugins/marketplace.json`. Publish a new plugin version so existing installations receive the new layout.
+
 ## 1.0.0
 
 ### Major Release

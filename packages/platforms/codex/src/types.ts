@@ -79,7 +79,7 @@ export interface CodexPluginManifest {
 /** Codex Marketplace 文件中的本地 Plugin 来源。 */
 export interface CodexMarketplaceSource {
   readonly source: 'local';
-  readonly path: './' | `./plugins/${string}`;
+  readonly path: `./plugins/${string}`;
 }
 
 /** Codex Marketplace 文件中的单个 Plugin 条目。 */

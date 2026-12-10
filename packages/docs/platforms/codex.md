@@ -36,6 +36,8 @@ export default defineConfig({
 
 存在 Agent 的工程默认 strict 会失败；只有明确接受这一降级时才使用 `codex({ strict: false })`。可选 Marketplace 写入 `.agents/plugins/marketplace.json`。
 
+Marketplace 将每个插件放入 `./plugins/<plugin-name>`，使市场仓库的 Git 元数据留在安装目录之外。升级时，读取发布分支资源的脚本应从清单中对应条目的 `source.path` 解析插件目录。重新发布时递增插件版本，提醒已安装用户复核 Hook 信任状态。
+
 Codex 当前不支持 Platform Component Contribution。非空私有 contribution 会在 finalization 失败，绝不会被伪装为 `agent-*` Skill。
 
 ## Runtime 与安装

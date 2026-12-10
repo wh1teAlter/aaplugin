@@ -31,6 +31,8 @@ Codex does not currently expose a Platform Component Contribution payload. A Con
 
 The complete Plugin root is `dist/codex/plugin/`. Enable the Platform's `marketplace` option to produce `dist/codex/marketplace/`, then publish that directory's contents at the root of a release branch. Keep hidden manifests, Runtime, and all auxiliary files.
 
+The catalog stays at `.agents/plugins/marketplace.json`. Each entry points to `./plugins/<plugin-name>` so installing a plugin excludes the marketplace repository's Git metadata. When upgrading, resolve scripts and assets from the entry's `source.path`. Publishing the new layout requires a new plugin version for existing installations.
+
 ```bash
 codex plugin marketplace add ./dist/codex/marketplace
 codex plugin add my-plugin@my-marketplace
