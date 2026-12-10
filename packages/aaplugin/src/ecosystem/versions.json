@@ -4,8 +4,8 @@
   "@aaplugin/platform-codex": "2.0.0",
   "@aaplugin/platform-cursor": "1.0.0",
   "@aaplugin/platform-antigravity": "1.0.0",
-  "@aaplugin/platform-opencode": "1.0.0-beta.4",
-  "@aaplugin/platform-pi": "1.0.0-beta.4",
-  "@aaplugin/extension-hooks": "1.0.0",
+  "@aaplugin/platform-opencode": "1.0.0",
+  "@aaplugin/platform-pi": "1.0.0",
+  "@aaplugin/extension-hooks": "1.0.1",
   "@aaplugin/extension-mcp": "1.0.0-beta.4"
 }

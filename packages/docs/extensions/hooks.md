@@ -50,10 +50,14 @@ Extension 通过 Core `portable-node` Compiler 把每个 handler bundle 一次�
 
 事件/字段兼容性见[完整矩阵](/resources/compatibility-matrix)。strict 模式拒绝 degraded/unsupported；relaxed 也只会生成验证过的 handler。
 
-## OpenCode 与 Pi 的启动上下文
+## 启动上下文
+
+Cursor 的 `sessionStart` 优先使用明确的工作目录，缺失时从唯一的 `workspace_roots` 条目解析。多个根目录无法消歧时，`input.cwd` 为空。宿主从顶层 `additional_context` 读取提示。
+
+OpenCode 1.x 自动发现 `.opencode/plugins/aaplugin-hooks.js`。合并覆盖层时，检查并移除旧版生成的同名 `.mjs` 文件和手动注册项。OpenCode 2 使用另一套插件注册 API。
 
 两种桥接均显式调用 PATH 中的 `node`，并把子进程 cwd 与语义 `input.cwd` 绑定到业务 workspace。OpenCode 为每个会话共享一次启动工作，在 `experimental.chat.system.transform` 中等待并注入对应上下文；同一输出不重复追加，删除会话或关闭实例后不注入迟到结果。`continue` 不会阻断 SessionStart。
 
-Pi 的 `session_start` 不消费返回的上下文，桥接通过隐藏的 `pi.sendMessage` 交付 `additionalContext`，并设置 `triggerTurn: false`。两种桥接限制输入、stdout 与 stderr，缺少 Node、超时或损坏输出使用固定错误码。生成模块与子进程测试不能代替真实宿主会话验收。
+Pi 通过隐藏的 `pi.sendMessage` 交付 `additionalContext`，并设置 `triggerTurn: false`。重载或恢复时，当前分支有效上下文中同插件、同 Hook 最近一条消息内容相同就跳过发送。两种桥接限制输入、stdout 与 stderr，缺少 Node、超时或损坏输出使用固定错误码。生成模块与子进程测试不能代替真实宿主会话验收。
 
 [Hooks package API](/api/@aaplugin/extension-hooks/)

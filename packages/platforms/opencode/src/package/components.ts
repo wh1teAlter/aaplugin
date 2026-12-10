@@ -4,6 +4,7 @@ import {
   type AssetService,
   type CanonicalProject,
   type CompatibilityInput,
+  type DiagnosticService,
   type PackageAssetInput,
   type PlatformComponentValidationContext,
 } from '@aaplugin/kit/sdk';
@@ -101,23 +102,34 @@ export function openCodeNativeAgentDocument(component: OpenCodeNativeAgentCompon
 export async function createOpenCodeComponents(
   project: CanonicalProject,
   assets: AssetService,
+  diagnostics: DiagnosticService,
 ): Promise<OpenCodeComponentPackage> {
   /** output 只包含 Platform 自有 bytes 和 Core 授权的 Skill auxiliary refs。 */
   const output: PackageAssetInput[] = [];
   /** compatibility 精确覆盖三类 canonical Component。 */
   const compatibility: CompatibilityInput[] = [];
   for (const command of project.commands) {
+    /** 工作区命令会覆盖 OpenCode 内置 /init，映射后仍用原始 ID 追踪来源。 */
+    const commandId = command.id === 'init' ? `${project.metadata.name}-init` : command.id;
+    if (commandId !== command.id && project.commands.some(other => other.id === commandId)) {
+      diagnostics.report({
+        code: 'OPENCODE_COMMAND_ID_COLLISION', severity: 'error',
+        message: `Commands "init" and "${commandId}" both generate OpenCode command "/${commandId}".`,
+      });
+      continue;
+    }
     /** Command Markdown 使用 OpenCode 原生 workspace 目录和参数占位符。 */
     const asset = await assets.fromBytes({
       bytes: markdownWithFrontmatter({ description: command.description }, command.body.replaceAll('{{arguments}}', '$ARGUMENTS')),
       origin: { operation: 'component-command', subjects: [`command:${command.id}`] },
     });
-    output.push(Object.freeze({ path: `.opencode/commands/${command.id}.md`, asset }));
+    output.push(Object.freeze({ path: `.opencode/commands/${commandId}.md`, asset }));
     compatibility.push(Object.freeze({
       subject: `command:${command.id}`,
       capability: 'component',
-      level: 'native',
-      reason: 'OpenCode supports native workspace Commands and the $ARGUMENTS placeholder.',
+      ...(commandId === command.id
+        ? { level: 'native' as const, reason: 'OpenCode supports native workspace Commands and the $ARGUMENTS placeholder.' }
+        : { level: 'transform' as const, transformation: `command:${commandId}`, reason: 'Prefix the command to preserve the built-in /init.' }),
     }));
     if (command.argumentHint !== undefined) {
       compatibility.push(Object.freeze({

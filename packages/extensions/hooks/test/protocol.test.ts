@@ -3,6 +3,35 @@ import { describe, expect, it } from 'vitest';
 import { canonicalHooks, createProject, runHandler, runProject } from './fixture.js';
 
 describe('Hooks Extension protocol', () => {
+  it('maps native Cursor sessionStart roots and returns top-level context', async () => {
+    const root = await createProject({
+      hooks: [{
+        id: 'startup',
+        definition: `{
+          event: 'SessionStart',
+          run(input) { return { additionalContext: input.sessionId + '|' + input.cwd }; },
+        }`,
+      }],
+      configImports: 'import cursor from \'@aaplugin/platform-cursor\';',
+      configFields: 'platforms: [cursor()],',
+    });
+    const build = await runProject({ cwd: root, command: 'build' });
+    expect(build.success, JSON.stringify(build.diagnostics)).toBe(true);
+    const handler = path.join(root, 'dist/cursor/plugin/hooks/startup/handler.mjs');
+    for (const [fields, expected] of [
+      [{ workspace_roots: ['/app'] }, '/app'],
+      [{ workspace_roots: ['/app'], cwd: '' }, '/app'],
+      [{ workspace_roots: ['/app', '/other'], cwd: '/other/src' }, '/other/src'],
+      [{ workspace_roots: ['/app', '/other'] }, ''],
+      [{ workspace_roots: [] }, ''],
+    ] as const) {
+      const input = { hook_event_name: 'sessionStart', session_id: 's', conversation_id: 's', ...fields };
+      const result = await runHandler(handler, 'cursor', JSON.stringify(input));
+      expect(result.code).toBe(0);
+      expect(JSON.parse(result.stdout)).toEqual({ additional_context: `s|${expected}` });
+    }
+  });
+
   it('normalizes input, maps results, bounds I/O, and never exposes handler failures', async () => {
     /** 复用完整事件 fixture 取得真实构建后的 Handler。 */
     const root = await createProject({ hooks: canonicalHooks(), dependency: true });

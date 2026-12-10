@@ -71,13 +71,17 @@ AAPlugin's Core `portable-node` Compiler bundles each implementation once as a s
 
 Claude Code uses shell-free exec form (`command: "node"` plus `args`). Codex currently receives a fixed framework-generated command string because its public Hook schema does not expose `args`. A meaningful matcher is reported as `degraded` whenever the selected host silently ignores it, including Claude Code `UserPromptSubmit`/`Stop` and Codex `UserPromptSubmit`/`Stop`; empty Hooks produce no Assets.
 
-## OpenCode and Pi SessionStart
+## SessionStart adapters
+
+Cursor uses the supplied working directory or the single `workspace_roots` entry. With multiple roots and no explicit directory, `input.cwd` is empty. The native response carries `additional_context` at the top level.
+
+OpenCode 1.x discovers `.opencode/plugins/aaplugin-hooks.js`. When merging an upgraded overlay, remove the previous generated `aaplugin-hooks.mjs` entry and any manual registration of it. OpenCode 2 uses a separate registration API.
 
 The generated bridges invoke PATH `node` explicitly and run handlers with the business workspace as both process cwd and semantic `input.cwd`. They do not assume the host's `process.execPath` is Node. Input, stdout and stderr are bounded; missing Node, handler failure, malformed output and timeout use fixed framework error codes.
 
 OpenCode caches each session's startup result and awaits it in `experimental.chat.system.transform`. The context is included when that session's system prompt is constructed, without duplicate text in the same output. Startup events and initial system transforms share one in-flight execution; session deletion and instance disposal prevent late injection. `continue` allows SessionStart rather than blocking it.
 
-Pi delivers SessionStart `additionalContext` through a hidden `pi.sendMessage` with `triggerTurn: false`. Returning text from the native `session_start` notification alone would not deliver context. The semantic Hook source remains unchanged.
+Pi delivers SessionStart `additionalContext` through a hidden `pi.sendMessage` with `triggerTurn: false`. On reload or resume it checks the latest message for this plugin and hook in the active context. It sends a new message when the content changes or the previous message leaves the context.
 
 These callback contracts were checked against the published `@opencode-ai/plugin@1.19.3` types and [Pi Extension documentation](https://github.com/badlogic/pi-mono/blob/main/packages/coding-agent/docs/extensions.md). Generated-bridge tests are separate from real host session verification.
 

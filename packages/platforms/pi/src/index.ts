@@ -42,7 +42,7 @@ export function pi(options: PiPlatformOptions = {}): Platform {
           const idsValid = validateGeneratedSkillIds(project, diagnostics);
           /** components 只在 namespace 完整时创建。 */
           const components = idsValid
-            ? await createPiComponents(project, assets)
+            ? await createPiComponents(project, assets, diagnostics)
             : { assets: Object.freeze([]), compatibility: Object.freeze([]) };
           /** manifest 根据真实 canonical 资源声明 discovery roots。 */
           const manifest = createPackageDocument({

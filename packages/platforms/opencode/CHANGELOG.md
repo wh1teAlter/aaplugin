@@ -1,5 +1,12 @@
 # @aaplugin/platform-opencode
 
+## 1.0.0
+
+### Major Release
+
+- Promote OpenCode 1.x workspace overlay delivery to stable `1.0.0` with `@aaplugin/kit@^1.0.0`.
+- Preserve the built-in `/init` by rendering the plugin command as `/<plugin-name>-init`. Report the generated name and reject conflicts. Remove the old generated `init.md` when upgrading an existing overlay.
+
 ## 1.0.0-beta.4
 
 ### Patch Changes

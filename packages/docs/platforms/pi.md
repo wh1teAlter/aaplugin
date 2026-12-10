@@ -28,7 +28,7 @@ export default defineConfig({
 
 Pi 产生带 `package.json` 的 npm 主 Package：
 
-- Command 转换到 `prompts/<id>.md`；参数提示可进入原生 prompt metadata。
+- Command 转换到 `prompts/<id>.md`。为保留 Pi 的内置 `/compact`，同名命令生成 `/<插件名>-compact`，与已有命令重名时构建失败。
 - Skill 进入 `skills/<id>/SKILL.md`，为 native。
 - Agent 转为指导型 `skills/agent-<id>`，model/capabilities 不能强制，因此 degraded。
 

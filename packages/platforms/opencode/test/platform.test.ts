@@ -177,6 +177,25 @@ afterEach(async () => {
 });
 
 describe('OpenCode Platform Package API', () => {
+  it('keeps /init available to OpenCode and rejects a conflicting generated name', async () => {
+    const root = await temporaryProject();
+    const commands = path.join(root, 'src/commands');
+    await fs.mkdir(commands);
+    const source = '---\ndescription: Project maintenance.\n---\nMaintain {{arguments}}.\n';
+    await fs.writeFile(path.join(commands, 'init.md'), source);
+    const report = await run({ root });
+    expect(report.success, JSON.stringify(report.diagnostics)).toBe(true);
+    const output = path.join(root, 'dist/opencode/workspace/.opencode/commands');
+    expect(await fs.readdir(output)).toEqual(['release-tools-init.md']);
+    expect(report.compatibility).toContainEqual(expect.objectContaining({
+      subject: 'command:init', level: 'transform', transformation: 'command:release-tools-init',
+    }));
+    await fs.writeFile(path.join(commands, 'release-tools-init.md'), source);
+    const collision = await run({ root });
+    expect(collision.success).toBe(false);
+    expect(collision.diagnostics).toContainEqual(expect.objectContaining({ code: 'OPENCODE_COMMAND_ID_COLLISION' }));
+  });
+
   it('exposes sparse tool and permission maps in the public component type', () => {
     /** The runtime accepts a subset; consumers should not need a type assertion. */
     const component: OpenCodePackageComponent = {

@@ -1,5 +1,13 @@
 # @aaplugin/extension-hooks
 
+## 1.0.1
+
+### Patch Changes
+
+- Resolve the Cursor session directory from a single workspace root and return native top-level `additional_context`.
+- Emit `.opencode/plugins/aaplugin-hooks.js` for OpenCode 1.x discovery. Remove any previous generated `.mjs` bridge when upgrading an overlay.
+- Use the current Pi session context to suppress duplicate startup messages across extension reloads.
+
 ## 1.0.0
 
 ### Major Release

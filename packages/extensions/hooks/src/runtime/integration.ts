@@ -143,9 +143,10 @@ export default async function aapluginHooks(context = {}) {
  * 创建 Pi Extension 源码。
  *
  * @param hooks 已筛选为 Pi 支持事件的静态描述。
+ * @param pluginName 与 Hook ID 一起标识当前分支中的启动消息，区分不同插件的同名 Hook。
  * @returns 默认导出 Pi Extension 工厂的 Node ESM 源码。
  */
-export function createPiExtensionSource(hooks: readonly RuntimeHookDescriptor[]): string {
+export function createPiExtensionSource(hooks: readonly RuntimeHookDescriptor[], pluginName: string): string {
   return `
 import { spawn } from 'node:child_process';
 import path from 'node:path';
@@ -183,8 +184,14 @@ export default function aapluginHooks(pi) {
       const handler = path.join(packageRoot, 'extensions', ${JSON.stringify(HOOK_RUNTIME_BASENAME)}, hook.id, 'handler.mjs');
       const result = await executeHook(hook, handler, 'pi', input, { cwd: input.cwd, pluginRoot: packageRoot, pluginData: path.join(packageRoot, '.pi-data') });
       if (!result) return undefined;
-      if (hook.event === 'SessionStart' && result.additionalContext)
-        pi.sendMessage({ customType: 'aaplugin-hook', content: result.additionalContext, display: false }, { triggerTurn: false });
+      if (hook.event === 'SessionStart' && result.additionalContext) {
+        // 重载会重建扩展实例，只对照当前分支中经压缩后仍有效的最近一次同源消息。
+        const hookId = ${JSON.stringify(pluginName)} + ':' + hook.id;
+        const previous = context?.sessionManager?.buildContextEntries?.().findLast(entry =>
+          entry.type === 'custom_message' && entry.customType === 'aaplugin-hook' && entry.details?.hookId === hookId);
+        if (previous?.content !== result.additionalContext)
+          pi.sendMessage({ customType: 'aaplugin-hook', content: result.additionalContext, details: { hookId }, display: false }, { triggerTurn: false });
+      }
       if (hook.event === 'PreToolUse' && result.decision === 'deny')
         return { block: true, reason: result.reason || 'Blocked by aaplugin Hook.' };
       if (hook.event === 'UserPromptSubmit' && result.decision === 'deny')

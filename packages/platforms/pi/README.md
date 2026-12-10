@@ -24,6 +24,8 @@ Pi does not currently expose a Platform Component Contribution payload. A non-em
 
 ## Runtime and installation
 
+The command `compact` becomes `/<plugin-name>-compact` so Pi can handle its built-in `/compact`. A matching user-defined prompt name fails the build.
+
 The complete installation root is `dist/pi/package/`, containing the generated `package.json`, discovery directories, Runtime, and optional Extensions. Pi supports local directories, npm packages, and Git refs:
 
 ```bash

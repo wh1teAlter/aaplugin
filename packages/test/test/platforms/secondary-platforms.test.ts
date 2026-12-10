@@ -322,7 +322,7 @@ describe('official Platform integration', () => {
     await expect(fs.access(path.join(root, 'dist/opencode/workspace/.opencode/mcp.json'))).rejects.toThrow();
     /** OpenCode 使用 AAPlugin 私有 basename 的唯一 Hook runtime bridge。 */
     const openCodeHooks = await fs.readFile(
-      path.join(root, 'dist/opencode/workspace/.opencode/plugins/aaplugin-hooks.mjs'),
+      path.join(root, 'dist/opencode/workspace/.opencode/plugins/aaplugin-hooks.js'),
       'utf8',
     );
     expect(openCodeHooks).toContain('\'tool.execute.before\'');

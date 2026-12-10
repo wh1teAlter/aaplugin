@@ -139,10 +139,13 @@ export function inputFor(platform, raw, expectedEvent, declaredEvent) {
     }
     raw = adapted;
   } else if (platform !== 'claude-code' && platform !== 'codex') {
+    // Cursor 在插件安装目录启动进程；只有单一工作区时可以推断业务目录。
+    const roots = platform === 'cursor' && expectedEvent === 'SessionStart' ? raw.workspace_roots : undefined;
+    const workspace = Array.isArray(roots) && roots.length === 1 && typeof roots[0] === 'string' ? roots[0] : '';
     raw = {
       ...raw,
       session_id: raw.session_id ?? raw.sessionId ?? raw.conversation_id ?? '',
-      cwd: raw.cwd ?? raw.workspaceRoot ?? '',
+      cwd: raw.cwd === '' && workspace ? workspace : (raw.cwd ?? raw.workspaceRoot ?? workspace),
       hook_event_name: expectedEvent,
     };
     if (expectedEvent === 'SessionStart') raw.source ??= 'startup';
@@ -205,6 +208,13 @@ export function outputFor(platform, event, result) {
   if (platform === 'antigravity') return antigravityOutputFor(event, result);
   if (!result) return undefined;
   if (platform === 'opencode' || platform === 'pi') return { event, ...result };
+  if (platform === 'cursor' && event === 'SessionStart') {
+    return {
+      ...(result.additionalContext ? { additional_context: result.additionalContext } : {}),
+      ...(result.decision === 'stop' ? { continue: false } : {}),
+      ...(result.reason || result.systemMessage ? { user_message: result.reason || result.systemMessage } : {}),
+    };
+  }
   const output = {};
   if (result.systemMessage) output.systemMessage = result.systemMessage;
   if (event === 'PreToolUse') {

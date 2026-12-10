@@ -344,10 +344,12 @@ function verifyReport(report, command) {
   };
   for (const platform of platforms) {
     for (const command of commands) {
-      /** 转换型 Command 会继承 fallback Agent 的 Component 降级。 */
-      const level = command !== 'init' && ['codex', 'pi'].includes(platform)
-        ? 'degraded'
-        : componentLevels[platform].command;
+      /** OpenCode 为内置 init 让出命令名，转换型 Command 继承 fallback Agent 的降级。 */
+      let level = componentLevels[platform].command;
+      if (platform === 'opencode' && command === 'init')
+        level = 'transform';
+      if (command !== 'init' && ['codex', 'pi'].includes(platform))
+        level = 'degraded';
       expectLevel(platform, `command:${command}`, 'component', level);
     }
     expectLevel(platform, 'skill:project-workflow', 'component', componentLevels[platform].skill);
@@ -485,7 +487,7 @@ async function verifyCanonicalOutputs() {
     /** Cursor 保留原生 Command。 */
     'cursor': id => `commands/${id}.md`,
     /** OpenCode 把 Command 写入工作区目录。 */
-    'opencode': id => `.opencode/commands/${id}.md`,
+    'opencode': id => `.opencode/commands/${id === 'init' ? 'aaplugin-playground-init' : id}.md`,
     /** Pi 把 Command 转换为 Prompt。 */
     'pi': id => `prompts/${id}.md`,
   };
@@ -776,7 +778,7 @@ async function verifyHooks() {
     'claude-code': await readText(path.join(outputRoot, 'claude-code/plugin/hooks/hooks.json')),
     'codex': await readText(path.join(outputRoot, 'codex/plugin/hooks/hooks.json')),
     'cursor': await readText(path.join(outputRoot, 'cursor/plugin/hooks/hooks.json')),
-    'opencode': await readText(path.join(outputRoot, 'opencode/workspace/.opencode/plugins/aaplugin-hooks.mjs')),
+    'opencode': await readText(path.join(outputRoot, 'opencode/workspace/.opencode/plugins/aaplugin-hooks.js')),
     'pi': await readText(path.join(outputRoot, 'pi/package/extensions/aaplugin-hooks.mjs')),
   };
   for (const platform of platforms) {

@@ -31,9 +31,13 @@ async function fixture(definition?: string) {
   await fs.writeFile(path.join(workspace, 'marker.txt'), 'business');
   const report = await runProject({ cwd: root, command: 'build' });
   expect(report.success, JSON.stringify(report.diagnostics)).toBe(true);
+  /** OpenCode 1.x 只从 plugins 顶层自动发现 .ts 和 .js 文件。 */
+  const pluginDir = path.join(root, 'dist/opencode/workspace/.opencode/plugins');
+  const entries = (await fs.readdir(pluginDir)).filter(name => /\.(?:js|ts)$/u.test(name));
+  expect(entries).toEqual(['aaplugin-hooks.js']);
   return {
     root, workspace,
-    opencode: path.join(root, 'dist/opencode/workspace/.opencode/plugins/aaplugin-hooks.mjs'),
+    opencode: path.join(pluginDir, entries[0]!),
     pi: path.join(root, 'dist/pi/package/extensions/aaplugin-hooks.mjs'),
   };
 }
@@ -73,6 +77,36 @@ describe('generated SessionStart host bridges', () => {
     expect(messages[0]!.message.display).toBe(false);
     expect(messages[0]!.options.triggerTurn).toBe(false);
     expect(JSON.parse(messages[0]!.message.content)).toEqual({ session: 'pi-session', cwd: current.workspace, actualCwd: await fs.realpath(current.workspace), marker: 'business' });
+  });
+
+  it('deduplicates Pi startup against the latest matching context entry across extension reloads', async () => {
+    const current = await fixture();
+    const register = (await import(pathToFileURL(current.pi).href)).default;
+    const branch: Record<string, unknown>[] = [];
+    const context = { cwd: current.workspace, sessionManager: {
+      getSessionId: () => 'pi-session', buildContextEntries: () => branch,
+    } };
+    /** 每次重载重新注册，只有 Pi 当前分支的消息跨实例保留。 */
+    async function start(reason: string) {
+      const handlers = new Map<string, (...args: any[]) => Promise<unknown>>();
+      register({
+        on: (event: string, handler: (...args: any[]) => Promise<unknown>) => handlers.set(event, handler),
+        sendMessage: (message: Record<string, unknown>) => branch.push({ type: 'custom_message', ...message }),
+      });
+      await handlers.get('session_start')!({ type: 'session_start', reason }, context);
+    }
+    await start('startup');
+    await start('reload');
+    expect(branch).toHaveLength(1);
+    await fs.writeFile(path.join(current.workspace, 'marker.txt'), 'updated');
+    await start('resume');
+    expect(branch).toHaveLength(2);
+    await fs.writeFile(path.join(current.workspace, 'marker.txt'), 'business');
+    await start('reload');
+    expect(branch).toHaveLength(3);
+    branch.length = 0;
+    await start('fork');
+    expect(branch).toHaveLength(1);
   });
 
   it('uses PATH Node even when the host execPath is not a Node interpreter', async () => {

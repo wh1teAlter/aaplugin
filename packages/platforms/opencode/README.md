@@ -24,6 +24,8 @@ The package also exports the named `openCode` factory, its option types, `OpenCo
 
 ## Runtime and installation
 
+The command `init` becomes `/<plugin-name>-init` to preserve OpenCode's built-in `/init`. The build rejects duplicate generated names. When upgrading a workspace overlay, remove the old generated `.opencode/commands/init.md` after checking for local edits.
+
 The delivery root is `dist/opencode/workspace/`: apply its contents to the business repository root, including hidden `.opencode/` files and any generated `opencode.json` or Public files. This is a workspace overlay, not an npm Hook plugin. OpenCode's npm plugin loader does not install the complete Skill/Agent/Runtime tree.
 
 A release branch can distribute the complete overlay:

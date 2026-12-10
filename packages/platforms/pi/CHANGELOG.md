@@ -1,5 +1,12 @@
 # @aaplugin/platform-pi
 
+## 1.0.0
+
+### Major Release
+
+- Promote Pi package delivery to stable `1.0.0` with `@aaplugin/kit@^1.0.0`.
+- Render the `compact` prompt as `/<plugin-name>-compact` so it can run alongside Pi’s built-in `/compact`. Report the generated name and reject conflicts.
+
 ## 1.0.0-beta.4
 
 ### Patch Changes

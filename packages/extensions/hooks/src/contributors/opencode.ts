@@ -63,7 +63,8 @@ export const openCodeContributor: PlatformContributor<BuiltHooks> = Object.freez
         const options = resolveOptions(hook, 'opencode');
         return runtimeHookDescriptor(hook, options.matcher, options.timeout);
       });
-      await addRuntimeAsset(context, output, `.opencode/plugins/${HOOK_RUNTIME_BASENAME}.mjs`, createOpenCodePluginSource(descriptors), supported.map(hook => `hook:${hook.id}`));
+      // OpenCode 1.x 的目录扫描只匹配 .js 和 .ts，子进程 Handler 仍使用 .mjs。
+      await addRuntimeAsset(context, output, `.opencode/plugins/${HOOK_RUNTIME_BASENAME}.js`, createOpenCodePluginSource(descriptors), supported.map(hook => `hook:${hook.id}`));
     }
     return finishContribution(output);
   },

@@ -38,6 +38,8 @@ opencode.json              # 有配置或 Extension 内容时生成
 
 Command、Skill、Agent 都有原生 workspace 表示。Canonical capabilities 会转换为 OpenCode tools/permission 字段；无法精确固定 model 时按字段报告 degraded。HTTP MCP 可由官方 Contributor 加入 workspace 配置。
 
+为保留内置 `/init`，同名命令生成 `/<插件名>-init`，与已有命令重名时构建失败。升级工作区覆盖层前检查本地修改，移除旧版生成的 `.opencode/commands/init.md`。
+
 可信 Extension 可通过 `OpenCodePackageComponent` 交付私有原生 workspace Subagent。OpenCode 在 finalization 校验 payload、处理 canonical Agent 的命名冲突并生成 `.opencode/agents/<id>.md`；该能力不创建或 patch `opencode.json`。
 
 ## Runtime 与安装

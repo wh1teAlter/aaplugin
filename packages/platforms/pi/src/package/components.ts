@@ -77,12 +77,22 @@ export function validateGeneratedSkillIds(project: CanonicalProject, diagnostics
 export async function createPiComponents(
   project: CanonicalProject,
   assets: AssetService,
+  diagnostics: DiagnosticService,
 ): Promise<PiComponentPackage> {
   /** output 只包含 Platform bytes 和 Scanner 授权的 Skill auxiliary refs。 */
   const output: PackageAssetInput[] = [];
   /** compatibility 精确描述每个 canonical Component 的交付语义。 */
   const compatibility: CompatibilityInput[] = [];
   for (const command of project.commands) {
+    /** Pi 交互界面先处理内置 /compact，再展开 Prompt。 */
+    const promptId = command.id === 'compact' ? `${project.metadata.name}-compact` : command.id;
+    if (promptId !== command.id && project.commands.some(other => other.id === promptId)) {
+      diagnostics.report({
+        code: 'PI_COMMAND_ID_COLLISION', severity: 'error',
+        message: `Commands "compact" and "${promptId}" both generate Pi prompt "/${promptId}".`,
+      });
+      continue;
+    }
     /** Pi Prompt Template 使用原生参数 token 和受控 Frontmatter。 */
     const asset = await assets.fromBytes({
       bytes: markdownWithFrontmatter({
@@ -91,12 +101,12 @@ export async function createPiComponents(
       }, command.body.replaceAll('{{arguments}}', '$ARGUMENTS')),
       origin: { operation: 'component-command', subjects: [`command:${command.id}`] },
     });
-    output.push(Object.freeze({ path: `prompts/${command.id}.md`, asset }));
+    output.push(Object.freeze({ path: `prompts/${promptId}.md`, asset }));
     compatibility.push(Object.freeze({
       subject: `command:${command.id}`,
       capability: 'component',
       level: 'transform',
-      transformation: `prompt-template:${command.id}`.toLowerCase(),
+      transformation: `prompt-template:${promptId}`.toLowerCase(),
       reason: 'Pi packages represent reusable slash prompts as Prompt Templates.',
     }));
     if (command.body.includes('{{arguments}}')) {

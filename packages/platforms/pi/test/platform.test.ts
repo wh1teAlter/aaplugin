@@ -233,6 +233,25 @@ afterEach(async () => {
 });
 
 describe('Pi Platform Package API', () => {
+  it('keeps /compact available to Pi and rejects a conflicting generated name', async () => {
+    const root = await temporaryProject();
+    const commands = path.join(root, 'src/commands');
+    await fs.mkdir(commands);
+    const source = '---\ndescription: Project maintenance.\n---\nMaintain {{arguments}}.\n';
+    await fs.writeFile(path.join(commands, 'compact.md'), source);
+    const report = await run({ root });
+    expect(report.success, JSON.stringify(report.diagnostics)).toBe(true);
+    const output = path.join(root, 'dist/pi/package/prompts');
+    expect(await fs.readdir(output)).toEqual(['release-tools-compact.md']);
+    expect(report.compatibility).toContainEqual(expect.objectContaining({
+      subject: 'command:compact', level: 'transform', transformation: 'prompt-template:release-tools-compact',
+    }));
+    await fs.writeFile(path.join(commands, 'release-tools-compact.md'), source);
+    const collision = await run({ root });
+    expect(collision.success).toBe(false);
+    expect(collision.diagnostics).toContainEqual(expect.objectContaining({ code: 'PI_COMMAND_ID_COLLISION' }));
+  });
+
   it('packs, installs, and discovers native Prompts/Skills and Agent guidance from an independent consumer', async () => {
     /** root 覆盖 Pi Package 的全部 canonical Component 和 Public 继承。 */
     const root = await temporaryProject();

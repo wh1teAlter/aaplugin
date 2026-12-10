@@ -69,7 +69,7 @@ export const piContributor: PlatformContributor<BuiltHooks> = Object.freeze({
       const options = resolveOptions(hook, 'pi');
       return runtimeHookDescriptor(hook, options.matcher, options.timeout);
     });
-    await addRuntimeAsset(context, output, `extensions/${HOOK_RUNTIME_BASENAME}.mjs`, createPiExtensionSource(descriptors), supported.map(hook => `hook:${hook.id}`));
+    await addRuntimeAsset(context, output, `extensions/${HOOK_RUNTIME_BASENAME}.mjs`, createPiExtensionSource(descriptors, context.project.metadata.name), supported.map(hook => `hook:${hook.id}`));
     return finishContribution(output, [{
       document: 'package-manifest', path: ['pi', 'extensions'], value: [`./extensions/${HOOK_RUNTIME_BASENAME}.mjs`],
     }]);

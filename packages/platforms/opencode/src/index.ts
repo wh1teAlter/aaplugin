@@ -158,9 +158,9 @@ export function openCode(options: OpenCodePlatformOptions = {}): Platform<JsonOb
       return {
         validateComponent: validateOpenCodeComponent,
         /** base Package 包含 workspace Components 和可省略的结构化配置。 */
-        async createPackage({ project, assets }) {
+        async createPackage({ project, assets, diagnostics }) {
           /** components 全部通过 Platform owner 的 Asset Service 签发。 */
-          const components = await createOpenCodeComponents(project, assets);
+          const components = await createOpenCodeComponents(project, assets, diagnostics);
           /** workspace config 由 Core codec 处理并只开放 MCP 字段。 */
           const config = createWorkspaceDocument({ metadata: project.metadata, options: sessionOptions });
           return {
